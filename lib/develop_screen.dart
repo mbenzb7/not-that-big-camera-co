@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+
+import 'catalog.dart';
+import 'game_state.dart';
+import 'spec_screen.dart';
+import 'theme.dart';
+
+/// Step 1 of a new product: what to make and who it's for — or a follow-up to a Hall of Fame hit.
+/// Staff are chosen later, phase by phase, while the product is being developed.
+/// Pops with the new [Project] (after the naming step) or null if cancelled.
+class DevelopScreen extends StatefulWidget {
+  const DevelopScreen({super.key, required this.state});
+
+  final GameState state;
+
+  @override
+  State<DevelopScreen> createState() => _DevelopScreenState();
+}
+
+class _DevelopScreenState extends State<DevelopScreen> {
+  String _typeId = productTypes.first.id;
+  String? _theme;
+  Released? _sequel; // when set, type and theme come from this product
+
+  GameState get _s => widget.state;
+  ProductType get _type => productTypeById(_typeId);
+
+  void _pickSequel(Released? r) => setState(() {
+        _sequel = r;
+        if (r != null) {
+          _typeId = r.typeId;
+          _theme = r.theme.isEmpty ? null : r.theme;
+        }
+      });
+
+  Future<void> _next() async {
+    final project = await Navigator.of(context).push<Project>(
+      MaterialPageRoute(
+        builder: (_) => SpecScreen(state: _s, type: _type, theme: _theme!, sequel: _sequel),
+      ),
+    );
+    if (project != null && mounted) Navigator.of(context).pop(project);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fit = _theme == null ? 0 : comboFit(_typeId, _theme!);
+    final sequels = _s.released.where((r) => r.canMakeSequel).toList();
+    final locked = _sequel != null;
+
+    return GameBoard(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ScreenHeader('พัฒนาสินค้าใหม่'),
+            const SizedBox(height: 12),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (sequels.isNotEmpty) ...[
+                      PixelPanel(
+                        color: const Color(0xFFFBE7A8),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('ภาคต่อจาก Hall of Fame', style: thai(14, bold: true)),
+                          Text('ได้คะแนนรีวิวเพิ่ม และแฟนเก่าตามมาซื้อ', style: thai(12, color: AppColors.muted)),
+                          const SizedBox(height: 6),
+                          Wrap(spacing: 6, runSpacing: 6, children: [
+                            PixelButton(
+                              height: 40,
+                              color: _sequel == null ? AppColors.yellow : AppColors.creamDark,
+                              borderColor: AppColors.brown,
+                              onTap: () => _pickSequel(null),
+                              child: Text('สินค้าใหม่', style: thai(14, bold: _sequel == null)),
+                            ),
+                            for (final r in sequels)
+                              PixelButton(
+                                height: 40,
+                                color: _sequel == r ? AppColors.yellow : AppColors.creamDark,
+                                borderColor: AppColors.brown,
+                                onTap: () => _pickSequel(r),
+                                child: Text('${r.name} (${r.score})', style: thai(14, bold: _sequel == r)),
+                              ),
+                          ]),
+                        ]),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    // 1 · product type
+                    PixelPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(locked ? '1 · ประเภทสินค้า (ตามภาคแรก)' : '1 · ประเภทสินค้า',
+                              style: thai(14, color: AppColors.muted)),
+                          const SizedBox(height: 6),
+                          GridView.count(
+                            crossAxisCount: 4,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 6,
+                            crossAxisSpacing: 6,
+                            childAspectRatio: 0.9,
+                            children: [for (final t in productTypes) _typeButton(t, locked)],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 2 · theme
+                    PixelPanel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('2 · กลุ่มเป้าหมาย / ธีม', style: thai(14, color: AppColors.muted)),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final th in themes)
+                                PixelButton(
+                                  height: 40,
+                                  color: _theme == th ? AppColors.optic : AppColors.creamDark,
+                                  borderColor: _theme == th ? AppColors.brown : const Color(0xFFB8A67A),
+                                  onTap: locked && _sequel!.theme.isNotEmpty ? null : () => setState(() => _theme = th),
+                                  child: Text(th,
+                                      style: thai(14, color: _theme == th ? AppColors.cream : AppColors.brown)),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            color: AppColors.brown,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    fit == 0
+                                        ? 'เลือกธีมเพื่อดูคอมโบ'
+                                        : 'คอมโบนี้ · ${comboFitLabel[fit]} · Lv${_s.comboLevel(_typeId, _theme!)}',
+                                    style: thai(14, color: AppColors.cream),
+                                  ),
+                                ),
+                                for (var i = 1; i <= 3; i++)
+                                  Container(
+                                    width: 12,
+                                    height: 12,
+                                    margin: const EdgeInsets.only(left: 3),
+                                    color: i <= fit ? AppColors.yellow : AppColors.muted,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
+                      child: Text(
+                        'ระหว่างพัฒนาจะได้เลือกหัวหน้าแต่ละขั้น (แนวคิด → ออกแบบ → วิศวกรรม → ทดสอบผลิต) '
+                        'คนที่ถนัดด้านนั้นจะได้แต้มมากกว่า',
+                        style: thai(13, color: AppColors.light),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            PixelButton(
+              height: 60,
+              color: _theme == null ? AppColors.slate : AppColors.green,
+              borderColor: AppColors.cream,
+              onTap: _theme == null ? null : _next,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_theme == null ? 'เลือกธีมก่อน' : 'ถัดไป: เลือกสเปก',
+                      style: thai(19, color: _theme == null ? AppColors.light : AppColors.ink, bold: true)),
+                  Text('งบเริ่มต้น ${baht(_type.cost)} · ใช้เวลา ${monthsLabel(_type.months)}',
+                      style: thai(13, color: _theme == null ? AppColors.light : AppColors.ink)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _typeButton(ProductType t, bool locked) {
+    final open = isAvailable(_s, t) && !locked;
+    final selected = t.id == _typeId;
+    final usable = isAvailable(_s, t);
+    return PixelButton(
+      color: selected ? AppColors.yellow : (usable ? AppColors.creamDark : const Color(0xFFD9D0B5)),
+      borderColor: selected ? AppColors.brown : const Color(0xFFB8A67A),
+      padding: const EdgeInsets.all(2),
+      onTap: open ? () => setState(() => _typeId = t.id) : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Opacity(opacity: usable ? 1 : 0.4, child: PixelImage(t.icon, width: 32, height: 32)),
+          Text(usable ? t.name : 'ต้องวิจัย',
+              style: thai(12, color: usable ? AppColors.brown : AppColors.muted, bold: selected),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
+          if (usable) Text(monthsLabel(t.months), style: thai(11, color: AppColors.muted), maxLines: 1),
+        ],
+      ),
+    );
+  }
+}

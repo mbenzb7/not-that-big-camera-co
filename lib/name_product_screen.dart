@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+
+import 'catalog.dart';
+import 'game_state.dart';
+import 'sim.dart';
+import 'specs.dart';
+import 'theme.dart';
+
+/// Step 2 of a new product: choose or create a brand and type the model name.
+/// Pops with the new [Project] when the player starts development.
+class NameProductScreen extends StatefulWidget {
+  const NameProductScreen({
+    super.key,
+    required this.state,
+    required this.type,
+    required this.theme,
+    this.sequel,
+    this.specs = const {},
+  });
+
+  final GameState state;
+  final ProductType type;
+  final String theme;
+  final Released? sequel; // follow-up to this Hall of Fame product: same brand, next model name
+  final Specs specs; // chosen on the spec screen
+
+  @override
+  State<NameProductScreen> createState() => _NameProductScreenState();
+}
+
+class _NameProductScreenState extends State<NameProductScreen> {
+  late final TextEditingController _model = TextEditingController(
+      text: widget.sequel == null
+          ? suggestedModelName(
+              widget.state, widget.type, widget.state.brands.isEmpty ? '' : widget.state.brands.first.name,
+              specs: widget.specs)
+          : nextModelName(widget.sequel!.model));
+  final TextEditingController _newBrand = TextEditingController();
+
+  /// Name of an existing brand, or null when the player is creating a new one.
+  late String? _brand = widget.sequel?.brand ?? (widget.state.brands.isEmpty ? null : widget.state.brands.first.name);
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _model.addListener(() => setState(() {}));
+    _newBrand.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _model.dispose();
+    _newBrand.dispose();
+    super.dispose();
+  }
+
+  String get _brandName => (_brand ?? _newBrand.text).trim();
+  int get _cost => projectCost(widget.type.id, widget.specs);
+
+  void _start() {
+    final s = widget.state;
+    final brand = _brandName;
+    final model = _model.text.trim();
+    String? error;
+    if (brand.isEmpty) {
+      error = 'ตั้งชื่อยี่ห้อก่อน';
+    } else if (model.isEmpty) {
+      error = 'ตั้งชื่อรุ่นก่อน';
+    } else if (_brand == null && s.brands.any((b) => b.name.toLowerCase() == brand.toLowerCase())) {
+      error = 'มียี่ห้อนี้อยู่แล้ว เลือกจากรายการด้านบนได้เลย';
+    } else if (s.money < _cost) {
+      error = 'เงินทุนไม่พอ (ต้องใช้ ฿${commas(_cost)})';
+    }
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(Project(
+      typeId: widget.type.id,
+      theme: widget.theme,
+      brand: brand,
+      model: model,
+      sequelOf: widget.sequel?.name,
+      specs: {for (final e in widget.specs.entries) e.key: List.of(e.value)},
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    final t = widget.type;
+
+    return GameBoard(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              const BackSquare(),
+              const SizedBox(width: 10),
+              Text('ตั้งชื่อสินค้า', style: thai(22, color: AppColors.cream, bold: true)),
+            ]),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
+              child: Row(children: [
+                PixelImage(t.icon, width: 48, height: 48),
+                const SizedBox(width: 12),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${t.name} × ${widget.theme}', style: thai(16, color: AppColors.cream, bold: true)),
+                  Text('คอมโบ: ${comboFitLabel[comboFit(t.id, widget.theme)]}', style: thai(13, color: AppColors.light)),
+                  SizedBox(
+                    width: 250,
+                    child: Text(specSummary(t.id, widget.specs),
+                        style: thai(12, color: AppColors.light), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+                ]),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            PixelPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('ยี่ห้อ', style: thai(16, bold: true)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final b in s.brands)
+                        PixelButton(
+                          height: 52,
+                          color: _brand == b.name ? AppColors.yellow : AppColors.creamDark,
+                          borderColor: _brand == b.name ? AppColors.brown : const Color(0xFFB8A67A),
+                          onTap: widget.sequel != null
+                              ? null
+                              : () => setState(() {
+                                    _brand = b.name;
+                                    _error = null;
+                                  }),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(b.name, style: pixel(17)),
+                            Text('แฟน ${commas(b.fans)}', style: thai(12)),
+                          ]),
+                        ),
+                      if (widget.sequel == null)
+                      PixelButton(
+                        height: 52,
+                        color: _brand == null ? AppColors.yellow : Colors.white,
+                        borderColor: AppColors.brown,
+                        onTap: () => setState(() {
+                          _brand = null;
+                          _error = null;
+                        }),
+                        child: Text('+ ยี่ห้อใหม่', style: thai(14, bold: true)),
+                      ),
+                    ],
+                  ),
+                  if (_brand == null) ...[
+                    const SizedBox(height: 8),
+                    _field(_newBrand, 'ชื่อยี่ห้อใหม่ เช่น Saeng', 14),
+                  ],
+                  const SizedBox(height: 6),
+                  Text(
+                      widget.sequel != null
+                          ? 'ภาคต่อของ ${widget.sequel!.name} ใช้ยี่ห้อเดิม'
+                          : 'ใช้ยี่ห้อเดิม แฟนเก่าจำได้ · ยี่ห้อใหม่เริ่มชื่อเสียงจากศูนย์',
+                      style: thai(13, color: AppColors.muted)),
+                  const SizedBox(height: 10),
+                  Text('ชื่อรุ่น', style: thai(16, bold: true)),
+                  const SizedBox(height: 6),
+                  _field(_model, 'ชื่อรุ่น', 16),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Center(child: Text('ตัวอย่างกล่องสินค้า', style: thai(14, color: AppColors.light))),
+            const SizedBox(height: 6),
+            Center(
+              child: Container(
+                width: 240,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.brown,
+                  border: Border.all(color: AppColors.cream, width: 3),
+                  boxShadow: const [BoxShadow(color: AppColors.ink, offset: Offset(6, 6))],
+                ),
+                child: Column(children: [
+                  Container(
+                    color: AppColors.yellow,
+                    padding: const EdgeInsets.all(4),
+                    child: PixelImage(t.icon, width: 64, height: 64),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${_brandName.isEmpty ? '[ยี่ห้อ]' : _brandName} ${_model.text.trim()}',
+                    style: pixel(22, color: AppColors.yellow),
+                    textAlign: TextAlign.center,
+                  ),
+                  Text('${t.name} · ${s.companyName}', style: thai(12, color: AppColors.cream), textAlign: TextAlign.center),
+                ]),
+              ),
+            ),
+            const Spacer(),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_error!, style: thai(14, color: AppColors.red, bold: true), textAlign: TextAlign.center),
+              ),
+            PixelButton(
+              height: 60,
+              color: AppColors.green,
+              borderColor: AppColors.cream,
+              onTap: _start,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('เริ่มพัฒนา', style: thai(20, color: AppColors.ink, bold: true)),
+                Text('งบ ฿${commas(_cost)} · เงินทุน ฿${commas(s.money)}', style: thai(13, color: AppColors.ink)),
+              ]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String hint, int maxLength) {
+    return TextField(
+      controller: c,
+      maxLength: maxLength,
+      onChanged: (_) => setState(() => _error = null),
+      style: pixel(18),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: thai(15, color: AppColors.muted),
+        counterText: '',
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: AppColors.brown, width: 3),
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: AppColors.optic, width: 3),
+        ),
+      ),
+    );
+  }
+}

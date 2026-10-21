@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'game_state.dart';
+import 'theme.dart';
+
+/// Magazine review: four reviewers reveal their scores one by one.
+class ReviewDialog extends StatefulWidget {
+  const ReviewDialog({
+    super.key,
+    required this.productName,
+    required this.scores,
+    required this.expectedUnits,
+    required this.newFans,
+    required this.researchPoints,
+  });
+
+  final String productName;
+  final List<int> scores;
+  final int expectedUnits; // rough first-month sales
+  final int newFans;
+  final int researchPoints;
+
+  @override
+  State<ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<ReviewDialog> {
+  int _shown = 0; // how many scores are revealed
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 500), (t) {
+      if (!mounted) return;
+      setState(() => _shown++);
+      if (_shown > widget.scores.length) t.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.scores.fold(0, (a, b) => a + b);
+    final allShown = _shown > widget.scores.length;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(14),
+      child: PixelPanel(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('PHOTO WEEKLY', style: pixel(14, color: AppColors.red)),
+            const SizedBox(height: 4),
+            Text('รีวิว ${widget.productName}', style: thai(22, bold: true), textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            for (var row = 0; row < 2; row++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    for (var col = 0; col < 2; col++) ...[
+                      if (col == 1) const SizedBox(width: 8),
+                      Expanded(child: _reviewer(row * 2 + col)),
+                    ],
+                  ],
+                ),
+              ),
+            const SizedBox(height: 6),
+            AnimatedOpacity(
+              opacity: allShown ? 1 : 0,
+              duration: const Duration(milliseconds: 300),
+              child: Column(
+                children: [
+                  Text('$total/40', style: pixel(48)),
+                  if (total >= hallOfFameScore) ...[
+                    Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                      color: AppColors.brown,
+                      child: Text('เข้า Hall of Fame!', style: thai(16, color: AppColors.yellow, bold: true)),
+                    ),
+                    Text('ทำภาคต่อ (Version ถัดไป) ได้จากหน้าพัฒนา',
+                        style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('แฟนใหม่ +${commas(widget.newFans)}', style: thai(15, color: AppColors.design, bold: true)),
+                        Text('แต้มวิจัย +${widget.researchPoints}', style: thai(15, color: AppColors.optic, bold: true)),
+                        Text('คาดว่าเดือนแรกจะขายได้ราว ${commas(widget.expectedUnits)} ชิ้น', style: thai(15)),
+                        Text('ยอดขายจะเข้ามาทุกเดือน จนกว่าความนิยมจะหมด', style: thai(13, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: TextButton(
+                onPressed: allShown ? () => Navigator.of(context).pop() : null,
+                style: TextButton.styleFrom(
+                  backgroundColor: allShown ? AppColors.green : AppColors.creamDark,
+                  foregroundColor: AppColors.brown,
+                  shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.brown, width: 3)),
+                ),
+                child: Text('วางขาย!', style: thai(20, bold: true)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _reviewer(int i) {
+    final revealed = _shown > i;
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.creamDark,
+        border: Border.all(color: AppColors.brown, width: 2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            decoration: BoxDecoration(border: Border.all(color: AppColors.brown, width: 2)),
+            child: PixelImage('av${i + 1}', width: 48, height: 48),
+          ),
+          const Spacer(),
+          AnimatedScale(
+            scale: revealed ? 1 : 1.8,
+            duration: const Duration(milliseconds: 250),
+            child: AnimatedOpacity(
+              opacity: revealed ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: Text('${widget.scores[i]}', style: pixel(38, color: AppColors.optic)),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+    );
+  }
+}

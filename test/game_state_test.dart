@@ -1,0 +1,575 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:notthatbigcamera/catalog.dart';
+import 'package:notthatbigcamera/game_state.dart';
+import 'package:notthatbigcamera/owner_look.dart';
+import 'package:notthatbigcamera/owner_parts.dart';
+import 'package:notthatbigcamera/sim.dart';
+import 'package:notthatbigcamera/specs.dart';
+
+void main() {
+  test('dateLabel counts weeks, months and calendar years from 1960', () {
+    expect(dateLabel(0), 'ค.ศ. 1960 · เดือน 1 · สัปดาห์ 1');
+    expect(dateLabel(7), 'ค.ศ. 1960 · เดือน 1 · สัปดาห์ 2');
+    expect(dateLabel(28), 'ค.ศ. 1960 · เดือน 2 · สัปดาห์ 1');
+    expect(dateLabel(28 * 12), 'ค.ศ. 1961 · เดือน 1 · สัปดาห์ 1');
+    expect(yearOf(28 * 12 * 15), 1975);
+  });
+
+  test('money formatting', () {
+    expect(commas(0), '0');
+    expect(commas(1250000), '1,250,000');
+    expect(commas(-80000), '-80,000');
+    expect(baht(1500), '฿1,500');
+    expect(baht(-1500), '-฿1,500');
+  });
+
+  test('save data survives a round trip', () {
+    final s = GameState.newGame('Test Co.')
+      ..project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'Saeng', model: 'SR-1', phaseLeads: [1, 1, null, null])
+      ..brands.add(Brand('Saeng', 120))
+      ..research = 42
+      ..unlocked.add('zoom')
+      ..comboUses['slr|ข่าว'] = 2
+      ..debtMonths = 1;
+    s.project!.points[Stat.optic] = 12;
+    s.workers[0].train(Random(1));
+    s.released.add(Released(name: 'Saeng SR-1', score: 36, profitPerUnit: 900, demand: 500, onSale: true, history: [480]));
+    s.trophies.add(const Trophy(1961, 'Camera of the Year', 'Saeng SR-1'));
+    s.researching = 'zoom';
+    s.researchDaysLeft = 50;
+    s.researchDaysTotal = 252;
+    s.workers[1]
+      ..energy = 0
+      ..awayDays = 4;
+
+    final back = GameState.fromJson(s.toJson());
+    expect(back.companyName, 'Test Co.');
+    expect(back.project!.points[Stat.optic], 12);
+    expect(back.project!.phaseLeads, [1, 1, null, null]);
+    expect(back.released.single.onSale, isTrue);
+    expect(back.released.single.history, [480]);
+    expect(back.brands.single.fans, 120);
+    expect(back.workers.length, 3);
+    expect(back.workers[0].level, 4);
+    expect(back.research, 42);
+    expect(back.unlocked, {'zoom'});
+    expect(back.comboLevel('slr', 'ข่าว'), 3);
+    expect(back.debtMonths, 1);
+    expect(back.released.single.canMakeSequel, isTrue);
+    expect(back.trophies.single.title, 'Camera of the Year');
+    expect(back.researching, 'zoom');
+    expect(back.researchDaysLeft, 50);
+    expect(back.workers[1].present, isFalse);
+    expect(back.workers[1].awayDays, 4);
+  });
+
+  test('a new company has three staff and pays salaries plus rent', () {
+    final s = GameState.newGame('Test Co.');
+    expect(s.workers.length, 3);
+    expect(s.money, startingMoney);
+    expect(s.monthlyCosts, s.salaries + rentForRank(0));
+    expect(s.monthlyCosts, greaterThan(0));
+  });
+
+  test('training raises level, main stat and salary', () {
+    final w = Worker.random(Random(3), 'optic', 2);
+    final optic = w.stats[Stat.optic]!;
+    final salary = w.salary;
+    w.train(Random(4));
+    expect(w.level, 3);
+    expect(w.stats[Stat.optic], optic + 2);
+    expect(w.salary, greaterThan(salary));
+  });
+
+  test('work moves through the four phases in order', () {
+    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    expect(p.phase, 0);
+    p.progress = 30;
+    expect(p.phase, 1);
+    p.progress = 99;
+    expect(p.phase, 3);
+    p.progress = 100;
+    expect(p.phase, 3);
+  });
+
+  test('products take different times: lens 2 years, camera 1.5 years, accessory 6 months', () {
+    expect(productTypeById('slr').months, 18);
+    expect(productTypeById('lens50').months, 24);
+    expect(productTypeById('flash').months, 6);
+    expect(productTypeById('flash').days, 6 * daysPerMonth);
+  });
+
+  test('staff get tired, go home and come back rested', () {
+    final s = GameState.newGame('Test Co.');
+    final r = Random(5);
+    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    s.project!.phaseLeads[0] = 0;
+    var wentHome = false, cameBack = false;
+    for (var d = 0; d < 120; d++) {
+      final e = simulateDay(s, r);
+      if (e.wentHome.isNotEmpty) wentHome = true;
+      if (e.cameBack.isNotEmpty) cameBack = true;
+      for (final w in s.workers) {
+        expect(w.energy, inInclusiveRange(0, 100));
+      }
+    }
+    expect(wentHome, isTrue);
+    expect(cameBack, isTrue);
+    expect(s.project!.totalPoints, greaterThan(0));
+  });
+
+  test('a phase lead who fits the phase earns more than one who does not', () {
+    final concept = phases[0];
+    final fit = startingStaff().firstWhere((w) => hasAptitude(w, concept));
+    final s1 = GameState.newGame('A'), s2 = GameState.newGame('B');
+    for (final s in [s1, s2]) {
+      s.workers
+        ..clear()
+        ..add(Worker.random(Random(1), fit.jobId, 3, name: 'x'));
+    }
+    final other = jobs.keys.firstWhere((j) => !concept.stats.contains(jobs[j]!.main));
+    s2.workers[0] = Worker.random(Random(1), other, 3, name: 'x')..stats.addAll(s1.workers[0].stats);
+    for (final s in [s1, s2]) {
+      startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M', phaseLeads: [0, null, null, null]));
+      simulateDay(s, Random(2));
+    }
+    expect(s1.project!.totalPoints, greaterThan(s2.project!.totalPoints));
+  });
+
+  test('a challenge adds 50-300 points or 10-80 bugs, once per project', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    final p = s.project!;
+    final win = resolveChallenge(s, const ChallengeOffer(0, Stat.optic, 100), Random(1));
+    expect(win.success, isTrue);
+    expect(win.change, inInclusiveRange(challengeMinPoints, challengeMaxPoints));
+    expect(p.points[Stat.optic], win.change);
+    expect(p.challengeUsed, isTrue);
+    p.challengeUsed = false;
+    final lose = resolveChallenge(s, const ChallengeOffer(0, Stat.optic, 0), Random(1));
+    expect(lose.success, isFalse);
+    expect(lose.change, inInclusiveRange(challengeMinBugs, challengeMaxBugs));
+    expect(p.defects, lose.change);
+    expect(challengeFor(s, 0).chance, inInclusiveRange(10, 90));
+
+    // once used, nobody asks again during this project
+    final r = Random(9);
+    for (var d = 0; d < 300; d++) {
+      expect(simulateDay(s, r).challenger, isNull);
+    }
+  });
+
+  test('anyone can lead a phase, even someone resting at home', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    s.workers[2]
+      ..energy = 0
+      ..awayDays = 5;
+    expect(leadCandidates(s).length, 3);
+    expect(leadCandidates(s), contains(2));
+  });
+
+  test('after the four phases everyone fixes bugs and they become idea points', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M'));
+    final p = s.project!
+      ..progress = 99.99
+      ..defects = 20;
+    final r = Random(3);
+    var e = simulateDay(s, r);
+    expect(e.fixingStarted, isTrue);
+    expect(p.fixing, isTrue);
+    var days = 0;
+    while (!e.projectDone && days < 60) {
+      e = simulateDay(s, r);
+      days++;
+    }
+    expect(e.projectDone, isTrue);
+    expect(p.defects, 0);
+    expect(p.fixed, greaterThanOrEqualTo(20)); // a bug may slip in on the last day of the phases
+    expect(s.ideaPoints, p.fixed);
+    expect(days, lessThan(15));
+  });
+
+  test('a phase lead can catch fire once per project', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'lens50', theme: 'ข่าว', brand: 'B', model: 'M'));
+    final p = s.project!;
+    final r = Random(4);
+    var boosts = 0;
+    for (var d = 0; d < 600 && !p.fixing; d++) {
+      p.phaseLeads[p.phase] ??= 0;
+      s.workers[0]
+        ..energy = 100
+        ..awayDays = 0;
+      if (simulateDay(s, r).boostStart != null) boosts++;
+    }
+    expect(boosts, lessThanOrEqualTo(1));
+    expect(p.boostUsed, boosts == 1);
+  });
+
+  test('items cost idea points and change the worker', () {
+    final s = GameState.newGame('Test Co.')..ideaPoints = 100;
+    final w = s.workers[0];
+    final optic = w.stats[Stat.optic]!;
+    expect(useItem(s, items.firstWhere((i) => i.id == 'lensbook'), 0), isNull);
+    expect(w.stats[Stat.optic], optic + 3);
+    w
+      ..energy = 0
+      ..awayDays = 6;
+    expect(useItem(s, items.firstWhere((i) => i.id == 'coffee'), 0), isNotNull); // not in the office
+    expect(useItem(s, items.firstWhere((i) => i.id == 'energy'), 0), isNull);
+    expect(w.present, isTrue);
+    expect(w.energy, 100);
+    final pillow = items.firstWhere((i) => i.id == 'pillow');
+    for (var k = 0; k < maxStamina; k++) {
+      expect(useItem(s, pillow, 0), isNull);
+    }
+    expect(useItem(s, pillow, 0), isNotNull);
+    expect(s.ideaPoints, 100 - 25 - 8 - 20 * maxStamina);
+    s.ideaPoints = 0;
+    expect(useItem(s, items.first, 1), isNotNull);
+  });
+
+  test('bigger offices open at 10 and 30 million with 6 and 8 desks', () {
+    final s = GameState.newGame('Test Co.');
+    expect(s.maxStaff, 4);
+    expect(moveOffice(s), isNotNull);
+    s.money = 10200000;
+    s.day = daysPerMonth - 1;
+    final e = simulateDay(s, Random(1));
+    expect(e.officeOffer, 1);
+    expect(moveOffice(s), isNull);
+    expect(s.maxStaff, 6);
+    expect(s.money, lessThan(8000000));
+    s.money = 30000000;
+    expect(moveOffice(s), isNull);
+    expect(s.maxStaff, 8);
+    expect(moveOffice(s), isNotNull);
+    expect(GameState.fromJson(s.toJson()).officeLevel, 2);
+  });
+
+  test('pricier job ads bring better applicants', () {
+    final s = GameState.newGame('Test Co.')..money = 10000000;
+    final r = Random(3);
+    final paper = recruitChannels.firstWhere((c) => c.id == 'newspaper');
+    final (cheap, e1) = placeAd(s, paper, r);
+    expect(e1, isNull);
+    expect(cheap.length, 3);
+    for (final w in cheap) {
+      expect(w.level, inInclusiveRange(paper.minLevel, paper.maxLevel));
+    }
+    expect(s.money, 10000000 - paper.cost);
+    final best = recruitChannels.firstWhere((c) => c.id == 'silicon');
+    expect(best.cost, 1000000);
+    expect(best.minLevel, greaterThan(paper.maxLevel));
+    expect(hire(s, cheap.first), isNull);
+    expect(s.workers.length, 4);
+  });
+
+  test('research takes months and finishes on its own', () {
+    final s = GameState.newGame('Test Co.')..research = 999;
+    final zoom = researchById('tripod');
+    expect(zoom.months, inInclusiveRange(6, 18));
+    expect(startResearch(s, zoom), isNull);
+    expect(startResearch(s, researchById('zoom')), isNotNull); // one at a time
+    expect(s.unlocked.contains('tripod'), isFalse);
+    final r = Random(1);
+    String? done;
+    for (var d = 0; d < zoom.months * daysPerMonth && done == null; d++) {
+      done = simulateDay(s, r).researchDone;
+    }
+    expect(done, 'tripod');
+    expect(s.unlocked.contains('tripod'), isTrue);
+    expect(s.researching, isNull);
+  });
+
+  test('Hall of Fame products get one sequel with the next model name', () {
+    expect(nextModelName('SR-1'), 'SR-2');
+    expect(nextModelName('SR-9'), 'SR-10');
+    expect(nextModelName('D10'), 'D11');
+    expect(nextModelName('50mm f/1.8'), '50mm f/1.8 Mk2');
+    expect(nextModelName('50mm f/1.8 Mk2'), '50mm f/1.8 Mk3');
+    expect(nextModelName('35-70mm'), '35-70mm Mk2');
+    final s = GameState.newGame('Test Co.');
+    s.released.add(Released(name: 'Saeng SR-1', score: hallOfFameScore, brand: 'Saeng', model: 'SR-1'));
+    s.released.add(Released(name: 'Saeng X', score: hallOfFameScore - 1));
+    expect(s.released[0].canMakeSequel, isTrue);
+    expect(s.released[1].canMakeSequel, isFalse);
+    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'Saeng', model: 'SR-1 II', sequelOf: 'Saeng SR-1'));
+    expect(s.released[0].canMakeSequel, isFalse);
+  });
+
+  test('repair jobs pay on time, pay a little when late, and never overlap a project', () {
+    final s = GameState.newGame('Test Co.');
+    final offers = repairOffersFor(s);
+    expect(offers.length, repairOffers);
+    expect(repairOffersFor(s).map((o) => o.title).toList(), offers.map((o) => o.title).toList()); // same all month
+
+    final easy = RepairJob(title: 'A', client: 'B', stat: Stat.optic, work: 30, days: 14, pay: 20000);
+    expect(startJob(s, easy), isNull);
+    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNotNull);
+    final money = s.money;
+    final r = Random(2);
+    RepairResult? done;
+    for (var d = 0; d < 14 && done == null; d++) {
+      done = simulateDay(s, r).jobDone;
+    }
+    expect(done!.onTime, isTrue);
+    expect(s.money, money + 20000);
+    expect(s.job, isNull);
+    expect(s.jobsDone, 1);
+
+    final hard = RepairJob(title: 'C', client: 'D', stat: Stat.optic, work: 100000, days: 3, pay: 50000);
+    startJob(s, hard);
+    for (var d = 0; d < 3 && (done = simulateDay(s, r).jobDone) == null; d++) {}
+    expect(done!.onTime, isFalse);
+    expect(done.paid, lessThan(50000 * repairLatePay));
+    expect(s.jobsDone, 1);
+
+    final saved = GameState.newGame('X')..job = RepairJob(title: 'E', client: 'F', stat: Stat.design, work: 90, days: 21, pay: 30000);
+    saved.job!.done = 40;
+    final back = GameState.fromJson(saved.toJson());
+    expect(back.job!.done, 40);
+    expect(back.job!.stat, Stat.design);
+  });
+
+  test('only staff sitting at their own desk work', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    s.notAtDesk = {0, 1, 2}; // everyone still walking in
+    final e = simulateDay(s, Random(1));
+    expect(e.gains, isEmpty);
+    expect(s.project!.progress, 0);
+    expect(e.stalled, isFalse); // they are in the office, just not seated yet
+    expect(s.workers[0].energy, 100);
+    s.notAtDesk = {1};
+    final e2 = simulateDay(s, Random(1));
+    expect(e2.gains.map((g) => g.worker).toSet().contains(1), isFalse);
+    expect(e2.gains, isNotEmpty);
+  });
+
+  test('letting staff go and replacing them keeps the project leads right', () {
+    final s = GameState.newGame('Test Co.');
+    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    final p = s.project!
+      ..progress = 30 // phase 1
+      ..phaseLeads[0] = 2
+      ..phaseLeads[1] = 1;
+    final money = s.money;
+    final pay = severancePay(s.workers[0]);
+    final third = s.workers[2];
+    expect(fireWorker(s, 0), isNull);
+    expect(s.money, money - pay);
+    expect(s.workers.length, 2);
+    expect(identical(s.workers[1], third), isTrue);
+    expect(p.phaseLeads[0], 1); // moved up with them
+    expect(p.lead, 0);
+
+    final newcomer = Worker.random(Random(2), 'design', 3, name: 'คนใหม่');
+    expect(replaceWorker(s, 0, newcomer), isNull);
+    expect(s.workers[0].name, 'คนใหม่');
+    expect(p.lead, isNull); // their lead left: pick a new one
+    expect(leadCandidates(s), isNot(contains(1))); // led phase 0 already
+
+    expect(fireWorker(s, 1), isNull);
+    expect(p.phaseLeads[0], -1); // that phase's lead is gone, still counts as used
+    expect(fireWorker(s, 0), isNotNull); // can't let the last person go
+  });
+
+  test('film rolls sell forever and never leave the market', () {
+    final r = Released(name: 'Color 200', score: 30, typeId: 'film', profitPerUnit: 40, demand: 5000, onSale: true, floor: 1500);
+    final random = Random(3);
+    for (var m = 0; m < 120; m++) {
+      sellOneMonth([r], random);
+    }
+    expect(r.onSale, isTrue);
+    expect(r.demand, 1500);
+    expect(r.months, 120);
+    expect(r.evergreen, isTrue);
+  });
+
+  test('film specs: cine film only in 35mm with 250D/500T, stills get 160-800', () {
+    final s = GameState.newGame('Test Co.')..day = daysPerYear * 20;
+    final film = productTypeById('film');
+    final picks = defaultSpecs(s, film);
+    expect(picks['format'], ['35']);
+    picks['kind'] = ['cine'];
+    fixSpecs(s, film, picks);
+    expect(picks['iso'], ['250d']);
+    expect(specModelHint('film', picks), 'Cine 250D');
+    picks['format'] = ['120'];
+    fixSpecs(s, film, picks);
+    expect(picks['kind'], isNot(contains('cine'))); // no 120 cine film
+    expect(['160', '200', '400', '800'], contains(picks['iso']!.first));
+    expect(specModelHint('film', {'format': ['120'], 'kind': ['bw'], 'iso': ['400']}), 'Pan 400 120');
+  });
+
+  test('specs change cost, profit, review and points', () {
+    final s = GameState.newGame('Test Co.')..day = daysPerYear * 30;
+    final specs = {'focal': ['300'], 'mount': ['bayonet'], 'color': ['white'], 'weight': ['normal'], 'features': ['fast']};
+    expect(projectCost('tele', specs), productTypeById('tele').cost + 20000 + 10000 + 5000 + 20000);
+    expect(specProfit('tele', specs), 500 + 600);
+    expect(specReview('tele', specs, 'กีฬา'), greaterThan(specReview('tele', specs, 'งานแต่ง')));
+    expect(specStatMult('tele', specs, Stat.optic), 1.15);
+    expect(specModelHint('tele', specs), '300mm');
+    final p = Project(typeId: 'tele', theme: 'กีฬา', brand: 'B', model: 'M', specs: specs);
+    final money = s.money;
+    expect(startProject(s, p), isNull);
+    expect(s.money, money - projectCost('tele', specs));
+    // camera-only features never show up on film cameras
+    final slr = productTypeById('slr');
+    final wifi = specGroupsFor(slr).firstWhere((g) => g.id == 'features').option('wifi');
+    expect(optionFits(slr, wifi, {}), isFalse);
+    expect(optionFits(productTypeById('dslr'), wifi, {}), isTrue);
+  });
+
+  test('cameras and lenses with the same mount sell better together', () {
+    final s = GameState.newGame('Test Co.');
+    final cam = Released(name: 'A', score: 30, typeId: 'slr', onSale: true, specs: {'mount': ['bayonet']});
+    s.released.add(cam);
+    expect(mountBoost(s, cam), 1.0);
+    s.released.add(Released(name: 'B', score: 30, typeId: 'lens50', onSale: true, specs: {'mount': ['bayonet']}));
+    s.released.add(Released(name: 'C', score: 30, typeId: 'tele', onSale: true, specs: {'mount': ['screw']}));
+    s.released.add(Released(name: 'D', score: 30, typeId: 'rf', onSale: true, specs: {'mount': ['bayonet']}));
+    expect(mountBoost(s, cam), 1 + mountSynergyPerProduct); // only the bayonet lens counts
+  });
+
+  test('the Andromeda Galaxy sends special characters with huge stats', () {
+    final s = GameState.newGame('Test Co.')..money = 100000000;
+    final galaxy = recruitChannels.firstWhere((c) => c.id == andromeda);
+    final (aliens, err) = placeAd(s, galaxy, Random(1));
+    expect(err, isNull);
+    expect(aliens.length, 3);
+    expect(s.money, 100000000 - galaxy.cost);
+    for (final w in aliens) {
+      expect(w.special, isNotNull);
+      expect(w.stats.values.reduce(max), greaterThanOrEqualTo(65));
+      expect(w.salary, greaterThan(specialSalary));
+    }
+    expect(aliens.map((w) => w.special).toSet().length, 3);
+    expect(hire(s, aliens.first), isNull);
+    final back = GameState.fromJson(s.toJson());
+    expect(back.workers.last.special, aliens.first.special);
+    expect(back.workers.first.special, isNull);
+    // never offered twice
+    for (var k = 0; k < 10; k++) {
+      final (more, _) = placeAd(s, galaxy, Random(k));
+      expect(more.any((w) => w.special == aliens.first.special), isFalse);
+    }
+  });
+
+  test('awards have a winner in every category', () {
+    final s = GameState.newGame('Test Co.');
+    s.released.add(Released(name: 'Saeng SR-1', score: 39, typeId: 'slr', year: startYear));
+    final cats = cameraOfTheYear(s, startYear, Random(4));
+    expect(cats, isNotEmpty);
+    for (final c in cats) {
+      expect(c.winner, inInclusiveRange(0, c.nominees.length - 1));
+    }
+  });
+
+  test('products sell every month and fade off the market', () {
+    final r = Released(name: 'A', score: 30, profitPerUnit: 100, demand: launchDemand(30, 0, 0), onSale: true);
+    final random = Random(7);
+    var months = 0;
+    while (r.onSale && months < 100) {
+      final sale = sellOneMonth([r], random).single;
+      expect(sale.revenue, sale.units * 100);
+      months++;
+    }
+    expect(r.onSale, isFalse);
+    expect(r.months, months);
+    expect(r.unitsSold, r.history.fold(0, (a, b) => a + b));
+    expect(months, lessThanOrEqualTo(maxMonthsOnSale));
+  });
+
+  test('better reviews keep selling for longer', () {
+    expect(monthlyKeep(36), greaterThan(monthlyKeep(16)));
+  });
+
+  test('the market changes with the eras', () {
+    expect(marketFactor('slr', 1970), 1.0);
+    expect(marketFactor('slr', 2005), lessThan(1.0)); // digital took over
+    expect(marketFactor('slr', 2018), greaterThan(marketFactor('slr', 2005))); // film revival
+    expect(marketFactor('compact', 2012), lessThan(0.5)); // phones
+    expect(marketFactor('flash', 2012), 1.0);
+  });
+
+  test('research gates products', () {
+    final s = GameState.newGame('Test Co.');
+    expect(isAvailable(s, productTypeById('slr')), isTrue);
+    expect(isAvailable(s, productTypeById('zoom')), isFalse);
+    s.unlocked.add('zoom');
+    expect(isAvailable(s, productTypeById('zoom')), isTrue);
+    for (final t in productTypes) {
+      if (t.research != null) expect(researchItems.any((r) => r.id == t.research), isTrue, reason: t.id);
+    }
+  });
+
+  test('combo level grows with use and caps at 5', () {
+    final s = GameState.newGame('Test Co.');
+    expect(s.comboLevel('slr', 'ข่าว'), 1);
+    s.comboUses['slr|ข่าว'] = 10;
+    expect(s.comboLevel('slr', 'ข่าว'), 5);
+    expect(comboLevelBonus(5), greaterThan(comboLevelBonus(1)));
+  });
+
+  test('the owner is saved with the company', () {
+    final look = OwnerLook.forGender(Gender.female)
+      ..hairColor = 3
+      ..shoes = 2;
+    final s = GameState.newGame('Test Co.', ownerName: 'เบนซ์', owner: look);
+    final back = GameState.fromJson(s.toJson());
+    expect(back.ownerName, 'เบนซ์');
+    expect(back.owner.gender, Gender.female);
+    expect(back.owner.hairColor, 3);
+    expect(back.owner.shoes, 2);
+  });
+
+  test('older saves without an owner still load', () {
+    final json = GameState.newGame('Old Co.').toJson()
+      ..remove('owner')
+      ..remove('ownerName');
+    final back = GameState.fromJson(json);
+    expect(back.ownerName, isNotEmpty);
+    expect(back.owner.gender, Gender.male);
+  });
+
+  test('random owner looks stay inside the part lists', () {
+    final r = Random(9);
+    for (var i = 0; i < 50; i++) {
+      final l = OwnerLook.random(r);
+      expect(l.hair, lessThan(ownerHair.length));
+      expect(l.top, lessThan(ownerTops.length));
+      expect(l.bottom, lessThan(ownerBottoms.length));
+      expect(l.shoes, lessThan(ownerShoes.length));
+      expect(l.topColor, lessThan(ownerClothColors.length));
+    }
+  });
+
+  test('owner layers are all 16 pixels wide and fit in 32 rows', () {
+    final layers = <OwnerLayer>[
+      ownerBody,
+      ownerFaceMale,
+      ownerFaceFemale,
+      for (final h in ownerHair) ...[h.front, if (h.back != null) h.back!],
+      for (final p in [...ownerTops, ...ownerBottoms, ...ownerShoes]) p.layer,
+    ];
+    for (final l in layers) {
+      expect(l.top + l.rows.length, lessThanOrEqualTo(ownerH));
+      for (final row in l.rows) {
+        expect(row.length, ownerW);
+      }
+    }
+  });
+
+  test('rank grows with fans', () {
+    expect(rankIndexForFans(0), 0);
+    expect(rankIndexForFans(1000), 1);
+    expect(rankIndexForFans(5000), 2);
+    expect(rankIndexForFans(20000), 3);
+  });
+}

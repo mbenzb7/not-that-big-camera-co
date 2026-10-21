@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#1F2A44</color>
+    <!-- AppColors.ink: the game's background, so launch → game has no white flash -->
+    <color name="splash_bg">#0D1322</color>
+</resources>
