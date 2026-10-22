@@ -2,10 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'game_state.dart';
-import 'office_screen.dart';
-import 'owner_screen.dart';
-import 'storage.dart';
+import 'cloud.dart';
+import 'title_screen.dart';
 import 'theme.dart';
 
 /// Preload / title screen, like a camera's focal-plane shutter, in pixels:
@@ -31,7 +29,6 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
   late final AnimationController _idle = AnimationController(vsync: this, duration: const Duration(seconds: 1))
     ..repeat(); // blinking text and the turning aperture
 
-  GameState? _save;
   bool _loaded = false;
   bool _leaving = false;
 
@@ -47,11 +44,15 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
     _close.addStatusListener((s) {
       if (s == AnimationStatus.completed) _go();
     });
-    loadGame().then((state) {
-      _save = state;
+    _boot().then((_) {
       _loaded = true;
       _tryOpen();
     });
+  }
+
+  /// Starts Firebase (if set up). The saves are picked on the title screen.
+  Future<void> _boot() async {
+    await CloudSave.instance.init();
   }
 
   @override
@@ -85,10 +86,9 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
 
   void _go() {
     if (!mounted) return;
-    final state = _save;
     Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
       transitionDuration: Duration.zero,
-      pageBuilder: (_, __, ___) => state == null ? const OwnerScreen() : OfficeScreen(state: state),
+      pageBuilder: (_, __, ___) => const TitleScreen(),
     ));
   }
 

@@ -81,7 +81,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                     border: Border.all(color: AppColors.ink, width: 3),
                     boxShadow: const [BoxShadow(color: AppColors.ink, offset: Offset(4, 4))],
                   ),
-                  child: OwnerSprite(_look, scale: 6),
+                  child: OwnerSprite(_look, scale: 9),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

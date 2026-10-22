@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'cloud.dart';
 import 'game_state.dart';
 import 'owner.dart';
 import 'owner_screen.dart';
@@ -35,6 +36,7 @@ class CompanyScreen extends StatelessWidget {
     );
     if (!ok || !context.mounted) return;
     await deleteSave();
+    await CloudSave.instance.deleteSlot(currentSlot);
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const OwnerScreen()),
@@ -67,7 +69,7 @@ class CompanyScreen extends StatelessWidget {
                       Container(
                         color: const Color(0xFF9CC2B4),
                         padding: const EdgeInsets.all(4),
-                        child: OwnerSprite(s.owner, scale: 3),
+                        child: OwnerSprite(s.owner, scale: 4),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

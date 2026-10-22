@@ -4,82 +4,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'game_state.dart';
+import 'office_layouts.dart';
 import 'owner.dart';
+import 'owner_parts.dart';
 import 'theme.dart';
 import 'worker_sprite.dart';
 
 // The office picture with everyone in it. Staff walk in through the door, sit at their desks,
 // walk to the CEO desk to ask for a challenge, and walk out when they run out of energy.
-// All positions are in office-picture pixels (195 x 177); the picture is drawn at 2x.
+// The isometric offices are drawn at 1x by tools/draw_office.py, which also writes the seats,
+// desk sprites and walking routes (lib/office_layouts.dart). All positions are board pixels.
 
-const double _px = 2; // board pixels per office pixel
-const double walkSpeed = 45; // office pixels per second
+const double sceneW = 390, sceneH = 610; // the window onto the world on the office screen
 
-/// Top-left of the owner's seated sprite behind the CEO desk (same spot in every office).
-const Offset ownerSeat = Offset(157, 93);
+/// A character's size in world pixels.
+const double _charW = ownerW * charScale, _charH = ownerH * charScale;
 
-/// Feet positions. Staff come in and leave through the door on the back wall.
-const Offset doorPoint = Offset(96, 60);
-const Offset _hallStart = Offset(96, 66);
-const Offset ceoSpot = Offset(126, 118); // in front of the CEO desk
+/// World pixels per 'old' pixel: labels, bubbles and bars keep the same size on screen whatever [worldScale] is.
+const double _k = 1.25 / worldScale;
 
-/// Desks, seats and walking routes of one office picture.
-class OfficeLayout {
-  OfficeLayout(this.image, this.seats, this.seatRoutes, this.ceoRoutes);
+const double walkSpeed = 42 * _k; // world pixels per second
 
-  /// Builds the routes for desks in rows. [desks] are (seat x, seat top y, hallway y) where the
-  /// seat is the top-left used for the seated sprite (drawn 2 px further left). Rows below the
-  /// top hallway are reached down [laneX].
-  factory OfficeLayout.rows(String image, List<(double, double, double)> desks, double laneX) {
-    final seats = <Offset>[];
-    final seatRoutes = <List<Offset>>[];
-    final ceoRoutes = <List<Offset>>[];
-    for (final (x, y, hall) in desks) {
-      final sit = Offset(x + 6, y + 12);
-      seats.add(Offset(x, y));
-      seatRoutes.add(_dedupe([
-        _hallStart,
-        if (hall != _hallStart.dy) ...[Offset(laneX, _hallStart.dy), Offset(laneX, hall)],
-        Offset(sit.dx, hall),
-        sit,
-      ]));
-      ceoRoutes.add(_dedupe([Offset(sit.dx, hall), Offset(ceoSpot.dx, hall), ceoSpot]));
-    }
-    return OfficeLayout(image, seats, seatRoutes, ceoRoutes);
-  }
-
-  final String image;
-
-  /// Top-left of each desk's seated sprite (head and shoulders above the desk).
-  final List<Offset> seats;
-
-  /// Route from the door to each seat (the last point is where they sit down).
-  final List<List<Offset>> seatRoutes;
-
-  /// Route from each seat's hallway spot to the CEO desk.
-  final List<List<Offset>> ceoRoutes;
-
-  static List<Offset> _dedupe(List<Offset> points) {
-    final out = <Offset>[];
-    for (final p in points) {
-      if (out.isEmpty || out.last != p) out.add(p);
-    }
-    return out;
-  }
-}
-
-/// One layout per office in [offices]; desk positions match tools/draw_pixel_art.py.
-final List<OfficeLayout> officeLayouts = [
-  OfficeLayout.rows('scene', [(32, 79, 66), (92, 79, 66), (32, 129, 118), (92, 129, 118)], 68),
-  OfficeLayout.rows('scene_modern', [
-    for (final yt in [92.0, 142.0])
-      for (final x in [4.0, 44.0, 84.0]) (x + 12, yt - 13, yt == 92 ? 66.0 : 118.0),
-  ], ceoSpot.dx),
-  OfficeLayout.rows('scene_luxury', [
-    for (final yt in [92.0, 142.0])
-      for (final x in [2.0, 32.0, 62.0, 92.0]) (x + 8, yt - 13, yt == 92 ? 66.0 : 118.0),
-  ], ceoSpot.dx),
+/// The receptionists: a man and a woman in company colours.
+final List<OwnerLook> _receptionLooks = [
+  OwnerLook(hair: 1, hairColor: 0, skin: 1, top: 2, topColor: 8, bottom: 0, bottomColor: 6),
+  OwnerLook(gender: Gender.female, hair: 5, hairColor: 1, skin: 0, top: 2, topColor: 0, bottom: 0, bottomColor: 6),
 ];
+
+OfficeArt artFor(int office) => officeArt[office.clamp(0, officeArt.length - 1)];
 
 enum ActorMode { away, walkingIn, seated, toCeo, atCeo, toSeat, walkingOut }
 
@@ -111,7 +63,8 @@ class OfficeSceneController {
       _scene?._addBubble(worker, null, text, color, bg, icon: icon);
 
   /// A bubble at a fixed spot on the board (e.g. money over the HUD).
-  void bubbleAt(Offset board, String text, Color color, Color bg) => _scene?._addBubble(null, board, text, color, bg);
+  /// A bubble over the owner's head (money at the month end, repair pay).
+  void bubbleOwner(String text, Color color, Color bg) => _scene?._addBubble(null, null, text, color, bg);
 
   /// Walks [worker] to the CEO desk; [onArrive] runs when they get there. Returns false if they can't go now.
   bool sendToCeo(int worker, VoidCallback onArrive) => _scene?._sendToCeo(worker, onArrive) ?? false;
@@ -150,11 +103,15 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
 
   late int _office = _s.officeLevel;
 
+  // The world is drawn at a fixed 2x (no zoom); drag to look around the block.
+  final TransformationController _view = TransformationController();
+
   GameState get _s => widget.state;
-  OfficeLayout get _layout => officeLayouts[_office];
-  List<Offset> get seats => _layout.seats;
-  List<List<Offset>> get seatRoutes => _layout.seatRoutes;
-  List<List<Offset>> get ceoRoutes => _layout.ceoRoutes;
+  OfficeArt get _art => artFor(_office);
+  List<Offset> get seats => _art.seats;
+  List<List<Offset>> get seatRoutes => _art.seatRoutes;
+  List<List<Offset>> get ceoRoutes => _art.ceoRoutes;
+  Offset get doorPoint => _art.door;
 
   @override
   void initState() {
@@ -162,6 +119,7 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
     widget.controller._scene = this;
     _placeEveryone();
     _ticker = createTicker(_onTick)..start();
+    _view.value = _matrix(roomFocus[_office.clamp(0, roomFocus.length - 1)]);
   }
 
   /// Everyone who is in sits at their desk; used at start and after moving office.
@@ -182,6 +140,7 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
   @override
   void dispose() {
     _ticker.dispose();
+    _view.dispose();
     if (widget.controller._scene == this) widget.controller._scene = null;
     super.dispose();
   }
@@ -192,6 +151,7 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
     if (_office != _s.officeLevel) {
       _office = _s.officeLevel;
       _placeEveryone();
+      _recentre();
     }
     var same = _actors.length == _s.workers.length;
     for (var i = 0; same && i < _actors.length; i++) {
@@ -279,7 +239,7 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
   // ---------- animation ----------
 
   void _onTick(Duration elapsed) {
-    final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, 0.1).toDouble();
     _last = elapsed;
     if (widget.paused) return;
     _clock += dt;
@@ -333,117 +293,142 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
 
   // ---------- drawing ----------
 
-  /// The top [rows] sprite rows (head and shoulders) at board size.
-  static Widget _upper(Widget sprite, int rows) => SizedBox(
-        width: 16 * _px,
-        height: rows * _px,
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minWidth: 16 * _px,
-            maxWidth: 16 * _px,
-            minHeight: 32 * _px,
-            maxHeight: 32 * _px,
-            child: sprite,
-          ),
-        ),
-      );
-
-  /// Pixel fire around a 16-wide body whose top-left is ([x], [y]) in office pixels and which is
-  /// [bodyRows] tall. The back layer rises above the head; the front layer licks the sides and
-  /// the bottom so the person looks engulfed but their face stays visible.
-  Widget _flames(double x, double y, int bodyRows, {required bool front}) {
-    const margin = 5, above = 12;
-    final w = 16 + margin * 2, h = bodyRows + above;
+  /// Pixel fire around a character body ([ownerW] x [ownerH]) whose top-left is ([x], [y]). The back layer rises above the
+  /// head; the front layer licks the sides and the bottom so the face stays visible.
+  Widget _flames(double x, double y, {required bool front}) {
+    const margin = 3, above = 6, body = ownerH;
+    const w = ownerW + margin * 2, h = body + above;
     return Positioned(
-      left: (x - margin) * _px,
-      top: (y - above) * _px,
+      left: x - margin * charScale,
+      top: y - above * charScale,
       child: IgnorePointer(
         child: CustomPaint(
-          size: Size(w * _px, h * _px),
+          size: const Size(w * charScale, h * charScale),
           painter: _FlamePainter(_clock, w, h, margin, above, front: front),
         ),
       ),
     );
   }
 
+  /// Top-left of worker [i]'s sprite: sunk into the chair when seated, bobbing when walking.
+  Offset _spriteTopLeft(int i) {
+    final a = _actors[i];
+    if (a.mode == ActorMode.seated && i < seats.length) {
+      final back = i < _art.seatBack.length && _art.seatBack[i];
+      return Offset(seats[i].dx - _charW / 2, seats[i].dy - _charH + (back ? seatSinkBack : seatSink));
+    }
+    return Offset(a.pos.dx - _charW / 2, a.pos.dy - _charH - (sin(_clock * 18) > 0 ? 1 : 0));
+  }
+
   Offset _bubbleSpot(_Bubble b) {
     final w = b.worker;
-    if (w == null || w >= _actors.length) return b.at;
-    final a = _actors[w];
-    if (a.mode == ActorMode.seated && w < seats.length) return Offset(seats[w].dx * _px + 12, seats[w].dy * _px);
-    return Offset(a.pos.dx * _px, (a.pos.dy - 32) * _px);
+    if (w == null) return b.at == Offset.zero ? Offset(_art.ownerFeet.dx, _art.ownerFeet.dy - _charH + 4 * _k) : b.at;
+    if (w >= _actors.length) return b.at;
+    final tl = _spriteTopLeft(w);
+    return Offset(tl.dx + _charW / 2, tl.dy);
   }
+
+  Widget _sprite(OfficeSprite sp) => Positioned(
+        left: sp.left,
+        top: sp.top,
+        child: IgnorePointer(child: _AssetPixels(sp.image)),
+      );
 
   @override
   Widget build(BuildContext context) {
     _sync();
     final p = _s.project;
     final lead = p?.lead;
-    final walkers = [
-      for (var i = 0; i < _actors.length; i++)
-        if (_actors[i].mode != ActorMode.away && _actors[i].mode != ActorMode.seated) i,
-    ]..sort((a, b) => _actors[a].pos.dy.compareTo(_actors[b].pos.dy));
+    final art = _art;
 
-    return SizedBox(
-      width: 195 * _px,
-      height: 177 * _px,
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          PixelImage(_layout.image, width: 195 * _px, height: 177 * _px),
-
-          // Owner behind the CEO desk (tap for the company screen)
+    // Everything that stands on the floor, drawn from back to front.
+    final layers = <(double, List<Widget>)>[
+      for (final d in art.desks.take(max(1, min(art.desks.length, _s.maxStaff)))) (d.baseY, [_sprite(d)]),
+      (art.ceoDesk.baseY, [_sprite(art.ceoDesk)]),
+      for (final c in art.props) (c.baseY, [_sprite(c)]),
+      // The two receptionists behind the counter at the front
+      for (var k = 0; k < art.receptionists.length; k++)
+        (
+          art.receptionists[k].dy,
+          [
+            Positioned(
+              left: art.receptionists[k].dx - _charW / 2,
+              top: art.receptionists[k].dy - _charH + seatSink,
+              child: IgnorePointer(child: OwnerSprite(_receptionLooks[k % _receptionLooks.length], scale: charScale)),
+            ),
+          ]
+        ),
+      for (final e in art.decor.entries)
+        if (_s.decor.contains(e.key)) (e.value.baseY, [_sprite(e.value)]),
+      // The owner sits behind the CEO desk (tap for the company screen)
+      (
+        art.ownerFeet.dy,
+        [
           Positioned(
-            left: ownerSeat.dx * _px,
-            top: ownerSeat.dy * _px,
+            left: art.ownerFeet.dx - _charW / 2,
+            top: art.ownerFeet.dy - _charH + seatSink,
             child: Semantics(
               button: true,
               label: 'เจ้าของ ${_s.ownerName} เปิดหน้าบริษัท',
-              child: GestureDetector(onTap: widget.onOwnerTap, child: _upper(OwnerSprite(_s.owner, scale: _px), 15)),
+              child: GestureDetector(onTap: widget.onOwnerTap, child: OwnerSprite(_s.owner, scale: charScale)),
             ),
           ),
-
-          // Staff at their desks, with an energy bar; the current phase lead gets a yellow marker
-          for (var i = 0; i < _actors.length && i < seats.length; i++)
-            if (_actors[i].mode == ActorMode.seated) ...[
-              if (i == p?.boostWorker) _flames(seats[i].dx - 2, seats[i].dy - 1, 14, front: false),
-              Positioned(
-                left: (seats[i].dx - 2) * _px,
-                top: (seats[i].dy - 1) * _px,
-                child: _upper(workerSprite(_s.workers[i], _px), 14),
-              ),
-              if (i == p?.boostWorker) _flames(seats[i].dx - 2, seats[i].dy - 1, 14, front: true),
-              Positioned(
-                left: seats[i].dx * _px,
-                top: (seats[i].dy - 1) * _px - 7,
-                child: _EnergyBar(_s.workers[i].energy, lead: i == lead, boost: i == p?.boostWorker),
-              ),
-            ],
-
-          // People walking around, front-most drawn last
-          for (final i in walkers) ...[
-            if (i == p?.boostWorker) _flames(_actors[i].pos.dx - 8, _actors[i].pos.dy - 32, 32, front: false),
-            Positioned(
-              left: (_actors[i].pos.dx - 8) * _px,
-              top: (_actors[i].pos.dy - 32) * _px - (sin(_clock * 18) > 0 ? 2 : 0),
-              child: workerSprite(_s.workers[i], _px),
-            ),
-            if (i == p?.boostWorker) _flames(_actors[i].pos.dx - 8, _actors[i].pos.dy - 32, 32, front: true),
-          ],
-          for (final i in walkers)
-            if (_actors[i].mode == ActorMode.atCeo)
-              Positioned(
-                left: (_actors[i].pos.dx - 4) * _px,
-                top: (_actors[i].pos.dy - 32) * _px - 20,
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  alignment: Alignment.center,
-                  color: AppColors.yellow,
-                  child: Text('!', style: pixel(14)),
+        ]
+      ),
+      for (var i = 0; i < _actors.length; i++)
+        if (_actors[i].mode != ActorMode.away && (_actors[i].mode != ActorMode.seated || i < seats.length))
+          (
+            _actors[i].mode == ActorMode.seated ? seats[i].dy : _actors[i].pos.dy,
+            () {
+              final tl = _spriteTopLeft(i);
+              final seated = _actors[i].mode == ActorMode.seated;
+              return [
+                if (i == p?.boostWorker) _flames(tl.dx, tl.dy, front: false),
+                Positioned(
+                  left: tl.dx,
+                  top: tl.dy,
+                  child: workerSprite(_s.workers[i], charScale, back: seated && i < art.seatBack.length && art.seatBack[i]),
                 ),
-              ),
+                if (i == p?.boostWorker) _flames(tl.dx, tl.dy, front: true),
+                if (seated)
+                  Positioned(
+                    left: tl.dx + _charW / 2 - 12 * _k,
+                    top: tl.dy - 8 * _k,
+                    child: _EnergyBar(_s.workers[i].energy, lead: i == lead, boost: i == p?.boostWorker),
+                  ),
+                if (_actors[i].mode == ActorMode.atCeo)
+                  Positioned(
+                    left: tl.dx + _charW / 2 - 5 * _k,
+                    top: tl.dy - 16 * _k,
+                    child: Container(
+                      width: 10 * _k,
+                      height: 12 * _k,
+                      alignment: Alignment.center,
+                      color: AppColors.yellow,
+                      child: Text('!', style: pixel(11 * _k)),
+                    ),
+                  ),
+              ];
+            }()
+          ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+
+    final world = SizedBox(
+      width: worldW,
+      height: worldH,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Image.asset(
+            'assets/images/${art.image}.png',
+            width: worldW,
+            height: worldH,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.none,
+            isAntiAlias: false,
+            gaplessPlayback: true,
+          ),
+          for (final l in layers) ...l.$2,
 
           // Bubbles float up and fade
           for (final b in _bubbles)
@@ -451,26 +436,26 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
               final spot = _bubbleSpot(b);
               final t = (b.age / 1.4).clamp(0.0, 1.0);
               return Positioned(
-                left: spot.dx - 80,
-                top: spot.dy - 34 - 24 * Curves.easeOut.transform(t),
-                width: 160,
+                left: spot.dx - 60 * _k,
+                top: spot.dy - (14 + 12 * Curves.easeOut.transform(t)) * _k,
+                width: 120 * _k,
                 child: IgnorePointer(
                   child: Opacity(
                     opacity: 1 - t,
                     child: Center(
                       child: b.icon == null
                           ? Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                              decoration: BoxDecoration(color: b.bg, border: Border.all(color: AppColors.ink, width: 2)),
-                              child: Text(b.text, style: thai(13, color: b.color, bold: true)),
+                              padding: const EdgeInsets.symmetric(horizontal: 3 * _k),
+                              decoration: BoxDecoration(color: b.bg, border: Border.all(color: AppColors.ink, width: _k)),
+                              child: Text(b.text, style: thai(10 * _k, color: b.color, bold: true)),
                             )
                           // Icon bubbles float on their own: no box, the number gets a dark outline.
                           : Row(mainAxisSize: MainAxisSize.min, children: [
                               if (b.text.isNotEmpty) ...[
-                                Text(b.text, style: pixel(16, color: b.color).copyWith(shadows: _outline)),
-                                const SizedBox(width: 2),
+                                Text(b.text, style: pixel(11 * _k, color: b.color).copyWith(shadows: _outline)),
+                                const SizedBox(width: _k),
                               ],
-                              PixelImage(b.icon!, width: 20, height: 20),
+                              PixelImage(b.icon!, width: 10 * _k, height: 10 * _k),
                             ]),
                     ),
                   ),
@@ -480,7 +465,83 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
         ],
       ),
     );
+    return SizedBox(
+      width: sceneW,
+      height: sceneH,
+      child: ClipRect(
+        child: Stack(children: [
+          InteractiveViewer(
+            transformationController: _view,
+            constrained: false,
+            scaleEnabled: false,
+            minScale: worldScale,
+            maxScale: worldScale,
+            boundaryMargin: EdgeInsets.zero,
+            child: world,
+          ),
+          // 32-bit look: warm sunlight from the back-left windows, cooler shade toward the front-right…
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  backgroundBlendMode: BlendMode.softLight,
+                  gradient: LinearGradient(
+                    begin: Alignment(-1, -1),
+                    end: Alignment(1, 1),
+                    colors: [Color(0x80FFC27A), Color(0x00808080), Color(0x663C4C8C)],
+                    stops: [0, 0.5, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // …and a soft vignette
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.95,
+                    colors: [Color(0x00000000), Color(0x2E000000)],
+                    stops: [0.62, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
   }
+
+  /// The view with world point [focus] in the middle of the window (kept inside the world).
+  Matrix4 _matrix(Offset focus) {
+    const scale = worldScale;
+    final tx = (sceneW / 2 - focus.dx * scale).clamp(sceneW - worldW * scale, 0.0).toDouble();
+    final ty = (sceneH / 2 - focus.dy * scale).clamp(sceneH - worldH * scale, 0.0).toDouble();
+    return Matrix4.identity()
+      ..setEntry(0, 0, scale)
+      ..setEntry(1, 1, scale)
+      ..setEntry(0, 3, tx)
+      ..setEntry(1, 3, ty);
+  }
+
+  /// Back to the desks (after moving office).
+  void _recentre() => _view.value = _matrix(roomFocus[_office.clamp(0, roomFocus.length - 1)]);
+}
+
+/// A sprite drawn at its own pixel size (1 image pixel = 1 board pixel).
+class _AssetPixels extends StatelessWidget {
+  const _AssetPixels(this.name);
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/images/$name.png',
+        filterQuality: FilterQuality.none,
+        isAntiAlias: false,
+        scale: 1,
+      );
 }
 
 class _FlamePainter extends CustomPainter {
@@ -517,7 +578,7 @@ class _FlamePainter extends CustomPainter {
         final depth = (r - top) / max(1, h - top); // 0 at the tip, 1 at the base
         final side = c < margin + 2 || c >= w - margin - 2;
         if (front) {
-          final face = !side && r < h - 6;
+          final face = !side && r < h - 4;
           if (face && !((r * 7 + c * 3 + step) % 11 == 0 && r > above + 4)) continue; // keep the face clear
           if ((r + c + step) % 4 == 0) continue; // ragged tongues
         }
@@ -552,10 +613,10 @@ class _FlamePainter extends CustomPainter {
 
 /// A 1-pixel dark outline around floating numbers so they read on any background.
 const List<Shadow> _outline = [
-  Shadow(color: AppColors.ink, offset: Offset(-1.5, 0)),
-  Shadow(color: AppColors.ink, offset: Offset(1.5, 0)),
-  Shadow(color: AppColors.ink, offset: Offset(0, -1.5)),
-  Shadow(color: AppColors.ink, offset: Offset(0, 1.5)),
+  Shadow(color: AppColors.ink, offset: Offset(-0.75 * _k, 0)),
+  Shadow(color: AppColors.ink, offset: Offset(0.75 * _k, 0)),
+  Shadow(color: AppColors.ink, offset: Offset(0, -0.75 * _k)),
+  Shadow(color: AppColors.ink, offset: Offset(0, 0.75 * _k)),
 ];
 
 class _EnergyBar extends StatelessWidget {
@@ -571,11 +632,12 @@ class _EnergyBar extends StatelessWidget {
     final color = e > 50 ? AppColors.green : (e > 20 ? AppColors.yellow : AppColors.red);
     return Row(mainAxisSize: MainAxisSize.min, children: [
       if (lead)
-        Container(width: 6, height: 6, margin: const EdgeInsets.only(right: 2), color: boost ? AppColors.red : AppColors.yellow),
+        Container(width: 4 * _k, height: 4 * _k, margin: const EdgeInsets.only(right: _k), color: boost ? AppColors.red : AppColors.yellow),
       Container(
-        width: 24,
-        height: 5,
-        decoration: BoxDecoration(color: AppColors.ink, border: Border.all(color: AppColors.ink, width: 1)),
+        width: 18 * _k,
+        height: 4 * _k,
+        padding: const EdgeInsets.all(_k),
+        color: AppColors.ink,
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(widthFactor: e / 100, child: Container(color: color)),
       ),

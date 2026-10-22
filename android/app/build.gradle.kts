@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase (Google login + cloud save) is switched on by putting google-services.json from the
+// Firebase console in this folder (android/app). Without it the game builds and saves on the phone only.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.mbenzb.notthatbigcamera"
     compileSdk = flutter.compileSdkVersion
@@ -19,7 +25,7 @@ android {
         applicationId = "com.mbenzb.notthatbigcamera"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24) // Google sign-in needs Android 7.0+
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

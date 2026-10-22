@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'catalog.dart';
 import 'game_state.dart';
+import 'product_icon.dart';
 import 'sim.dart';
 import 'specs.dart';
 import 'theme.dart';
@@ -40,6 +41,18 @@ class _NameProductScreenState extends State<NameProductScreen> {
   /// Name of an existing brand, or null when the player is creating a new one.
   late String? _brand = widget.sequel?.brand ?? (widget.state.brands.isEmpty ? null : widget.state.brands.first.name);
   String? _error;
+
+  /// Film rolls: this film's box colours, picked at random (tap the box to pick again).
+  late int _filmColor = widget.type.id == 'film' ? newFilmColor(widget.state) : -1;
+
+  void _rerollFilm() {
+    if (_filmColor < 0) return;
+    var next = _filmColor;
+    for (var k = 0; k < 20 && next == _filmColor; k++) {
+      next = newFilmColor(widget.state);
+    }
+    setState(() => _filmColor = next);
+  }
 
   @override
   void initState() {
@@ -83,6 +96,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
       model: model,
       sequelOf: widget.sequel?.name,
       specs: {for (final e in widget.specs.entries) e.key: List.of(e.value)},
+      filmColor: _filmColor,
     ));
   }
 
@@ -107,7 +121,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
               child: Row(children: [
-                PixelImage(t.icon, width: 48, height: 48),
+                productIcon(t.id, 48, filmColor: _filmColor),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${t.name} × ${widget.theme}', style: thai(16, color: AppColors.cream, bold: true)),
@@ -190,11 +204,19 @@ class _NameProductScreenState extends State<NameProductScreen> {
                   boxShadow: const [BoxShadow(color: AppColors.ink, offset: Offset(6, 6))],
                 ),
                 child: Column(children: [
-                  Container(
-                    color: AppColors.yellow,
-                    padding: const EdgeInsets.all(4),
-                    child: PixelImage(t.icon, width: 64, height: 64),
+                  GestureDetector(
+                    onTap: _rerollFilm,
+                    child: Container(
+                      color: AppColors.yellow,
+                      padding: const EdgeInsets.all(4),
+                      child: productIcon(t.id, 64, filmColor: _filmColor),
+                    ),
                   ),
+                  if (_filmColor >= 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('แตะกล่องเพื่อสุ่มสีใหม่', style: thai(11, color: AppColors.light)),
+                    ),
                   const SizedBox(height: 6),
                   Text(
                     '${_brandName.isEmpty ? '[ยี่ห้อ]' : _brandName} ${_model.text.trim()}',

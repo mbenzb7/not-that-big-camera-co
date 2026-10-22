@@ -1,5 +1,5 @@
 name: notthatbigcamera
-description: "Not That Big Camera Co. — a pixel-art camera company management game."
+description: "Not That Big Camera Company — a pixel-art camera company management game."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -10,6 +10,11 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.2.0
+  # Google login + cloud save (works once android/app/google-services.json is added; see README)
+  firebase_core: ^4.15.0
+  firebase_auth: ^6.7.0
+  cloud_firestore: ^6.10.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

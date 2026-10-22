@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'catalog.dart';
 import 'game_state.dart';
 import 'specs.dart';
+import 'product_icon.dart';
 import 'theme.dart';
 
 /// Every launched product with its monthly sales. Time is paused while this is open;
@@ -83,7 +83,6 @@ class _ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = productTypes.any((t) => t.id == r.typeId) ? productTypeById(r.typeId).icon : 'ic_slr';
     return PixelPanel(
       color: r.onSale ? AppColors.cream : AppColors.creamDark,
       padding: const EdgeInsets.all(10),
@@ -91,7 +90,7 @@ class _ProductRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            PixelImage(icon, width: 32, height: 32),
+            productIcon(r.typeId, 32, filmColor: r.filmColor),
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

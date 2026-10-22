@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notthatbigcamera/develop_screen.dart';
 import 'package:notthatbigcamera/game_state.dart';
 import 'package:notthatbigcamera/owner_screen.dart';
+import 'package:notthatbigcamera/shop_screen.dart';
 
 void main() {
   testWidgets('develop screen asks for a theme before going on', (tester) async {
@@ -28,5 +29,20 @@ void main() {
     await tester.tap(find.text('หญิง'));
     await tester.pump();
     expect(find.text('ยาว'), findsOneWidget); // untouched look switches to the female default hair
+  });
+
+  testWidgets('shop has idea, money, ad and decoration tabs', (tester) async {
+    final s = GameState.newGame('Test Co.')..money = 5000000;
+    await tester.pumpWidget(MaterialApp(home: ShopScreen(state: s)));
+    expect(find.text('ร้านค้า'), findsOneWidget);
+    expect(find.text('กาแฟเย็น'), findsOneWidget);
+
+    await tester.tap(find.text('โฆษณา'));
+    await tester.pump();
+    expect(find.textContaining('ยังไม่มีสินค้าที่กำลังพัฒนา'), findsOneWidget);
+
+    await tester.tap(find.text('ตกแต่ง'));
+    await tester.pump();
+    expect(find.text('ต้นไม้ใหญ่ฟอกอากาศ'), findsOneWidget);
   });
 }

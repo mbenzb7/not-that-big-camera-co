@@ -28,14 +28,12 @@ class _StaffScreenState extends State<StaffScreen> {
   bool get _full => _s.workers.length >= _s.maxStaff;
 
   void _train(Worker w) {
-    if (_s.money < w.trainCost) {
-      setState(() => _message = 'เงินไม่พอส่ง ${w.name} ไปอบรม');
-      return;
-    }
     setState(() {
-      _s.money -= w.trainCost;
-      w.train(_random);
-      _message = '${w.name} อบรมเสร็จ! เลเวล ${w.level} (เงินเดือนเป็น ${baht(w.salary)})';
+      final error = trainWorker(_s, _s.workers.indexOf(w), _random);
+      _message = error ??
+          (w.present
+              ? '${w.name} อบรมเสร็จ! เลเวล ${w.level} (พลังงาน -${trainEnergy.round()}% · เงินเดือนเป็น ${baht(w.salary)})'
+              : '${w.name} อบรมเสร็จ! เลเวล ${w.level} แต่หมดแรง กลับไปพักที่บ้านก่อน');
     });
   }
 
@@ -245,7 +243,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       worker: w,
                       status: _status(w),
                       action: 'อบรม ${baht(w.trainCost)}',
-                      actionHint: 'เลเวล +1',
+                      actionHint: 'เลเวล +1 · พลังงาน -${trainEnergy.round()}%',
                       onAction: () => _train(w),
                       onItem: () => _items(_s.workers.indexOf(w)),
                       onFire: _s.workers.length > 1 ? () => _fire(_s.workers.indexOf(w)) : null,

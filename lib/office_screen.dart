@@ -4,16 +4,21 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'catalog.dart';
+import 'cloud.dart';
 import 'company_screen.dart';
 import 'develop_screen.dart';
 import 'dialogs.dart';
 import 'game_state.dart';
 import 'office_scene.dart';
-import 'owner_screen.dart';
+import 'product_icon.dart';
+import 'proposal_dialog.dart';
 import 'repair_screen.dart';
 import 'research_screen.dart';
 import 'review_dialog.dart';
 import 'sales_screen.dart';
+import 'title_screen.dart';
+import 'account_screen.dart';
+import 'shop_screen.dart';
 import 'sim.dart';
 import 'specs.dart';
 import 'staff_screen.dart';
@@ -23,7 +28,10 @@ import 'theme.dart';
 const int monthMs = 8000; // real milliseconds per in-game month (8 s)
 // A month is 28 days (daysPerMonth), so one day lasts about 286 ms.
 const Duration dayLength = Duration(microseconds: monthMs * 1000 ~/ daysPerMonth);
-const double officeY = 108; // where the office picture starts on the board
+const double topBarH = 34; // date and money bar
+const double officeY = topBarH; // where the office picture starts on the board
+const double infoY = officeY + sceneH; // status bar under the office (646)
+const double cloudEvery = 120; // seconds between automatic cloud saves
 const double helperBubbleChance = 0.35; // how often non-lead staff show their points
 
 class OfficeScreen extends StatefulWidget {
@@ -110,7 +118,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final p = _s.project;
     for (final g in e.gains) {
       if (g.worker == p?.lead || _random.nextDouble() < helperBubbleChance) {
-        _scene.bubble(g.worker, '+${g.amount}', AppColors.cream, AppColors.cream, icon: 'stat_${g.stat.name}');
+        _scene.bubble(g.worker, '+${g.amount}', AppColors.cream, AppColors.cream,
+            icon: _s.job != null ? 'stat_${g.stat.name}' : statIcon(p?.typeId, g.stat));
       }
     }
     final found = e.defectBy;
@@ -118,7 +127,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     for (final (i, n) in e.fixes) {
       if (_random.nextDouble() < 0.5) _scene.bubble(i, 'แก้บั๊ก $n · ไอเดีย +$n', AppColors.ink, AppColors.green);
     }
-    if (e.fixingStarted) _showToast('ครบ 4 ขั้นแล้ว! ทุกคนช่วยกันแก้บั๊ก บั๊กที่แก้ได้กลายเป็นไอเดียพอยต์');
+    if (e.fixingStarted) _showToast('ครบทุกขั้นแล้ว! ทุกคนช่วยกันแก้บั๊ก บั๊กที่แก้ได้กลายเป็นไอเดียพอยต์');
     final boost = e.boostStart;
     if (boost != null) {
       _scene.bubble(boost, 'ไฟลุก! แต้ม x1.5', AppColors.cream, AppColors.red);
@@ -143,7 +152,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     if (e.projectDone) _enqueue(_finishProject);
     final job = e.jobDone;
     if (job != null) {
-      _scene.bubbleAt(const Offset(100, 24), job.paid > 0 ? '+${baht(job.paid)}' : 'ไม่ได้เงิน',
+      _scene.bubbleOwner(job.paid > 0 ? '+${baht(job.paid)}' : 'ไม่ได้เงิน',
           job.onTime ? AppColors.durability : AppColors.red, AppColors.cream);
       _enqueue(() => _message(
             job.onTime ? 'ซ่อมเสร็จทันกำหนด!' : 'ซ่อมไม่ทันกำหนด',
@@ -161,13 +170,13 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final month = e.month;
     if (month != null) {
       final net = month.net;
-      _scene.bubbleAt(const Offset(100, 24), net >= 0 ? '+${baht(net)}' : baht(net),
+      _scene.bubbleOwner(net >= 0 ? '+${baht(net)}' : baht(net),
           net >= 0 ? AppColors.durability : AppColors.red, AppColors.cream);
       if (_s.debtMonths >= bankruptAfterMonths) {
         _bankrupt(); // deletes the save, so don't save this month
         return;
       }
-      saveGame(_s);
+      _save(auto: true);
       final ended = month.sales.where((m) => m.endedNow).map((m) => m.product.name).toList();
       if (_s.money < 0) {
         _showToast('เงินติดลบ! อีก ${bankruptAfterMonths - _s.debtMonths} เดือนถ้ายังติดลบ บริษัทจะล้มละลาย');
@@ -251,6 +260,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     _gameOver = true;
     _timer?.cancel();
     await deleteSave();
+    await CloudSave.instance.deleteSlot(currentSlot);
     if (!mounted) return;
     await showDialog<void>(
       context: context,
@@ -264,7 +274,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const OwnerScreen()),
+      MaterialPageRoute(builder: (_) => const TitleScreen()),
       (_) => false,
     );
   }
@@ -328,6 +338,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
+    await _hold(() => runProposal(context, _s, _random));
+    if (!mounted) return;
+    setState(() {});
     saveGame(_s);
     _showToast('เริ่มพัฒนา ${project.fullName}!');
     _enqueue(_chooseLead);
@@ -350,7 +363,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       return;
     }
     saveGame(_s);
-    _showToast('รับงาน ${job.title} แล้ว! ต้องเสร็จใน ${job.days} วัน');
+    _showToast('รับงาน ${job.title} แล้ว! ต้องเสร็จใน ${job.weeks} สัปดาห์');
   }
 
   void _showToast(String message) {
@@ -361,65 +374,34 @@ class _OfficeScreenState extends State<OfficeScreen> {
     });
   }
 
+  // ---------- saving ----------
+
+  DateTime _lastCloud = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Saves on the phone, and to the cloud when signed in ([auto] saves go up at most every 2 minutes).
+  Future<void> _save({bool auto = false}) async {
+    await saveGame(_s);
+    final cloud = CloudSave.instance;
+    if (!cloud.signedIn) {
+      if (!auto) _showToast('บันทึกลงช่อง ${currentSlot + 1} แล้ว (ล็อกอินที่ เมนู → ระบบ → บัญชี เพื่อเซฟขึ้นคลาวด์)');
+      return;
+    }
+    final now = DateTime.now();
+    if (auto && now.difference(_lastCloud).inSeconds < cloudEvery) return;
+    _lastCloud = now;
+    final error = await cloud.upload(_s, currentSlot);
+    if (!auto && mounted) _showToast(error ?? 'บันทึกลงช่อง ${currentSlot + 1} แล้ว ทั้งในเครื่องและบนคลาวด์ ☁');
+  }
+
   // ---------- layout ----------
 
   @override
   Widget build(BuildContext context) {
     final s = _s;
-    final p = s.project;
-    final job = s.job;
     return GameBoard(
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
-          // HUD
-          Positioned(left: 14, top: 10, child: Text(dateLabel(s.day), style: thai(13, color: AppColors.light))),
-          Positioned(
-            right: 14,
-            top: 10,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-              color: AppColors.yellow,
-              child: Text('Lv${s.rankIndex + 1} · ${ranks[s.rankIndex]}', style: pixel(13)),
-            ),
-          ),
-          Positioned(
-            left: 14,
-            right: 14,
-            top: 32,
-            child: Text(s.companyName,
-                style: pixel(22, color: AppColors.yellow), maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          Positioned(
-            left: 14,
-            top: 66,
-            width: 160,
-            height: 36,
-            child: _hudBox(icon: 'coin', value: baht(s.money), valueColor: s.money < 0 ? AppColors.red : AppColors.brown),
-          ),
-          Positioned(
-            left: 180,
-            top: 66,
-            width: 100,
-            height: 36,
-            child: _hudBox(icon: 'heart', value: commas(s.fans)),
-          ),
-          // Idea points (from fixed bugs); tap to spend them on items in the staff screen
-          Positioned(
-            left: 286,
-            top: 66,
-            width: 90,
-            height: 36,
-            child: Semantics(
-              button: true,
-              label: 'ไอเดียพอยต์ ${s.ideaPoints} เปิดหน้าพนักงานเพื่อใช้ไอเท็ม',
-              child: GestureDetector(
-                onTap: () => _openMenu(StaffScreen(state: s)),
-                child: _hudBox(icon: 'idea', value: commas(s.ideaPoints), valueColor: AppColors.optic),
-              ),
-            ),
-          ),
-
           // The office with everyone in it
           Positioned(
             left: 0,
@@ -431,10 +413,14 @@ class _OfficeScreenState extends State<OfficeScreen> {
               onOwnerTap: () => _openMenu(CompanyScreen(state: s, onMove: _move)),
             ),
           ),
+          Positioned(left: 0, top: 0, right: 0, height: topBarH, child: _topBar(s)),
+          // Company, fans, idea points and research floating over the sky
+          Positioned(left: 8, top: topBarH + 6, child: _companyTag(s)),
+          Positioned(right: 8, top: topBarH + 6, child: _skyStats(s)),
           if (_holds > 0 && !_gameOver)
             Positioned(
-              right: 8,
-              top: officeY + 6,
+              left: 8,
+              top: topBarH + 52,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 color: AppColors.ink,
@@ -442,21 +428,22 @@ class _OfficeScreenState extends State<OfficeScreen> {
               ),
             ),
 
-          // Current project, or an invitation to start one
-          Positioned(left: 14, top: 474, width: 362, height: 262, child: p != null ? _projectCard(s, p) : job != null ? _jobCard(s, job) : _idleCard(s)),
+          // Status of what's going on (tap for details)
+          Positioned(left: 0, top: infoY, width: gameW, height: 92, child: _infoBar(s)),
 
-          // Bottom menu
-          Positioned(left: 0, top: gameH - 84, width: gameW, height: 84, child: _nav()),
+          // Save · Shop · Menu
+          if (_menuOpen) Positioned.fill(child: _menuOverlay()),
+          Positioned(left: 0, top: infoY + 92, width: gameW, bottom: 0, child: _buttons()),
 
           if (_toast != null)
             Positioned(
               left: 10,
               right: 10,
-              top: gameH - 124,
+              top: infoY - 44,
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  color: AppColors.brown,
+                  decoration: BoxDecoration(color: AppColors.brown, border: Border.all(color: AppColors.ink, width: 2)),
                   child: Text(_toast!, style: thai(14, color: AppColors.cream), textAlign: TextAlign.center),
                 ),
               ),
@@ -466,77 +453,473 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
   }
 
-  Widget _hudBox({required String icon, String? label, required String value, Color valueColor = AppColors.brown}) {
-    return PixelPanel(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          PixelImage(icon, width: 16, height: 16),
-          if (label != null) ...[const SizedBox(width: 6), Text(label, style: thai(13))],
-          const SizedBox(width: 4),
-          Expanded(
-            child: FittedBox(
-              alignment: Alignment.centerRight,
-              fit: BoxFit.scaleDown,
-              child: Text(value, style: pixel(17, color: valueColor)),
+  /// Date on the left, money on the right.
+  Widget _topBar(GameState s) {
+    final week = (s.day % daysPerMonth) ~/ 7 + 1;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFF6D5), Color(0xFFF1E3B8)],
+        ),
+        border: Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
+      ),
+      child: Row(children: [
+        Text('ปี ${s.year}', style: pixel(18, color: AppColors.navy)),
+        const SizedBox(width: 6),
+        Text('ด.${s.month} ส.$week', style: thai(15, color: AppColors.navy, bold: true)),
+        const SizedBox(width: 4),
+        // a blinking dot shows time is running
+        Container(width: 5, height: 5, color: _paused || s.day.isEven ? AppColors.creamDark : AppColors.red),
+        const Spacer(),
+        const PixelImage('coin', width: 14, height: 14),
+        const SizedBox(width: 4),
+        Text(baht(s.money), style: pixel(19, color: s.money < 0 ? AppColors.red : AppColors.navy)),
+      ]),
+    );
+  }
+
+  static const List<Shadow> _outline = [
+    Shadow(color: AppColors.ink, offset: Offset(-1.5, 0)),
+    Shadow(color: AppColors.ink, offset: Offset(1.5, 0)),
+    Shadow(color: AppColors.ink, offset: Offset(0, -1.5)),
+    Shadow(color: AppColors.ink, offset: Offset(0, 1.5)),
+  ];
+
+  Widget _companyTag(GameState s) => GestureDetector(
+        onTap: () => _openMenu(CompanyScreen(state: s, onMove: _move)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 220,
+            child: Text(s.companyName,
+                style: pixel(17, color: AppColors.cream).copyWith(shadows: _outline),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: BoxDecoration(color: AppColors.yellow, border: Border.all(color: AppColors.ink, width: 2)),
+            child: Text('Lv${s.rankIndex + 1} · ${ranks[s.rankIndex]}', style: pixel(11)),
+          ),
+        ]),
+      );
+
+  Widget _chip(String icon, String value, Color color, {VoidCallback? onTap, String? label}) {
+    final chip = Container(
+      margin: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(color: const Color(0xE6FFF6D5), border: Border.all(color: AppColors.ink, width: 2)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        PixelImage(icon, width: 12, height: 12),
+        const SizedBox(width: 4),
+        Text(value, style: pixel(14, color: color)),
+      ]),
+    );
+    if (onTap == null) return chip;
+    return Semantics(button: true, label: label, child: GestureDetector(onTap: onTap, child: chip));
+  }
+
+  Widget _skyStats(GameState s) => Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        _chip('heart', commas(s.fans), AppColors.design),
+        _chip('idea', commas(s.ideaPoints), AppColors.optic,
+            onTap: () => _openMenu(ShopScreen(state: s)), label: 'ไอเดียพอยต์ ${s.ideaPoints} เปิดร้านค้า'),
+        _chip('hud_research', commas(s.research), AppColors.durability,
+            onTap: () => _openMenu(ResearchScreen(state: s)), label: 'แต้มวิจัย ${s.research} เปิดหน้าวิจัย'),
+      ]);
+
+  // ---------- status bar ----------
+
+  Widget _infoBar(GameState s) {
+    final p = s.project;
+    final job = s.job;
+    final Widget content;
+    if (p != null && p.fixing) {
+      content = _fixingInfo(s, p);
+    } else if (p != null) {
+      content = _projectInfo(s, p);
+    } else if (job != null) {
+      content = _jobInfo(s, job);
+    } else {
+      content = _salesInfo(s);
+    }
+    return Semantics(
+      button: true,
+      label: 'รายละเอียด',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => p != null || job != null ? _showDetails() : _openMenu(SalesScreen(state: s)),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+          decoration: const BoxDecoration(
+            color: AppColors.cream,
+            border: Border(
+              top: BorderSide(color: AppColors.ink, width: 3),
+              bottom: BorderSide(color: AppColors.ink, width: 3),
             ),
           ),
-        ],
+          child: content,
+        ),
       ),
     );
   }
 
-  Widget _idleCard(GameState s) {
-    final onSale = s.released.where((r) => r.onSale).length;
-    final researching = s.researching;
-    return PixelPanel(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('ยังไม่มีสินค้าที่กำลังพัฒนา', style: thai(18, bold: true)),
-          const SizedBox(height: 4),
-          Text(
-            s.released.isEmpty
-                ? 'เริ่มจากอุปกรณ์เสริม (6 เดือน) ก่อนก็ได้นะ'
-                : 'วางขายอยู่ $onSale ชิ้น · ล่าสุด ${s.released.last.name}',
-            style: thai(14, color: AppColors.muted),
-            textAlign: TextAlign.center,
-          ),
-          Text('ค่าใช้จ่ายต่อเดือน ${baht(s.monthlyCosts)} · ไอเดียพอยต์ ${s.ideaPoints}',
-              style: thai(14, color: AppColors.muted)),
-          if (researching != null)
-            Text('กำลังวิจัย ${researchById(researching).name} (อีก ${(s.researchDaysLeft / daysPerMonth).ceil()} เดือน)',
-                style: thai(13, color: AppColors.optic)),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              flex: 3,
-              child: PixelButton(
-                height: 58,
-                color: AppColors.yellow,
-                borderColor: AppColors.brown,
-                onTap: _openDevelop,
-                child: Text('พัฒนาสินค้าใหม่', style: thai(18, bold: true)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: PixelButton(
-                height: 58,
-                color: AppColors.creamDark,
-                borderColor: AppColors.brown,
-                onTap: _openRepair,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('รับงานซ่อม', style: thai(16, bold: true)),
-                  Text('ได้เงินเร็ว', style: thai(11, color: AppColors.muted)),
-                ]),
-              ),
-            ),
+  Widget _num(String icon, String value, Color color, {double size = 16}) => Row(mainAxisSize: MainAxisSize.min, children: [
+        PixelImage(icon, width: 18, height: 18),
+        const SizedBox(width: 3),
+        Text(value, style: pixel(size, color: color)),
+      ]);
+
+  /// While developing: phase and %, hype, fans; points in each stat and bugs.
+  Widget _projectInfo(GameState s, Project p) {
+    final phase = phasesFor(p.typeId)[p.phase];
+    final noLead = p.lead == null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        productIcon(p.typeId, 24, filmColor: p.filmColor),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.fullName, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(noLead ? 'ขั้น${phase.name}: แตะเพื่อเลือกหัวหน้า' : 'ขั้น${phase.name} · ${p.progress.floor()}%',
+                style: thai(12, color: noLead ? AppColors.red : AppColors.muted, bold: noLead), maxLines: 1),
           ]),
-        ],
+        ),
+        _num('hud_hype', '${p.hype}', AppColors.red),
+        const SizedBox(width: 10),
+        _num('heart', commas(s.fans), AppColors.design, size: 14),
+      ]),
+      const SizedBox(height: 3),
+      // progress strip
+      Container(
+        height: 6,
+        color: AppColors.creamDark,
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(widthFactor: p.progress / 100, child: Container(color: AppColors.green)),
       ),
+      const Spacer(),
+      Row(children: [
+        for (final st in productStats(p.typeId)) ...[
+          _num(statIcon(p.typeId, st), '${p.points[st]}', statColor[st]!),
+          const Spacer(),
+        ],
+        _num('bug', '${p.defects}', p.defects == 0 ? AppColors.durability : AppColors.red),
+      ]),
+    ]);
+  }
+
+  Widget _fixingInfo(GameState s, Project p) {
+    return Row(children: [
+      productIcon(p.typeId, 32, filmColor: p.filmColor),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text('${p.fullName} · แก้บั๊ก', style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Row(children: [
+            _num('bug', '${p.defects}', p.defects == 0 ? AppColors.durability : AppColors.red),
+            const SizedBox(width: 12),
+            _num('idea', '+${p.fixed}', AppColors.optic),
+            const SizedBox(width: 12),
+            _num('hud_hype', '${p.hype}', AppColors.red),
+          ]),
+        ]),
+      ),
+      PixelButton(
+        height: 50,
+        color: AppColors.yellow,
+        borderColor: AppColors.brown,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        onTap: () => _enqueue(_finishProject),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('ออกขายเลย', style: thai(14, bold: true)),
+          Text('ไม่รอแก้บั๊ก', style: thai(10, color: AppColors.muted)),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _jobInfo(GameState s, RepairJob job) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          PixelImage('stat_${job.stat.name}', width: 20, height: 20),
+          const SizedBox(width: 6),
+          Expanded(child: Text('งานซ่อม: ${job.title}', style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Text('เหลือ ${job.weeksLeft} สัปดาห์', style: thai(12, color: AppColors.muted)),
+        ]),
+        const Spacer(),
+        Row(children: [
+          Expanded(
+            child: Container(
+              height: 12,
+              decoration: BoxDecoration(color: AppColors.creamDark, border: Border.all(color: AppColors.brown, width: 2)),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(widthFactor: job.progress, child: Container(color: statColor[job.stat]!)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(baht(job.pay), style: pixel(16, color: AppColors.durability)),
+        ]),
+        const Spacer(),
+      ]);
+
+  /// Nothing in development: our best seller this month, its place in the chart and its sales.
+  Widget _salesInfo(GameState s) {
+    final best = bestSeller(s);
+    if (best == null) {
+      return Row(children: [
+        Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.released.isEmpty ? 'ยังไม่มีสินค้าวางขาย' : 'ไม่มีสินค้าที่ขายอยู่ตอนนี้', style: thai(15, bold: true)),
+            Text('กด เมนู → พัฒนาสินค้า หรือ รับงานซ่อม', style: thai(13, color: AppColors.muted)),
+          ]),
+        ),
+        PixelButton(
+          height: 50,
+          color: AppColors.yellow,
+          borderColor: AppColors.brown,
+          onTap: _openDevelop,
+          child: Text('พัฒนา!', style: thai(16, bold: true)),
+        ),
+      ]);
+    }
+    final type = productTypeById(best.typeId);
+    final rank = salesRank(s, best);
+    final bars = best.history.length > 8 ? best.history.sublist(best.history.length - 8) : best.history;
+    final top = bars.fold(1, max);
+    return Row(children: [
+      productIcon(best.typeId, 28, filmColor: best.filmColor),
+      const SizedBox(width: 8),
+      Expanded(
+        flex: 5,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(best.name, style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text('${commas(best.unitsSold)} ${type.category == catFilm ? 'ม้วน' : 'ชิ้น'}', style: pixel(16)),
+        ]),
+      ),
+      Container(width: 2, height: 56, color: AppColors.creamDark),
+      const SizedBox(width: 8),
+      Expanded(
+        flex: 3,
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('อันดับ', style: thai(12, color: AppColors.optic)),
+          Text('#$rank', style: pixel(24, color: rank <= 3 ? AppColors.red : AppColors.optic)),
+        ]),
+      ),
+      // little sales chart, last months
+      SizedBox(
+        width: 54,
+        height: 56,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final b in bars)
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 1),
+                height: max(2, 54 * b / top).toDouble(),
+                color: b == bars.last ? AppColors.optic : AppColors.slateLine,
+              ),
+            ),
+        ]),
+      ),
+    ]);
+  }
+
+  /// The full project (or repair job) card in a popup.
+  Future<void> _showDetails() => _hold(() => showDialog<void>(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 14),
+          child: StatefulBuilder(builder: (ctx, setInner) {
+            final p = _s.project;
+            final job = _s.job;
+            return SizedBox(
+              height: 300,
+              child: p != null
+                  ? _projectCard(_s, p, close: () => Navigator.of(ctx).pop())
+                  : job != null
+                      ? _jobCard(_s, job)
+                      : const SizedBox(),
+            );
+          }),
+        ),
+      ));
+
+  // ---------- menu (like Game Dev Story: a column of big buttons, sub-menus to the right) ----------
+
+  bool _menuOpen = false;
+  int? _menuGroup; // which main entry is open (shows its sub-menu)
+
+  List<_MenuGroup> get _menuGroups => [
+        _MenuGroup('ic_slr', 'พัฒนา', [
+          _MenuItem('ic_slr', 'พัฒนาสินค้าใหม่', _openDevelop),
+          _MenuItem('stat_durability', 'รับงานซ่อม', _openRepair),
+        ]),
+        _MenuGroup('av1', 'พนักงาน', [], action: () => _openMenu(StaffScreen(state: _s))),
+        _MenuGroup('hud_shop', 'กิจกรรม', [
+          _MenuItem('hud_shop', 'ร้านค้า', () => _openMenu(ShopScreen(state: _s))),
+          _MenuItem('shop_tv', 'ลงโฆษณา', () => _openMenu(ShopScreen(state: _s, tab: 2))),
+          _MenuItem('deco_plant', 'ของตกแต่ง', () => _openMenu(ShopScreen(state: _s, tab: 3))),
+          _MenuItem('hud_research', 'วิจัย', () => _openMenu(ResearchScreen(state: _s))),
+        ]),
+        _MenuGroup('coin', 'ข้อมูล', [
+          _MenuItem('coin', 'ยอดขาย', () => _openMenu(SalesScreen(state: _s))),
+          _MenuItem('heart', 'บริษัท', () => _openMenu(CompanyScreen(state: _s, onMove: _move))),
+        ]),
+        _MenuGroup('hud_menu', 'ระบบ', [
+          _MenuItem('hud_save', 'บันทึกเกม', () => _save()),
+          _MenuItem('hud_save', 'บัญชี / คลาวด์', () => _openMenu(AccountScreen(state: _s))),
+          _MenuItem('logo', 'กลับหน้าแรก', _toTitle),
+        ]),
+      ];
+
+  void _toggleMenu() {
+    setState(() {
+      if (_menuOpen) {
+        _closeMenu();
+      } else {
+        _menuOpen = true;
+        _menuGroup = null;
+        _holds++; // time stops while the menu is open
+      }
+    });
+  }
+
+  void _closeMenu() {
+    if (!_menuOpen) return;
+    _menuOpen = false;
+    _menuGroup = null;
+    _holds--;
+  }
+
+  /// "กลับ": closes the sub-menu first, then the menu.
+  void _back() => setState(() {
+        if (_menuGroup != null) {
+          _menuGroup = null;
+        } else {
+          _closeMenu();
+        }
+      });
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(_closeMenu);
+    await action();
+  }
+
+  Future<void> _toTitle() async {
+    final ok = await _hold(() => confirmDialog(context, 'กลับหน้าแรก?', 'บันทึกเกมก่อนแล้วกลับไปหน้าเลือกเซฟ', 'กลับหน้าแรก'));
+    if (!ok || !mounted) return;
+    await _save(auto: true);
+    if (!mounted) return;
+    _timer?.cancel();
+    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TitleScreen()), (_) => false);
+  }
+
+  Widget _menuButton(String icon, String label, VoidCallback onTap, {bool selected = false, double height = 52}) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: selected
+                    ? const [Color(0xFFFFD97A), AppColors.yellow]
+                    : const [AppColors.cream, AppColors.creamDark],
+              ),
+              border: Border.all(color: selected ? AppColors.brown : AppColors.ink, width: 2),
+            ),
+            child: Row(children: [
+              PixelImage(icon, width: 24, height: 24),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(label,
+                    style: thai(17, color: AppColors.brown, bold: selected), textAlign: TextAlign.center, maxLines: 1),
+              ),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _menuPanel({required double width, required List<Widget> children}) => Container(
+        width: width,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+        decoration: BoxDecoration(
+          color: AppColors.slate,
+          border: Border.all(color: AppColors.ink, width: 3),
+          boxShadow: const [BoxShadow(color: Color(0x88000000), offset: Offset(3, 3))],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      );
+
+  /// The open menu: main column on the left, the chosen group's items next to it.
+  Widget _menuOverlay() {
+    final groups = _menuGroups;
+    final g = _menuGroup;
+    return Stack(children: [
+      // tap outside closes it
+      Positioned.fill(child: GestureDetector(onTap: () => setState(_closeMenu), child: const ColoredBox(color: Color(0x33000000)))),
+      Positioned(
+        left: 12,
+        top: officeY + 130,
+        child: _menuPanel(width: 180, children: [
+          for (var k = 0; k < groups.length; k++)
+            _menuButton(groups[k].icon, groups[k].label, () {
+              final action = groups[k].action;
+              if (action != null) {
+                _run(action);
+              } else {
+                setState(() => _menuGroup = k);
+              }
+            }, selected: g == k || (g == null && k == 0)),
+        ]),
+      ),
+      if (g != null)
+        Positioned(
+          left: 196,
+          top: officeY + 130 + g * 58.0,
+          child: _menuPanel(width: 182, children: [
+            for (final item in groups[g].items) _menuButton(item.icon, item.label, () => _run(item.action), height: 48),
+          ]),
+        ),
+    ]);
+  }
+
+  Widget _buttons() {
+    Widget big(String icon, String label, VoidCallback? onTap, {bool main = false}) => SizedBox(
+          width: 150,
+          child: PixelButton(
+            height: 58,
+            color: onTap == null ? AppColors.slate : (main ? AppColors.yellow : AppColors.cream),
+            borderColor: AppColors.ink,
+            padding: EdgeInsets.zero,
+            onTap: onTap,
+            child: onTap == null
+                ? const SizedBox()
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    PixelImage(icon, width: 20, height: 20),
+                    const SizedBox(width: 6),
+                    Text(label, style: thai(18, bold: true)),
+                  ]),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.slate, AppColors.navy],
+        ),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _menuOpen ? big('hud_menu', 'กลับ', _back) : big('hud_menu', 'เมนู', _toggleMenu, main: true),
+        const Spacer(),
+        big('hud_save', 'บันทึก', _menuOpen ? null : () => _save()),
+      ]),
     );
   }
 
@@ -583,8 +966,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
   }
 
-  Widget _fixingCard(GameState s, Project p) {
-    final type = productTypeById(p.typeId);
+  Widget _fixingCard(GameState s, Project p, {VoidCallback? close}) {
     final total = p.fixed + p.defects;
     final penalty = p.defects * bugPenalty;
     return PixelPanel(
@@ -593,11 +975,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            PixelImage(type.icon, width: 32, height: 32),
+            productIcon(p.typeId, 32, filmColor: p.filmColor),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('ครบ 4 ขั้นแล้ว · ทุกคนช่วยกันแก้บั๊ก', style: thai(13, color: AppColors.muted)),
+                Text('ครบทุกขั้นแล้ว · ทุกคนช่วยกันแก้บั๊ก', style: thai(13, color: AppColors.muted)),
                 Text(p.fullName, style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
@@ -630,7 +1012,10 @@ class _OfficeScreenState extends State<OfficeScreen> {
               height: 50,
               color: AppColors.creamDark,
               borderColor: AppColors.brown,
-              onTap: () => _enqueue(_finishProject),
+              onTap: () {
+                close?.call();
+                _enqueue(_finishProject);
+              },
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('ออกขายเลย ไม่รอแก้บั๊ก', style: thai(15, bold: true)),
                 Text('บั๊กที่เหลือทำให้คะแนนรีวิวลดราว ${penalty.toStringAsFixed(1)} ต่อคน',
@@ -643,8 +1028,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
   }
 
-  Widget _projectCard(GameState s, Project p) {
-    if (p.fixing) return _fixingCard(s, p);
+  Widget _projectCard(GameState s, Project p, {VoidCallback? close}) {
+    if (p.fixing) return _fixingCard(s, p, close: close);
+    final steps = phasesFor(p.typeId);
     final type = productTypeById(p.typeId);
     final lead = p.lead;
     final leader = lead == null ? null : s.workers[lead];
@@ -654,7 +1040,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
           child: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Row(children: [
-              Text(statLabel[st]!, style: thai(14)),
+              Text(statName(p.typeId, st), style: thai(14)),
               const Spacer(),
               Text('${p.points[st]}', style: pixel(15, color: statColor[st]!)),
             ]),
@@ -669,7 +1055,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PixelImage(type.icon, width: 32, height: 32),
+              productIcon(p.typeId, 32, filmColor: p.filmColor),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -693,11 +1079,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
           // Phase steps: done / current / waiting
           Row(
             children: [
-              for (var i = 0; i < phases.length; i++)
+              for (var i = 0; i < steps.length; i++)
                 Expanded(
                   child: Container(
                     height: 26,
-                    margin: EdgeInsets.only(right: i < phases.length - 1 ? 4 : 0),
+                    margin: EdgeInsets.only(right: i < steps.length - 1 ? 4 : 0),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: i < p.phase
@@ -707,7 +1093,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
                               : AppColors.creamDark,
                       border: Border.all(color: AppColors.brown, width: i == p.phase ? 2 : 1),
                     ),
-                    child: Text(phases[i].name, style: thai(12, bold: i == p.phase)),
+                    child: Text(steps[i].name, style: thai(12, bold: i == p.phase)),
                   ),
                 ),
             ],
@@ -717,8 +1103,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
             Expanded(
               child: Text(
                 leader == null
-                    ? 'ขั้น${phases[p.phase].name}: ยังไม่มีหัวหน้า'
-                    : 'หัวหน้า: ${hasAptitude(leader, phases[p.phase]) ? '★ ' : ''}${leader.name}'
+                    ? 'ขั้น${steps[p.phase].name}: ยังไม่มีหัวหน้า'
+                    : 'หัวหน้า: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
                         '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : ' (พักอยู่ รอกลับมา)'}',
                 style: thai(13, color: leader == null ? AppColors.red : AppColors.muted, bold: leader == null),
                 maxLines: 1,
@@ -732,7 +1118,10 @@ class _OfficeScreenState extends State<OfficeScreen> {
                 color: AppColors.yellow,
                 borderColor: AppColors.brown,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                onTap: () => _enqueue(_chooseLead),
+                onTap: () {
+                  close?.call();
+                  _enqueue(_chooseLead);
+                },
                 child: Text('เลือก', style: thai(13, bold: true)),
               ),
           ]),
@@ -746,12 +1135,28 @@ class _OfficeScreenState extends State<OfficeScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(children: [stat(Stat.optic), stat(Stat.usability)]),
-          const SizedBox(height: 2),
-          Row(children: [stat(Stat.design), stat(Stat.durability)]),
+          if (p.typeId == 'film')
+            Row(children: [stat(Stat.optic), stat(Stat.design)])
+          else ...[
+            Row(children: [stat(Stat.optic), stat(Stat.usability)]),
+            const SizedBox(height: 2),
+            Row(children: [stat(Stat.design), stat(Stat.durability)]),
+          ],
+          const SizedBox(height: 4),
+          Row(children: [
+            const PixelImage('hud_hype', width: 14, height: 14),
+            const SizedBox(width: 4),
+            Text('กระแส ${p.hype} (ยอดขายเดือนแรก x${hypeDemand(p.hype).toStringAsFixed(2)})',
+                style: thai(13, color: AppColors.red)),
+            if (p.proposal.isNotEmpty)
+              Expanded(
+                child: Text(' · ข้อเสนอโดย ${p.proposal}',
+                    style: thai(12, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+          ]),
           const Spacer(),
           Row(children: [
-            Text('บั๊ก (แก้หลังครบ 4 ขั้น)', style: thai(14)),
+            Text('บั๊ก (แก้หลังครบทุกขั้น)', style: thai(14)),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -764,41 +1169,19 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
   }
 
-  Widget _nav() {
-    final labels = ['พัฒนา', 'พนักงาน', 'วิจัย', 'ยอดขาย', 'บริษัท'];
-    final actions = <VoidCallback>[
-      _openDevelop,
-      () => _openMenu(StaffScreen(state: _s)),
-      () => _openMenu(ResearchScreen(state: _s)),
-      () => _openMenu(SalesScreen(state: _s)),
-      () => _openMenu(CompanyScreen(state: _s, onMove: _move)),
-    ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 10, 6, 14),
-      decoration: const BoxDecoration(
-        color: AppColors.ink,
-        border: Border(top: BorderSide(color: AppColors.yellow, width: 3)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: PixelButton(
-                  color: i == 0 ? AppColors.yellow : AppColors.slate,
-                  borderColor: i == 0 ? AppColors.cream : AppColors.slateLine,
-                  padding: EdgeInsets.zero,
-                  onTap: actions[i],
-                  child: Text(
-                    labels[i],
-                    style: thai(14, color: i == 0 ? AppColors.brown : AppColors.cream, bold: i == 0),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+}
+
+class _MenuItem {
+  const _MenuItem(this.icon, this.label, this.action);
+  final String icon;
+  final String label;
+  final Future<void> Function() action;
+}
+
+class _MenuGroup {
+  const _MenuGroup(this.icon, this.label, this.items, {this.action});
+  final String icon;
+  final String label;
+  final List<_MenuItem> items;
+  final Future<void> Function()? action; // opens a screen straight away (no sub-menu)
 }

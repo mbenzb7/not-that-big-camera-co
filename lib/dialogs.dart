@@ -5,22 +5,25 @@ import 'package:flutter/material.dart';
 
 import 'catalog.dart';
 import 'game_state.dart';
+import 'owner_parts.dart';
 import 'sim.dart';
 import 'theme.dart';
 import 'worker_sprite.dart';
 
-/// Head-and-shoulders of a staff member for lists.
-Widget staffFace(Worker w, {double scale = 2}) => Container(
+/// Head-and-shoulders of a staff member for lists ([scale] as for the old 16-px-wide sprite).
+Widget staffFace(Worker w, {double scale = 2}) => _face(w, scale * 4 / 3);
+
+Widget _face(Worker w, double scale) => Container(
       color: const Color(0xFFA8D8EA),
-      width: 16 * scale,
-      height: 15 * scale,
+      width: ownerW * scale,
+      height: 11 * scale,
       child: ClipRect(
         child: OverflowBox(
           alignment: Alignment.topCenter,
-          minWidth: 16 * scale,
-          maxWidth: 16 * scale,
-          minHeight: 32 * scale,
-          maxHeight: 32 * scale,
+          minWidth: ownerW * scale,
+          maxWidth: ownerW * scale,
+          minHeight: ownerH * scale,
+          maxHeight: ownerH * scale,
           child: workerSprite(w, scale),
         ),
       ),
@@ -49,7 +52,7 @@ Widget _bigButton(String label, VoidCallback? onTap, {Color color = AppColors.ye
 /// Asks who leads the current phase. Pops with a staff index, or null to decide later.
 Future<int?> pickPhaseLead(BuildContext context, GameState s) {
   final p = s.project!;
-  final phase = phases[p.phase];
+  final phase = phasesFor(p.typeId)[p.phase];
   final candidates = leadCandidates(s);
   return showDialog<int>(
     context: context,
@@ -60,7 +63,7 @@ Future<int?> pickPhaseLead(BuildContext context, GameState s) {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text('ขั้น${phase.name}', style: thai(20, bold: true), textAlign: TextAlign.center),
-          Text('ใครจะเป็นหัวหน้าขั้นนี้? (${statLabel[phase.stats[0]]} + ${statLabel[phase.stats[1]]})',
+          Text('ใครจะเป็นหัวหน้าขั้นนี้? (${statName(p.typeId, phase.stats[0])} + ${statName(p.typeId, phase.stats[1])})',
               style: thai(14, color: AppColors.muted), textAlign: TextAlign.center),
           Text('คนที่ถนัด (★) ได้แต้มมากกว่า · คนที่เป็นหัวหน้าขั้นก่อน ๆ แล้วเลือกไม่ได้ · คนที่พักอยู่บ้านเลือกได้ กลับมาแล้วทำต่อเลย',
               style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
@@ -125,7 +128,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
           staffFace(w, scale: 3),
           const SizedBox(width: 12),
           Expanded(
-            child: Text('"บอสครับ! ขอลองท้าทายด้าน${statLabel[offer.stat]}หน่อย รับรองว่าเจ๋ง!"',
+            child: Text('"บอสครับ! ขอลองท้าทายด้าน${statName(s.project?.typeId, offer.stat)}หน่อย รับรองว่าเจ๋ง!"',
                 style: thai(16, bold: true)),
           ),
         ]),
@@ -137,7 +140,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
           color: AppColors.creamDark,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('โอกาสสำเร็จ ${offer.chance}%', style: pixel(18, color: AppColors.optic)),
-            Text('สำเร็จ: แต้ม${statLabel[offer.stat]} +$challengeMinPoints-$challengeMaxPoints',
+            Text('สำเร็จ: แต้ม${statName(s.project?.typeId, offer.stat)} +$challengeMinPoints-$challengeMaxPoints',
                 style: thai(13, color: AppColors.durability)),
             Text('พลาด: บั๊ก +$challengeMinBugs-$challengeMaxBugs', style: thai(13, color: AppColors.red)),
             Text('รับคำท้าได้ครั้งเดียวต่อสินค้า', style: thai(12, color: AppColors.muted)),
@@ -173,7 +176,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
     builder: (ctx) => MessageDialog(
       title: result.success ? 'สำเร็จ!' : 'พลาด...',
       body: result.success
-          ? '${w.name} ทำได้! แต้ม${statLabel[offer.stat]} +${result.change}'
+          ? '${w.name} ทำได้! แต้ม${statName(s.project?.typeId, offer.stat)} +${result.change} · กระแส +$challengeHype'
           : '${w.name} ทำพังนิดหน่อย บั๊กเพิ่ม ${result.change}',
       button: 'โอเค',
     ),
@@ -327,7 +330,11 @@ class _ExpoDialogState extends State<ExpoDialog> {
           style: thai(18, color: r.place == 0 ? AppColors.red : AppColors.brown, bold: true),
           textAlign: TextAlign.center,
         ),
-        Text('แฟนใหม่ +${commas(r.fansGained)}', style: thai(15, color: AppColors.design), textAlign: TextAlign.center),
+        Text('แฟนใหม่ +${commas(r.fansGained)} (${r.entries.first.votes} โหวต)', style: thai(15, color: AppColors.design), textAlign: TextAlign.center),
+        if (r.orders > 0)
+          Text('ร้านค้าสั่งของในงาน +${baht(r.orders)}', style: thai(15, color: AppColors.durability, bold: true), textAlign: TextAlign.center),
+        if (r.hype > 0) Text('กระแสสินค้าที่กำลังพัฒนา +${r.hype}', style: thai(14, color: AppColors.red), textAlign: TextAlign.center),
+        if (r.salesBoost) Text('สินค้าที่วางขายอยู่ขายดีขึ้น 25%', style: thai(14, color: AppColors.brown), textAlign: TextAlign.center),
         const SizedBox(height: 8),
         _bigButton('กลับออฟฟิศ', () => Navigator.of(context).pop()),
       ],

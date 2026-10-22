@@ -53,7 +53,7 @@ const List<ProductType> productTypes = [
   ProductType(id: 'flash', name: 'แฟลช', category: catAccessory, icon: 'ic_flash', cost: 15000,
       months: 6, profitPerUnit: 450, modelHint: 'F-1'),
   ProductType(id: 'film', name: 'ฟิล์มม้วน', category: catFilm, icon: 'ic_film', cost: 30000,
-      months: 6, profitPerUnit: 40, modelHint: 'Color 200', volume: 10),
+      months: 3, profitPerUnit: 40, modelHint: 'Color 200', volume: 10),
   ProductType(id: 'tripod', name: 'ขาตั้งกล้อง', category: catAccessory, icon: 'ic_tripod', cost: 12000,
       months: 6, profitPerUnit: 400, modelHint: 'T-1', research: 'tripod'),
   ProductType(id: 'zoom', name: 'เลนส์ซูม', category: catLens, icon: 'ic_zoom', cost: 70000,
@@ -114,6 +114,12 @@ const List<Phase> phases = [
   Phase('วิศวกรรม', [Stat.optic, Stat.durability]),
   Phase('ทดสอบผลิต', [Stat.durability, Stat.usability]),
 ];
+
+/// Film rolls are a small project with one phase that builds colour tone and character.
+const List<Phase> filmPhases = [Phase('ปรุงสูตรฟิล์ม', [Stat.optic, Stat.design])];
+
+/// The phases a product type goes through (must match `Project.phaseCount`).
+List<Phase> phasesFor(String typeId) => typeId == 'film' ? filmPhases : phases;
 
 /// How good a worker is at a phase (sum of the phase's two stats).
 int phasePower(Worker w, Phase p) => p.stats.fold(0, (sum, s) => sum + (w.stats[s] ?? 0));
@@ -214,7 +220,15 @@ const int expoMonth = 9; // PhotoExpo happens at the start of September
 const int expoAwayDays = 14; // staff sent to the booth are away this long
 const int maxExpoStaff = 3;
 const int expoJudges = 5;
-const List<int> expoFans = [3000, 1500, 800, 400, 200]; // by finishing place
+// Rewards by finishing place (1st … 5th). They grow with the booth, the votes and the years, with luck.
+const List<int> expoFans = [1800, 1000, 550, 250, 100]; // new fans in 1960 for a medium booth
+const List<double> boothFansMult = [0.5, 1.0, 1.8]; // small / medium / large booth
+const int expoFansPerVote = 120;
+const double expoFansShare = 0.04; // plus this share of our fans per vote (word of mouth)
+const List<double> expoOrders = [1.8, 1.25, 0.9, 0.55, 0.3]; // shop orders, × the booth's price
+const List<int> expoHype = [60, 40, 25, 15, 8]; // for the product in development
+const double expoWinDemand = 1.25; // first place: products on sale sell this much more
+const double expoGrowthPerYear = 0.05; // fans and orders grow with the market
 
 // ---------------------------------------------------------------------------
 // Eras: the market changes over the years
@@ -249,57 +263,134 @@ const Map<int, String> eraNews = {
 // Repair jobs: steady cash while no product is in development
 
 class RepairTemplate {
-  const RepairTemplate(this.title, this.client, this.stat, this.days, this.work, this.pay, {this.fromYear = 1960});
+  const RepairTemplate(this.title, this.client, this.stat, this.weeks, this.work, this.pay, {this.fromYear = 1960});
   final String title;
   final String client;
   final Stat stat;
-  final int days; // deadline
+  final int weeks; // deadline (the staff put in their skill once a week)
   final int work; // points needed in 1960 (grows with the years like staff do)
   final int pay; // baht in 1960 (grows a little with the years)
   final int fromYear;
 }
 
 const List<RepairTemplate> repairTemplates = [
-  RepairTemplate('ซ่อมชัตเตอร์ค้าง', 'ร้านถ่ายรูปหน้าปากซอย', Stat.durability, 14, 160, 22000),
-  RepairTemplate('ซ่อมวงจรแฟลช', 'ช่างภาพข่าว', Stat.usability, 14, 145, 24000),
-  RepairTemplate('ล้างราในเลนส์', 'ช่างภาพงานแต่ง', Stat.optic, 21, 245, 36000),
-  RepairTemplate('เปลี่ยนหนังหุ้มบอดี้ทั้งล็อต', 'สตูดิโอถ่ายภาพ', Stat.design, 21, 230, 34000),
-  RepairTemplate('ตั้งระยะโฟกัสกล้องเรนจ์ไฟน์เดอร์', 'หนังสือพิมพ์รายวัน', Stat.optic, 28, 350, 52000),
-  RepairTemplate('ปรับสภาพกล้องเก่าให้ขายต่อได้', 'ร้านกล้องมือสอง', Stat.usability, 28, 320, 48000),
-  RepairTemplate('ซ่อมกล้องทั้งร้าน (ล็อตใหญ่)', 'ร้านกล้องในห้าง', Stat.durability, 42, 550, 90000),
-  RepairTemplate('ทำสีบอดี้กล้องรุ่นพิเศษ', 'นักสะสมกล้อง', Stat.design, 28, 335, 55000),
-  RepairTemplate('ทำความสะอาดเซนเซอร์', 'ช่างภาพสายวิดีโอ', Stat.optic, 14, 175, 26000, fromYear: 1995),
-  RepairTemplate('กู้ไฟล์จากการ์ดเสีย', 'ช่างภาพอีเวนต์', Stat.usability, 21, 260, 40000, fromYear: 1995),
+  RepairTemplate('ซ่อมชัตเตอร์ค้าง', 'ร้านถ่ายรูปหน้าปากซอย', Stat.durability, 6, 69, 77000),
+  RepairTemplate('ซ่อมวงจรแฟลช', 'ช่างภาพข่าว', Stat.usability, 6, 62, 84000),
+  RepairTemplate('ล้างราในเลนส์', 'ช่างภาพงานแต่ง', Stat.optic, 9, 105, 126000),
+  RepairTemplate('เปลี่ยนหนังหุ้มบอดี้ทั้งล็อต', 'สตูดิโอถ่ายภาพ', Stat.design, 9, 99, 119000),
+  RepairTemplate('ตั้งระยะโฟกัสกล้องเรนจ์ไฟน์เดอร์', 'หนังสือพิมพ์รายวัน', Stat.optic, 12, 150, 182000),
+  RepairTemplate('ปรับสภาพกล้องเก่าให้ขายต่อได้', 'ร้านกล้องมือสอง', Stat.usability, 12, 137, 168000),
+  RepairTemplate('ซ่อมกล้องทั้งร้าน (ล็อตใหญ่)', 'ร้านกล้องในห้าง', Stat.durability, 18, 236, 315000),
+  RepairTemplate('ทำสีบอดี้กล้องรุ่นพิเศษ', 'นักสะสมกล้อง', Stat.design, 12, 144, 193000),
+  RepairTemplate('ทำความสะอาดเซนเซอร์', 'ช่างภาพสายวิดีโอ', Stat.optic, 6, 75, 91000, fromYear: 1995),
+  RepairTemplate('กู้ไฟล์จากการ์ดเสีย', 'ช่างภาพอีเวนต์', Stat.usability, 9, 111, 140000, fromYear: 1995),
 ];
 
 // ---------------------------------------------------------------------------
-// Items: bought with idea points (from fixed bugs) and given to one worker
+// Shop: items for one worker (paid with idea points or money), ads for the product in
+// development (money, adds hype) and office decorations (money, lasting effects).
 
 enum ItemKind { stats, energy, wakeUp, stamina }
 
 class Item {
-  const Item(this.id, this.name, this.cost, this.kind, this.note, {this.stats = const {}, this.amount = 0});
+  const Item(this.id, this.name, this.cost, this.kind, this.note,
+      {this.stats = const {}, this.amount = 0, this.money = false, this.icon = 'idea'});
   final String id;
   final String name;
-  final int cost; // idea points
+  final int cost; // idea points, or baht when [money]
   final ItemKind kind;
   final String note; // what it does, shown in the shop
   final Map<Stat, int> stats; // for ItemKind.stats
   final int amount; // energy for ItemKind.energy
+  final bool money; // paid with money instead of idea points
+  final String icon; // shop icon (assets/images/shop_<icon>.png)
 }
 
 const int maxStamina = 3;
 
 const List<Item> items = [
-  Item('coffee', 'กาแฟเย็น', 3, ItemKind.energy, 'พลังงาน +40 (คนที่อยู่ออฟฟิศ)', amount: 40),
-  Item('energy', 'เครื่องดื่มชูกำลัง', 8, ItemKind.wakeUp, 'พลังงานเต็ม 100 ถ้าอยู่บ้านก็กลับมาทำงานทันที'),
-  Item('pillow', 'หมอนรองคอ', 20, ItemKind.stamina, 'พลังงานหมดช้าลง 15% ถาวร (สูงสุด 3 ใบ)'),
-  Item('bread', 'ขนมปังสังขยา', 10, ItemKind.stats, 'ด้านแนวคิด: ใช้งาน +1', stats: {Stat.usability: 1}),
-  Item('chicken', 'ข้าวมันไก่', 10, ItemKind.stats, 'ด้านออกแบบ: ดีไซน์ +1', stats: {Stat.design: 1}),
-  Item('somtam', 'ส้มตำ', 10, ItemKind.stats, 'ด้านวิศวกรรม: ออปติก +1', stats: {Stat.optic: 1}),
-  Item('thaitea', 'ชาไทย', 10, ItemKind.stats, 'ด้านทดสอบผลิต: ทนทาน +1', stats: {Stat.durability: 1}),
-  Item('lensbook', 'ตำราออกแบบเลนส์', 25, ItemKind.stats, 'ออปติก +3', stats: {Stat.optic: 3}),
-  Item('uxbook', 'คู่มือออกแบบปุ่มกด', 25, ItemKind.stats, 'ใช้งาน +3', stats: {Stat.usability: 3}),
-  Item('sketch', 'สมุดสเก็ตช์', 25, ItemKind.stats, 'ดีไซน์ +3', stats: {Stat.design: 3}),
-  Item('tools', 'ชุดไขควงช่าง', 25, ItemKind.stats, 'ทนทาน +3', stats: {Stat.durability: 3}),
+  Item('coffee', 'กาแฟเย็น', 3, ItemKind.energy, 'พลังงาน +40 (คนที่อยู่ออฟฟิศ)', amount: 40, icon: 'coffee'),
+  Item('energy', 'เครื่องดื่มชูกำลัง', 8, ItemKind.wakeUp, 'พลังงานเต็ม 100 ถ้าอยู่บ้านก็กลับมาทำงานทันที', icon: 'can'),
+  Item('pillow', 'หมอนรองคอ', 20, ItemKind.stamina, 'พลังงานหมดช้าลง 15% ถาวร (สูงสุด 3 ใบ)', icon: 'pillow'),
+  Item('bread', 'ขนมปังสังขยา', 10, ItemKind.stats, 'ด้านแนวคิด: ใช้งาน +1', stats: {Stat.usability: 1}, icon: 'bread'),
+  Item('chicken', 'ข้าวมันไก่', 10, ItemKind.stats, 'ด้านออกแบบ: ดีไซน์ +1', stats: {Stat.design: 1}, icon: 'rice'),
+  Item('somtam', 'ส้มตำ', 10, ItemKind.stats, 'ด้านวิศวกรรม: ออปติก +1', stats: {Stat.optic: 1}, icon: 'somtam'),
+  Item('thaitea', 'ชาไทย', 10, ItemKind.stats, 'ด้านทดสอบผลิต: ทนทาน +1', stats: {Stat.durability: 1}, icon: 'tea'),
+  Item('lensbook', 'ตำราออกแบบเลนส์', 25, ItemKind.stats, 'ออปติก +3', stats: {Stat.optic: 3}, icon: 'book'),
+  Item('uxbook', 'คู่มือออกแบบปุ่มกด', 25, ItemKind.stats, 'ใช้งาน +3', stats: {Stat.usability: 3}, icon: 'book'),
+  Item('sketch', 'สมุดสเก็ตช์', 25, ItemKind.stats, 'ดีไซน์ +3', stats: {Stat.design: 3}, icon: 'book'),
+  Item('tools', 'ชุดไขควงช่าง', 25, ItemKind.stats, 'ทนทาน +3', stats: {Stat.durability: 3}, icon: 'tools'),
 ];
+
+/// Items paid with money (prices grow a little every year, see [shopPrice]).
+const List<Item> moneyItems = [
+  Item('bento', 'ข้าวกล่องพรีเมียม', 20000, ItemKind.energy, 'พลังงาน +60 (คนที่อยู่ออฟฟิศ)', amount: 60, money: true, icon: 'bento'),
+  Item('spa', 'ตั๋วสปาวันหยุด', 80000, ItemKind.wakeUp, 'พลังงานเต็ม 100 ถ้าอยู่บ้านก็กลับมาทันที', money: true, icon: 'spa'),
+  Item('chair', 'เก้าอี้เพื่อสุขภาพ', 150000, ItemKind.stamina, 'พลังงานหมดช้าลง 15% ถาวร (นับรวมกับหมอน สูงสุด 3)',
+      money: true, icon: 'chair'),
+  Item('seminar', 'สัมมนาต่างประเทศ', 250000, ItemKind.stats, 'ทุกด้าน +2',
+      stats: {Stat.optic: 2, Stat.usability: 2, Stat.design: 2, Stat.durability: 2}, money: true, icon: 'plane'),
+  Item('masterclass', 'คลาสกับช่างภาพระดับโลก', 600000, ItemKind.stats, 'ดีไซน์ +4 ออปติก +4',
+      stats: {Stat.design: 4, Stat.optic: 4}, money: true, icon: 'medal'),
+];
+
+/// Advertising for the product in development: adds hype (more first-month sales).
+class Ad {
+  const Ad(this.id, this.name, this.cost, this.hype, this.fromYear, this.icon);
+  final String id;
+  final String name;
+  final int cost; // baht in 1960 (see [shopPrice])
+  final int hype;
+  final int fromYear;
+  final String icon;
+}
+
+const List<Ad> ads = [
+  Ad('flyer', 'แจกใบปลิวหน้าร้านกล้อง', 15000, 5, 1960, 'flyer'),
+  Ad('radio', 'โฆษณาวิทยุ', 40000, 12, 1960, 'radio'),
+  Ad('mag', 'ลงนิตยสารกล้อง', 80000, 22, 1960, 'mag'),
+  Ad('billboard', 'ป้ายบิลบอร์ดกลางเมือง', 180000, 40, 1965, 'billboard'),
+  Ad('tv', 'โฆษณาทีวี', 400000, 75, 1970, 'tv'),
+  Ad('web', 'แคมเปญออนไลน์ + อินฟลูเอนเซอร์', 300000, 70, 2000, 'phone'),
+];
+
+const int maxHype = 300;
+
+/// Office decorations: bought once, shown in the office, with a lasting effect.
+class Decor {
+  const Decor(this.id, this.name, this.cost, this.note);
+  final String id; // sprite assets/images/deco_<id>.png, spot in office_layouts.dart
+  final String name;
+  final int cost;
+  final String note;
+}
+
+const List<Decor> decorations = [
+  Decor('plant', 'ต้นไม้ใหญ่ฟอกอากาศ', 150000, 'บั๊กเกิดน้อยลง 10%'),
+  Decor('vending', 'ตู้กดเครื่องดื่ม', 300000, 'พลังงานหมดช้าลง 10% ทุกคน'),
+  Decor('sofa', 'มุมโซฟาพักผ่อน', 500000, 'พักที่บ้านสั้นลง 20%'),
+  Decor('studio', 'มุมสตูดิโอถ่ายภาพ', 1200000, 'แต้มพัฒนา +5% ทุกคน'),
+  Decor('showcase', 'ตู้โชว์กล้องสะสม', 2000000, 'สินค้าใหม่ทุกชิ้นเริ่มด้วยกระแส +15'),
+];
+
+Decor decorById(String id) => decorations.firstWhere((d) => d.id == id);
+
+/// Money prices in the shop grow 3% a year (idea point prices don't).
+int shopPrice(int baseBaht, int year) => ((baseBaht * (1 + (year - startYear) * 0.03)) / 1000).round() * 1000;
+
+// ---------------------------------------------------------------------------
+// Proposals: before development starts someone writes the proposal, which gives the project a
+// head start in points and some hype. Staff do it for free (it tires them); outsiders cost money.
+
+class ProposalWriter {
+  const ProposalWriter(this.name, this.title, this.cost, this.stats, this.level, {this.worker});
+  final String name;
+  final String title; // job shown on the card
+  final int cost; // 0 for staff
+  final Map<Stat, int> stats;
+  final int level;
+  final int? worker; // staff index, null for an outsider
+}
+
+const double proposalEnergy = 15; // energy a staff writer spends
+const double proposalPointsMult = 2.0; // points per stat point per "time"

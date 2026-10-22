@@ -32,3 +32,5 @@ __pycache__/
 
 # Old prototype
 _old_phaser/
+
+android/app/google-services.json

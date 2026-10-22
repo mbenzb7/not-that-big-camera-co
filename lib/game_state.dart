@@ -15,6 +15,30 @@ const Map<Stat, String> statLabel = {
   Stat.durability: 'ทนทาน',
 };
 
+/// How many box colour pairs a film roll can get (`filmBoxColors` in product_icon.dart).
+const int filmColorCount = 10;
+
+/// Film rolls are judged on two things only: colour tone (stored as optic) and character (design).
+const Map<Stat, String> filmStatLabel = {
+  Stat.optic: 'โทนสี',
+  Stat.design: 'เอกลักษณ์',
+  Stat.usability: 'ใช้งาน',
+  Stat.durability: 'ทนทาน',
+};
+
+/// The stats a product type is scored on.
+List<Stat> productStats(String typeId) => typeId == 'film' ? const [Stat.optic, Stat.design] : Stat.values;
+
+/// Stat name as shown for a product type ("โทนสี" instead of "ออปติก" for film).
+String statName(String? typeId, Stat s) => (typeId == 'film' ? filmStatLabel : statLabel)[s]!;
+
+/// Icon for a stat on a product type (film has its own tone / character icons).
+String statIcon(String? typeId, Stat s) {
+  if (typeId == 'film' && s == Stat.optic) return 'stat_tone';
+  if (typeId == 'film' && s == Stat.design) return 'stat_unique';
+  return 'stat_${s.name}';
+}
+
 /// Company size ladder, shown next to the company name.
 const List<String> ranks = ['Not That Big', 'Kinda Big', 'Pretty Big', 'Very Big'];
 const List<int> rankFans = [0, 1000, 5000, 20000];
@@ -265,6 +289,9 @@ class Project {
     this.boostUsed = false,
     this.boostWorker,
     this.challengeUsed = false,
+    this.hype = 0,
+    this.proposal = '',
+    this.filmColor = -1,
     Map<String, List<String>>? specs,
   })  : specs = specs ?? {},
         points = points ?? {for (final s in Stat.values) s: 0},
@@ -286,6 +313,9 @@ class Project {
       boostUsed: j['boostUsed'] as bool? ?? false,
       boostWorker: (j['boostWorker'] as num?)?.toInt(),
       challengeUsed: j['challengeUsed'] as bool? ?? false,
+      hype: (j['hype'] as num?)?.toInt() ?? 0,
+      proposal: j['proposal'] as String? ?? '',
+      filmColor: (j['filmColor'] as num?)?.toInt() ?? -1,
       specs: specsFromJson(j['specs']),
     );
   }
@@ -314,10 +344,22 @@ class Project {
   /// Once per project a worker's challenge to the CEO can be accepted.
   bool challengeUsed;
 
-  /// 0..3: which phase is being worked on (each phase is a quarter of the progress).
-  int get phase => min(3, progress ~/ 25);
+  /// Buzz before launch (proposal, ads, challenges, boosts): more first-month sales.
+  int hype;
 
-  /// The four phases are done and everyone is fixing the remaining bugs.
+  /// Who wrote the proposal (name), empty if none.
+  String proposal;
+
+  /// Film rolls: which box colours (index into `filmBoxColors`), picked at random when started; -1 = none.
+  int filmColor;
+
+  /// How many phases this product goes through (4; film rolls 1), see `phasesFor` in catalog.dart.
+  int get phaseCount => typeId == 'film' ? 1 : 4;
+
+  /// Which phase is being worked on (the phases split the progress evenly).
+  int get phase => min(phaseCount - 1, (progress * phaseCount / 100).floor());
+
+  /// All phases are done and everyone is fixing the remaining bugs.
   bool get fixing => progress >= 100;
   int? get lead => phaseLeads[phase];
 
@@ -338,6 +380,9 @@ class Project {
         'boostUsed': boostUsed,
         'boostWorker': boostWorker,
         'challengeUsed': challengeUsed,
+        'hype': hype,
+        'proposal': proposal,
+        'filmColor': filmColor,
         'specs': specs,
       };
 }
@@ -374,6 +419,7 @@ class Released {
     List<int>? history,
     Map<String, List<String>>? specs,
     this.floor = 0,
+    this.filmColor = -1,
   })  : history = history ?? [],
         specs = specs ?? {};
 
@@ -395,6 +441,7 @@ class Released {
         history: [for (final h in (j['history'] as List<dynamic>? ?? const [])) (h as num).toInt()],
         specs: specsFromJson(j['specs']),
         floor: (j['floor'] as num?)?.toDouble() ?? 0,
+        filmColor: (j['filmColor'] as num?)?.toInt() ?? -1,
       );
 
   final String name;
@@ -419,6 +466,9 @@ class Released {
   final double floor;
   bool get evergreen => floor > 0;
 
+  /// Film rolls: box colours (see `Project.filmColor`).
+  final int filmColor;
+
   int get lastMonthUnits => history.isEmpty ? 0 : history.last;
   bool get hallOfFame => score >= hallOfFameScore;
   bool get canMakeSequel => hallOfFame && !sequelMade;
@@ -441,6 +491,7 @@ class Released {
         'history': history,
         'specs': specs,
         'floor': floor,
+        'filmColor': filmColor,
       };
 }
 
@@ -469,18 +520,18 @@ class RepairJob {
     required this.client,
     required this.stat,
     required this.work,
-    required this.days,
+    required this.weeks,
     required this.pay,
     this.done = 0,
     int? daysLeft,
-  }) : daysLeft = daysLeft ?? days;
+  }) : daysLeft = daysLeft ?? weeks * 7;
 
   factory RepairJob.fromJson(Map<String, dynamic> j) => RepairJob(
         title: j['title'] as String,
         client: j['client'] as String,
         stat: Stat.values.byName(j['stat'] as String),
         work: (j['work'] as num).toInt(),
-        days: (j['days'] as num).toInt(),
+        weeks: (j['weeks'] as num?)?.toInt() ?? (((j['days'] as num?)?.toInt() ?? 7) + 6) ~/ 7, // old saves: days
         pay: (j['pay'] as num).toInt(),
         done: (j['done'] as num?)?.toInt() ?? 0,
         daysLeft: (j['daysLeft'] as num?)?.toInt(),
@@ -490,10 +541,12 @@ class RepairJob {
   final String client;
   final Stat stat; // the skill the job needs
   final int work; // points needed
-  final int days; // deadline
+  final int weeks; // deadline; the staff put in their skill once a week
   final int pay;
   int done;
   int daysLeft;
+
+  int get weeksLeft => (daysLeft + 6) ~/ 7;
 
   double get progress => (done / work).clamp(0.0, 1.0).toDouble();
 
@@ -502,7 +555,7 @@ class RepairJob {
         'client': client,
         'stat': stat.name,
         'work': work,
-        'days': days,
+        'weeks': weeks,
         'pay': pay,
         'done': done,
         'daysLeft': daysLeft,
@@ -536,7 +589,10 @@ class GameState {
     this.debtMonths = 0,
     this.lastMonthIncome = 0,
     this.lastMonthCosts = 0,
-  })  : owner = owner ?? OwnerLook(),
+    Set<String>? decor,
+    this.cloudSavedAt = 0,
+  })  : decor = decor ?? <String>{},
+        owner = owner ?? OwnerLook(),
         unlocked = unlocked ?? <String>{},
         comboUses = comboUses ?? <String, int>{},
         trophies = trophies ?? <Trophy>[];
@@ -592,6 +648,8 @@ class GameState {
         debtMonths: (j['debtMonths'] as num?)?.toInt() ?? 0,
         lastMonthIncome: (j['lastMonthIncome'] as num?)?.toInt() ?? 0,
         lastMonthCosts: (j['lastMonthCosts'] as num?)?.toInt() ?? 0,
+        decor: {for (final d in (j['decor'] as List<dynamic>? ?? const [])) d as String},
+        cloudSavedAt: (j['cloudSavedAt'] as num?)?.toInt() ?? 0,
       );
 
   String companyName;
@@ -624,6 +682,12 @@ class GameState {
   int debtMonths; // months in a row that ended below zero
   int lastMonthIncome;
   int lastMonthCosts;
+
+  /// Office decorations bought in the shop (ids from `decorations` in catalog.dart); each has a lasting effect.
+  Set<String> decor;
+
+  /// Milliseconds since epoch of the last save (local or cloud); used to pick the newer save.
+  int cloudSavedAt;
 
   int get rankIndex => rankIndexForFans(fans);
   int get year => yearOf(day);
@@ -662,6 +726,8 @@ class GameState {
         'debtMonths': debtMonths,
         'lastMonthIncome': lastMonthIncome,
         'lastMonthCosts': lastMonthCosts,
+        'decor': decor.toList(),
+        'cloudSavedAt': cloudSavedAt,
       };
 }
 

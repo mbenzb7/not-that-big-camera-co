@@ -1,4 +1,6 @@
-"""Owner character parts: 16 x 32 pixel layers, shared by the preview script and the Dart code generator.
+"""Character parts in a cartoon (chibi) style: 12 x 18 pixel layers with a big head and big shiny
+eyes, shared by the preview script and the Dart code generator. The game draws the office at a
+coarse pixel size (see tools/draw_office.py), so these small sprites read like an 8-bit cartoon.
 
 Each layer is (first_row, [rows]); '.' is transparent. Role letters are coloured by the game:
 K outline, S skin, s skin shade, H hair, h hair shade, T top, t top shade, W white,
@@ -8,279 +10,200 @@ Draw order: hair back → body → bottoms → top → shoes → face → hair f
 Run `python tools/owner_parts.py` to regenerate lib/owner_parts.dart and a preview sheet.
 """
 
-W, H = 16, 32
+W, H = 12, 18
 
+# rows 1-8 head (big), 9 neck, 10-14 body and arms, 15-16 legs, 17 feet
 BODY = (0, [
-    "................",
-    "....KKKKKKKK....",
-    "...KSSSSSSSSK...",
-    "..KSSSSSSSSSSK..",
-    "..KSSSSSSSSSSK..",
-    "..KSSSSSSSSSSK..",
-    ".KsSSSSSSSSSSsK.",
-    ".KsSSSSSSSSSSsK.",
-    "..KSSSSSSSSSSK..",
-    "..KSSSSSSSSSSK..",
-    "...KSSSSSSSSK...",
-    "....KKSSSSKK....",
-    "......KssK......",
-    "....KKSSSSKK....",
-    "...KSSSSSSSSK...",
-    "..KSSSSSSSSSSK..",
-    ".KSKSSSSSSSSKSK.",
-    ".KSKSSSSSSSSKSK.",
-    ".KSKSSSSSSSSKSK.",
-    ".KsKSSSSSSSSKsK.",
-    ".KKKSSSSSSSSKKK.",
-    "...KSSSSSSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "...KSSSKKSSSK...",
-    "..KSSSSKKSSSSK..",
-    "..KsSSSKKsSSSK..",
-    "..KKKKKKKKKKKK..",
+    "............",
+    "...KKKKKK...",
+    "..KSSSSSSK..",
+    ".KSSSSSSSSK.",
+    ".KSSSSSSSSK.",
+    "KsSSSSSSSSsK",
+    "KsSSSSSSSSsK",
+    ".KSSSSSSSSK.",
+    "..KSSSSSSK..",
+    "...KKSSKK...",
+    "..KSSSSSSK..",
+    ".KSKSSSSKSK.",
+    ".KSKSSSSKSK.",
+    ".KsKSSSSKsK.",
+    "...KSSSSK...",
+    "...KSKKSK...",
+    "...KSKKSK...",
+    "...KKKKKK...",
 ])
 
+# Big eyes with a white shine, rosy cheeks, a small mouth
 FACE = {
-    'male': (7, [
-        ".....E....E.....",
-        ".....E....E.....",
-        "................",
-        ".......MM.......",
+    'male': (5, [
+        "...WE..WE...",
+        "...EE..EE...",
+        "..P..MM..P..",
     ]),
-    'female': (6, [
-        "....K......K....",
-        ".....E....E.....",
-        ".....E....E.....",
-        "....P......P....",
-        ".......MM.......",
+    'female': (4, [
+        "..KK....KK..",
+        "...WE..WE...",
+        "...EE..EE...",
+        "..P..MM..P..",
     ]),
 }
 
 # (id, Thai label, back layer or None, front layer)
 HAIR = [
     ('short', 'สั้น', None, (0, [
-        "....KKKKKKKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHhHH..HHhHK..",
-        "..KH........HK..",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        ".KHHhHHhHHK.",
+        ".KH......HK.",
     ])),
     ('spiky', 'ตั้งชี้', None, (0, [
-        "..K..KK..KK..K..",
-        "..KHKHHKKHHKHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHHH.HH.HHHK..",
-        "..KH........HK..",
+        ".K..K..K..K.",
+        ".KHKHKKHKHK.",
+        ".KHHHHHHHHK.",
+        ".KHHHHHHHHK.",
+        ".KHH.HH.HHK.",
     ])),
     ('buzz', 'เกรียน', None, (1, [
-        "....KKKKKKKK....",
-        "...KhhhhhhhhK...",
-        "..KhhhhhhhhhhK..",
-        "..Kh........hK..",
+        "...KKKKKK...",
+        "..KhhhhhhK..",
+        ".Kh......hK.",
     ])),
     ('side', 'แสกข้าง', None, (0, [
-        "....KKKKKKKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHH..HK..",
-        "..KHHHh.....HK..",
-        "..KHh.......HK..",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        ".KHHHHHH.HK.",
+        ".KHHh....HK.",
     ])),
     ('bob', 'บ็อบ', None, (0, [
-        "....KKKKKKKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        ".KHHHHHHHHHHHHK.",
-        ".KHH........HHK.",
-        ".KHh........hHK.",
-        ".KHh........hHK.",
-        ".KHH........HHK.",
-        ".KHH........HHK.",
-        ".KKK........KKK.",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        "KHHHHHHHHHHK",
+        "KHH......HHK",
+        "KHh......hHK",
+        "KHh......hHK",
+        "KHH......HHK",
+        "KKK......KKK",
     ])),
-    ('long', 'ยาว', (10, [
-        ".KHHHHHHHHHHHHK.",
-        ".KHHHHHHHHHHHHK.",
-        ".KHHHHHHHHHHHHK.",
-        ".KHHHHHHHHHHHHK.",
-        ".KKKKKKKKKKKKKK.",
+    ('long', 'ยาว', (9, [
+        "KHHHHHHHHHHK",
+        "KHHHHHHHHHHK",
+        "KHHHHHHHHHHK",
+        "KKKKKKKKKKKK",
     ]), (0, [
-        "....KKKKKKKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        ".KHHHHHHHHHHHHK.",
-        ".KHH........HHK.",
-        ".KHh........hHK.",
-        ".KHh........hHK.",
-        ".KHH........HHK.",
-        ".KHH........HHK.",
-        ".KHH........HHK.",
-        ".KHh........hHK.",
-        ".KHh........hHK.",
-        ".KHH........HHK.",
-        ".KKK........KKK.",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        "KHHHHHHHHHHK",
+        "KHH......HHK",
+        "KHh......hHK",
+        "KHh......hHK",
+        "KHH......HHK",
+        "KHH......HHK",
+        "KHK......KHK",
     ])),
-    ('ponytail', 'หางม้า', (2, [
-        "..............K.",
-        ".............KHK",
-        ".............KHK",
-        "............KHhK",
-        "............KHhK",
-        "............KHHK",
-        ".............KHK",
-        "..............K.",
+    ('ponytail', 'หางม้า', (0, [
+        "........KKK.",
+        ".......KHHHK",
+        ".........KHK",
+        "..........K.",
     ]), (0, [
-        "....KKKKKKKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHH......HHK..",
-        "..KH........HK..",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        ".KHHHHHHHHK.",
+        ".KHH....HHK.",
     ])),
     ('bun', 'มวยผม', None, (0, [
-        "......KHHK......",
-        "....KKHhhHKK....",
-        "...KHHHHHHHHK...",
-        "..KHHHHHHHHHHK..",
-        "..KHHHHHHHHHHK..",
-        "..KHHH....HHHK..",
-        "..KH........HK..",
+        "....KHHK....",
+        "..KKHhhHKK..",
+        ".KHHHHHHHHK.",
+        ".KHHHHHHHHK.",
+        ".KHH....HHK.",
     ])),
 ]
 
 # (id, Thai label, layer)
 TOPS = [
-    ('tshirt', 'เสื้อยืด', (13, [
-        "....KKTTTTKK....",
-        "...KTTTTTTTTK...",
-        "..KTTTTTTTTTTK..",
-        ".KTKTTTTTTTTKTK.",
-        ".KtKTTTTTTTTKtK.",
-        "...KTTTTTTTTK...",
-        "...KTTTTTTTTK...",
-        "...KTTTTTTTTK...",
-        "...KttttttttK...",
+    ('tshirt', 'เสื้อยืด', (10, [
+        "..KTTTTTTK..",
+        ".KTKTTTTKTK.",
+        ".KtKTTTTKtK.",
+        "...KTTTTK...",
+        "...KttttK...",
     ])),
-    ('longsleeve', 'แขนยาว', (13, [
-        "....KKTTTTKK....",
-        "...KTTTTTTTTK...",
-        "..KTTTTTTTTTTK..",
-        ".KTKTTTTTTTTKTK.",
-        ".KTKTTTTTTTTKTK.",
-        ".KTKTTTTTTTTKTK.",
-        ".KtKTTTTTTTTKtK.",
-        "...KTTTTTTTTK...",
-        "...KttttttttK...",
+    ('longsleeve', 'แขนยาว', (10, [
+        "..KTTTTTTK..",
+        ".KTKTTTTKTK.",
+        ".KTKTTTTKTK.",
+        ".KtKTTTTKtK.",
+        "...KttttK...",
     ])),
-    ('collar', 'เชิ้ตปก', (13, [
-        "....KWWKKWWK....",
-        "...KTWWTTWWTK...",
-        "..KTTTTWWTTTTK..",
-        ".KTKTTTKKTTTKTK.",
-        ".KtKTTTWWTTTKtK.",
-        "...KTTTKKTTTK...",
-        "...KTTTWWTTTK...",
-        "...KTTTKKTTTK...",
-        "...KttttttttK...",
+    ('collar', 'เชิ้ตปก', (10, [
+        "..KWWTTWWK..",
+        ".KTKTWWTKTK.",
+        ".KtKTKKTKtK.",
+        "...KTWWTK...",
+        "...KttttK...",
     ])),
-    ('sweater', 'สเวตเตอร์', (13, [
-        "....KKttttKK....",
-        "...KTTTTTTTTK...",
-        "..KTTTTTTTTTTK..",
-        ".KTKWWWWWWWWKTK.",
-        ".KTKTTTTTTTTKTK.",
-        ".KWKWWWWWWWWKWK.",
-        ".KtKTTTTTTTTKtK.",
-        "...KTTTTTTTTK...",
-        "...KttttttttK...",
+    ('sweater', 'สเวตเตอร์', (10, [
+        "..KttttttK..",
+        ".KTKTTTTKTK.",
+        ".KWKWWWWKWK.",
+        ".KtKTTTTKtK.",
+        "...KttttK...",
     ])),
-    ('jacket', 'แจ็กเก็ต', (13, [
-        "....KKTWWTKK....",
-        "...KTTTWWTTTK...",
-        "..KTTTKWWKTTTK..",
-        ".KTKTTKWWKTTKTK.",
-        ".KTKTTKWWKTTKTK.",
-        ".KTKTTKWWKTTKTK.",
-        ".KtKTTKWWKTTKtK.",
-        "...KTTKWWKTTK...",
-        "...KttKKKKttK...",
+    ('jacket', 'แจ็กเก็ต', (10, [
+        "..KTWWWWTK..",
+        ".KTKTWWTKTK.",
+        ".KTKTWWTKTK.",
+        ".KtKTWWTKtK.",
+        "...KtKKtK...",
     ])),
 ]
 
 BOTTOMS = [
-    ('pants', 'กางเกงขายาว', (21, [
-        "...KBBBBBBBBK...",
-        "...KBBBKKBBBK...",
-        "...KBBBKKBBBK...",
-        "...KBBBKKBBBK...",
-        "...KBBBKKBBBK...",
-        "...KBBBKKBBBK...",
-        "...KbBBKKBBbK...",
-        "...KbbbKKbbbK...",
+    ('pants', 'กางเกงขายาว', (14, [
+        "...KBBBBK...",
+        "...KBKKBK...",
+        "...KbKKbK...",
     ])),
-    ('shorts', 'กางเกงขาสั้น', (21, [
-        "...KBBBBBBBBK...",
-        "...KBBBKKBBBK...",
-        "...KbbbKKbbbK...",
-        "...KKKKKKKKKK...",
+    ('shorts', 'กางเกงขาสั้น', (14, [
+        "...KBBBBK...",
+        "...KbKKbK...",
     ])),
-    ('skirt', 'กระโปรงสั้น', (21, [
-        "...KBBBBBBBBK...",
-        "..KBBBBBBBBBBK..",
-        "..KBbBBBBBBbBK..",
-        ".KBbBBBBBBBBbBK.",
-        ".KKKKKKKKKKKKKK.",
+    ('skirt', 'กระโปรงสั้น', (14, [
+        "..KBBBBBBK..",
+        ".KBbBBBBbBK.",
     ])),
-    ('longskirt', 'กระโปรงยาว', (21, [
-        "...KBBBBBBBBK...",
-        "..KBBBBBBBBBBK..",
-        "..KBBBBBBBBBBK..",
-        "..KBbBBBBBBbBK..",
-        ".KBBbBBBBBBbBBK.",
-        ".KBBbBBBBBBbBBK.",
-        ".KbbbbbbbbbbbbK.",
-        ".KKKKKKKKKKKKKK.",
+    ('longskirt', 'กระโปรงยาว', (14, [
+        "..KBBBBBBK..",
+        ".KBBBBBBBBK.",
+        ".KbbbbbbbbK.",
     ])),
 ]
 
 SHOES = [
-    ('sneakers', 'ผ้าใบ', (28, [
-        "...KFFFKKFFFK...",
-        "..KFFFFKKFFFFK..",
-        "..KWWWWKKWWWWK..",
-        "..KKKKKKKKKKKK..",
+    ('sneakers', 'ผ้าใบ', (17, [
+        "..KFWKKWFK..",
     ])),
-    ('boots', 'บูท', (25, [
-        "...KFFFKKFFFK...",
-        "...KFFFKKFFFK...",
-        "...KFFFKKFFFK...",
-        "...KfffKKfffK...",
-        "..KFFFFKKFFFFK..",
-        "..KfFFFKKfFFFK..",
-        "..KKKKKKKKKKKK..",
+    ('boots', 'บูท', (15, [
+        "...KFKKFK...",
+        "...KfKKfK...",
+        "..KFFKKFFK..",
     ])),
-    ('sandals', 'รองเท้าแตะ', (29, [
-        "..KSFSSKKSFSSK..",
-        "..KFFFFKKFFFFK..",
-        "..KKKKKKKKKKKK..",
+    ('sandals', 'รองเท้าแตะ', (17, [
+        "..KSFKKFSK..",
     ])),
 ]
 
 # Colour choices (main colour; the shade is computed by darkening)
 SKINS = ['#f5cba7', '#e8b583', '#c68642', '#8d5524']
-HAIR_COLORS = ['#2b2118', '#8b5a2b', '#e0b84a', '#b5452f', '#b9bec7', '#e78fb3', '#4f7cc9']
-CLOTH_COLORS = ['#d1495b', '#3d7ea6', '#66a182', '#f2c14e', '#7b5ea7', '#f1efe8', '#2b2b35', '#8b5a2b', '#2e3d5f']
+HAIR_COLORS = ['#2b2118', '#9a5a26', '#ffcf4a', '#d9452f', '#c4cbd6', '#ff8fbf', '#3f86e8']
+CLOTH_COLORS = ['#e8414f', '#2f8fd8', '#3dbb6a', '#ffc93c', '#8e5bd6', '#f6f3ea', '#2b2b35', '#a8652e', '#2e4a8a']
 SHOE_COLORS = ['#2b2b35', '#8b5a2b', '#f1efe8', '#d1495b']
 
 FIXED = {'K': '#1b1420', 'E': '#1b1420', 'W': '#fff6e6', 'M': '#c0645a', 'P': '#f4a6a6'}
@@ -357,11 +280,11 @@ def write_dart(path):
 
     out = [
         '// GENERATED by tools/owner_parts.py: edit the Python file and re-run it, not this file.',
-        '// 16 x 32 pixel layers for the company owner. Letters are colour roles (see OwnerSprite).',
+        '// %d x %d pixel layers for people (cartoon / chibi). Letters are colour roles (see OwnerSprite).' % (W, H),
         '',
         'class OwnerLayer {',
         '  const OwnerLayer(this.top, this.rows);',
-        '  final int top; // first row on the 32-row sprite',
+        '  final int top; // first row on the sprite',
         '  final List<String> rows;',
         '}',
         '',

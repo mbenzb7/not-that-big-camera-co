@@ -7,6 +7,7 @@ import 'storage.dart';
 import 'office_screen.dart';
 import 'owner.dart';
 import 'owner_screen.dart';
+import 'office_layouts.dart';
 import 'theme.dart';
 
 const List<String> _nameStarts = ['Moonlight', 'Little Lens', 'Golden Hour', 'Bright Prism', 'Half Frame', 'Silver Grain',
@@ -70,7 +71,11 @@ class _NewGameScreenState extends State<NewGameScreen> {
             child: Stack(
               clipBehavior: Clip.hardEdge,
               children: [
-                const Positioned(left: 0, top: 0, child: PixelImage('scene', width: 390, height: 354)),
+                Positioned(
+                  left: 195 - roomFocus[0].dx * worldScale,
+                  top: 150 - roomFocus[0].dy * worldScale,
+                  child: const PixelImage('office0', width: worldW * worldScale, height: worldH * worldScale),
+                ),
                 Positioned.fill(child: Container(color: const Color(0x590D1322))),
                 Positioned(
                   left: 66,
@@ -85,7 +90,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     ),
                     child: Column(children: [
                       Text('NOT THAT BIG', style: pixel(18, color: AppColors.red)),
-                      Text('CAMERA CO.', style: pixel(34)),
+                      Text('CAMERA COMPANY', style: pixel(28)),
                     ]),
                   ),
                 ),
@@ -102,7 +107,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                         style: thai(20, color: AppColors.cream, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
-                Positioned(right: 18, bottom: 8, child: OwnerSprite(widget.owner, scale: 3)),
+                Positioned(right: 18, bottom: 8, child: OwnerSprite(widget.owner, scale: 4)),
                 const Positioned(left: 10, top: 10, child: BackSquare()),
               ],
             ),

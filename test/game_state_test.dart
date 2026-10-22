@@ -308,13 +308,14 @@ void main() {
     expect(offers.length, repairOffers);
     expect(repairOffersFor(s).map((o) => o.title).toList(), offers.map((o) => o.title).toList()); // same all month
 
-    final easy = RepairJob(title: 'A', client: 'B', stat: Stat.optic, work: 30, days: 14, pay: 20000);
+    final easy = RepairJob(title: 'A', client: 'B', stat: Stat.optic, work: 10, weeks: 2, pay: 20000);
     expect(startJob(s, easy), isNull);
     expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNotNull);
     final money = s.money;
     final r = Random(2);
     RepairResult? done;
     for (var d = 0; d < 14 && done == null; d++) {
+      if (d == 6) expect(s.job!.done, 0); // nothing until the end of the first week
       done = simulateDay(s, r).jobDone;
     }
     expect(done!.onTime, isTrue);
@@ -322,18 +323,20 @@ void main() {
     expect(s.job, isNull);
     expect(s.jobsDone, 1);
 
-    final hard = RepairJob(title: 'C', client: 'D', stat: Stat.optic, work: 100000, days: 3, pay: 50000);
+    final hard = RepairJob(title: 'C', client: 'D', stat: Stat.optic, work: 100000, weeks: 1, pay: 50000);
     startJob(s, hard);
-    for (var d = 0; d < 3 && (done = simulateDay(s, r).jobDone) == null; d++) {}
+    for (var d = 0; d < 7 && (done = simulateDay(s, r).jobDone) == null; d++) {}
     expect(done!.onTime, isFalse);
     expect(done.paid, lessThan(50000 * repairLatePay));
     expect(s.jobsDone, 1);
 
-    final saved = GameState.newGame('X')..job = RepairJob(title: 'E', client: 'F', stat: Stat.design, work: 90, days: 21, pay: 30000);
+    final saved = GameState.newGame('X')..job = RepairJob(title: 'E', client: 'F', stat: Stat.design, work: 90, weeks: 9, pay: 30000);
     saved.job!.done = 40;
     final back = GameState.fromJson(saved.toJson());
     expect(back.job!.done, 40);
     expect(back.job!.stat, Stat.design);
+    expect(back.job!.weeks, 9);
+    expect(back.job!.weeksLeft, 9);
   });
 
   test('only staff sitting at their own desk work', () {
@@ -571,5 +574,108 @@ void main() {
     expect(rankIndexForFans(1000), 1);
     expect(rankIndexForFans(5000), 2);
     expect(rankIndexForFans(20000), 3);
+  });
+
+  test('a lead with half their energy or less never catches fire', () {
+    final s = GameState.newGame('T');
+    s.project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M', phaseLeads: [0, null, null, null]);
+    final r = Random(3);
+    for (var d = 0; d < 400; d++) {
+      s.workers[0].energy = 50; // tired: no boost
+      s.workers[0].awayDays = 0;
+      final e = simulateDay(s, r);
+      expect(e.boostStart, isNull);
+      if (s.project!.phase > 0) break;
+    }
+  });
+
+  test('training costs 30 energy and sends an exhausted worker home', () {
+    final s = GameState.newGame('T')..money = 10000000;
+    final w = s.workers[0];
+    w.energy = 80;
+    expect(trainWorker(s, 0, Random(1)), isNull);
+    expect((w.energy - 50).abs() < 0.001, isTrue);
+    w.energy = 20;
+    expect(trainWorker(s, 0, Random(1)), isNull);
+    expect(w.present, isFalse);
+    expect(trainWorker(s, 0, Random(1)), isNotNull); // can't train someone at home
+  });
+
+  test('film rolls are a 3-month, one-phase project scored on tone and character', () {
+    expect(productTypeById('film').months, 3);
+    final p = Project(typeId: 'film', theme: 'ท่องเที่ยว', brand: 'B', model: 'Color 200');
+    expect(p.phaseCount, 1);
+    expect(phasesFor('film').single.stats.toSet(), {Stat.optic, Stat.design});
+    expect(productStats('film'), [Stat.optic, Stat.design]);
+    expect(statName('film', Stat.optic), 'โทนสี');
+    expect(statName('film', Stat.design), 'เอกลักษณ์');
+    final s = GameState.newGame('T')..project = p;
+    p.phaseLeads[0] = 0;
+    final r = Random(5);
+    while (s.project != null && !s.project!.fixing) {
+      s.workers.forEach((w) => w.energy = 100);
+      if (simulateDay(s, r).projectDone) break;
+    }
+    expect(p.points[Stat.usability], 0);
+    expect(p.points[Stat.durability], 0);
+    expect(p.points[Stat.optic]! + p.points[Stat.design]!, greaterThan(0));
+    expect(s.day, lessThanOrEqualTo(3 * daysPerMonth + 1));
+  });
+
+  test('a proposal gives a head start and some hype; outsiders cost money', () {
+    final s = GameState.newGame('T');
+    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    final writers = proposalWriters(s);
+    expect(writers.length, s.workers.length + 2);
+    final before = s.workers[0].energy;
+    final res = writeProposal(s, writers[0], Random(2));
+    expect(res.gains.values.every((v) => v > 0), isTrue);
+    expect(s.project!.totalPoints, res.gains.values.reduce((a, b) => a + b));
+    expect(s.project!.hype, res.hype);
+    expect(s.workers[0].energy, before - proposalEnergy);
+    final money = s.money;
+    final outsider = writers.last;
+    expect(outsider.cost, greaterThan(0));
+    writeProposal(s, outsider, Random(2));
+    expect(s.money, money - outsider.cost);
+  });
+
+  test('hype raises first-month sales; ads and decorations cost money', () {
+    expect(hypeDemand(0), 1.0);
+    expect((hypeDemand(100) - (1 + hypeDemandPer100)).abs() < 1e-9, isTrue);
+    final s = GameState.newGame('T')..money = 100000000;
+    expect(buyAd(s, ads.first), isNotNull); // nothing in development
+    s.project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    final m = s.money;
+    expect(buyAd(s, ads.first), isNull);
+    expect(s.project!.hype, ads.first.hype);
+    expect(s.money, m - shopPrice(ads.first.cost, s.year));
+    expect(buyDecor(s, decorations.first), isNull);
+    expect(buyDecor(s, decorations.first), isNotNull); // only once
+    expect(s.decor, contains(decorations.first.id));
+    final loaded = GameState.fromJson(s.toJson());
+    expect(loaded.decor, s.decor);
+    expect(loaded.project!.hype, s.project!.hype);
+  });
+
+  test('money items take money, idea items take idea points', () {
+    final s = GameState.newGame('T')..money = 1000000;
+    s.workers[0].energy = 10;
+    final bento = moneyItems.firstWhere((i) => i.id == 'bento');
+    expect(useItem(s, bento, 0), isNull);
+    expect(s.workers[0].energy, 70);
+    expect(s.money, 1000000 - itemCost(s, bento));
+    expect(useItem(s, items.first, 0), isNotNull); // no idea points yet
+  });
+
+  test('our best seller gets a place in the top 20 chart', () {
+    final s = GameState.newGame('T');
+    expect(bestSeller(s), isNull);
+    final big = Released(name: 'A', score: 38, profitPerUnit: 1000, onSale: true, history: [100000]);
+    final small = Released(name: 'B', score: 10, profitPerUnit: 1000, onSale: true, history: [5]);
+    s.released.addAll([small, big]);
+    expect(bestSeller(s), big);
+    expect(salesRank(s, big), 1);
+    expect(salesRank(s, small), greaterThan(1));
   });
 }
