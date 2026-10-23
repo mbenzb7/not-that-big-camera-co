@@ -130,7 +130,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
                   SizedBox(
                     width: 250,
                     child: Text(specSummary(t.id, widget.specs),
-                        style: thai(12, color: AppColors.light), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        style: thai(12, color: AppColors.light)),
                   ),
                 ]),
               ]),

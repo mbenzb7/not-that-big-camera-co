@@ -163,7 +163,7 @@ class _AwardsCeremonyScreenState extends State<AwardsCeremonyScreen> {
           SizedBox(
             height: 32,
             child: Text(n.name,
-                style: thai(11, bold: n.ours), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+                style: thai(11, bold: n.ours), textAlign: TextAlign.center),
           ),
           if (n.ours)
             Container(

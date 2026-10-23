@@ -315,3 +315,17 @@ const Map<Stat, Color> statColor = {
   Stat.design: AppColors.design,
   Stat.durability: AppColors.durability,
 };
+
+
+/// Spec names joined by " · " that only break between items, never inside one.
+class SpecLine extends StatelessWidget {
+  const SpecLine(this.items, {super.key, required this.style});
+  final List<String> items;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Wrap(children: [
+        for (var i = 0; i < items.length; i++)
+          Text(i == items.length - 1 ? items[i] : '${items[i]}\u00A0·\u00A0', style: style),
+      ]);
+}

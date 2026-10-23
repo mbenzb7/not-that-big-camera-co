@@ -448,11 +448,10 @@ class _SlotCard extends StatelessWidget {
                         const PixelImage('hud_save', width: 24, height: 24),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(slot.company,
+                          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.center, child: Text(slot.company,
                               style: thai(18, color: AppColors.navy, bold: true),
                               textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
+                              maxLines: 1, softWrap: false)),
                         ),
                         if (slot.cloudNewer) Text('☁', style: thai(16, color: AppColors.optic)),
                         if (onDelete != null) ...[

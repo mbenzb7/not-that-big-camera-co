@@ -37,7 +37,7 @@ const double boostEnergyMult = 2.0;
 const int challengeMinPoints = 10, challengeMaxPoints = 40;
 const int challengeMinBugs = 10, challengeMaxBugs = 80;
 const double staminaPerLevel = 0.15; // each pillow makes energy last 15% longer
-const double launchDemandPerScore3 = 0.008; // first-month units ≈ score³ × this × fan boost (so so-so products barely sell)
+const double launchDemandPerScore3 = 0.0055; // first-month units ≈ score³ × this × fan boost (so so-so products barely sell; lowered with devTimeScale since products come out more often)
 const int minMonthlyUnits = 30; // below this a product is taken off the market
 const int maxMonthsOnSale = 24; // cameras, lenses and accessories: 2 years at most
 const int filmMonthsOnSale = 36; // film rolls: exactly 3 years (their demand never drops below the floor)
@@ -203,7 +203,7 @@ void _work(GameState s, Project p, Random r, DayEvents e) {
       mult *= specStatMult(p.typeId, p.specs, stat);
       amount = max(1, (w.stats[stat]! * mult * pointScale * (0.8 + r.nextDouble() * 0.4)).round());
     }
-    amount = addPoints(p, stat, amount);
+    amount = addPoints(p, stat, amount, expected: expectedPerStat(s, p));
     if (amount > 0) e.gains.add(PointGain(i, stat, amount));
     _drain(s, i, (isLead ? leadEnergyDrain : helperEnergyDrain) * (boosted ? boostEnergyMult : 1), r, e);
     if (boosted && !w.present) p.boostWorker = null; // burnt out: the boost is over
@@ -460,12 +460,36 @@ ChallengeOffer challengeFor(GameState s, int worker) {
 }
 
 /// Adds [n] points to [st], up to [maxStatPoints] (nothing once bug fixing has started). Returns how many were really added.
-int addPoints(Project p, Stat st, int n) {
+/// With [expected] (what reviewers expect in a stat this year, see [expectedPerStat]) points past it
+/// come slower: half rate up to [softCapHard] × expected, a quarter beyond, so even a superstar
+/// doesn't hit 999 in every stat.
+int addPoints(Project p, Stat st, int n, {double? expected}) {
   if (p.fixing) return 0; // bug fixing before the review: the stats are final
   final before = p.points[st]!;
-  p.points[st] = min(maxStatPoints, before + n);
+  var after = before + n;
+  if (expected != null && n > 0) {
+    var cur = before.toDouble();
+    var left = n.toDouble();
+    final soft = expected * softCapStart, hard = expected * softCapHard;
+    while (left > 0) {
+      final rate = cur < soft ? 1.0 : (cur < hard ? softCapRate : softCapRateHard);
+      final edge = cur < soft ? soft : (cur < hard ? hard : double.infinity);
+      final room = (edge - cur) / rate; // raw points until the next zone
+      final use = min(left, room);
+      cur += use * rate;
+      left -= use;
+    }
+    after = cur.round();
+  }
+  p.points[st] = min(maxStatPoints, after);
   return p.points[st]! - before;
 }
+
+/// Diminishing returns on product points (see [addPoints]).
+const double softCapStart = 1.0; // full rate up to what reviewers expect…
+const double softCapHard = 1.6; // …half rate up to 1.6 × that…
+const double softCapRate = 0.5;
+const double softCapRateHard = 0.25; // …and a quarter beyond
 
 /// Once per project. Success: that stat +10-40 points. Failure: +10-80 bugs.
 ChallengeResult resolveChallenge(GameState s, ChallengeOffer o, Random r) {
@@ -473,7 +497,7 @@ ChallengeResult resolveChallenge(GameState s, ChallengeOffer o, Random r) {
   p.challengeUsed = true;
   if (r.nextInt(100) < o.chance) {
     final gain = challengeMinPoints + r.nextInt(challengeMaxPoints - challengeMinPoints + 1);
-    final added = addPoints(p, o.stat, gain);
+    final added = addPoints(p, o.stat, gain, expected: expectedPerStat(s, p));
     p.hype = min(maxHype, p.hype + challengeHype);
     return ChallengeResult(true, added);
   }
@@ -500,7 +524,7 @@ double expectedPerStat(GameState s, Project p) {
   final type = productTypeById(p.typeId);
   final n = productStats(p.typeId).length;
   return min(maxExpectedPerStat,
-      type.days * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
+      type.workDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
 }
 
 /// How good [p] is at each of its stats, 0–10 (meeting expectations ≈ 6, bugs pull it down).
@@ -521,7 +545,7 @@ ReviewResult reviewProject(GameState s, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
   final n = productStats(p.typeId).length;
-  final perStat = type.days * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n;
+  final perStat = type.workDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n;
   final expected = n * min(maxExpectedPerStat, perStat);
   final ratio = p.totalPoints / expected;
   final fit = comboFit(p.typeId, p.theme);
@@ -548,11 +572,12 @@ ReviewResult reviewProject(GameState s, Random r) {
   return ReviewResult(scores, demand, total * 40);
 }
 
-/// Research points from a launch: better products teach us more (score 25 → 5, 30 → 6,
-/// 40 → 10, at least 2), a Hall of Fame product +3 more.
+/// Research points from a launch: better products teach us more (score 25 → 6, 30 → 7,
+/// 40 → 11, at least 2), a Hall of Fame product +3 more; all × [researchGainMult].
 int researchGain(ReviewResult review) =>
-    max(2, (review.total - 10) ~/ 3) + (review.hallOfFame ? researchHallOfFameBonus : 0);
+    ((max(2, (review.total - 10) ~/ 3) + (review.hallOfFame ? researchHallOfFameBonus : 0)) * researchGainMult).round();
 const int researchHallOfFameBonus = 3;
+const double researchGainMult = 1.1;
 
 /// First-month sales multiplier from hype.
 double hypeDemand(int hype) => 1 + hype / 100 * hypeDemandPer100;
@@ -631,7 +656,11 @@ class MonthReport {
 
 /// Expected first-month units for a product that scored [score]/40. Fans help, with diminishing returns.
 double launchDemand(int score, int companyFans, int brandFans) =>
-    score * score * score * launchDemandPerScore3 * (1 + sqrt(companyFans) / 100 + sqrt(brandFans) / 80);
+    score * score * score * launchDemandPerScore3 * (1 + sqrt(companyFans) / fanBoostCompany + sqrt(brandFans) / fanBoostBrand);
+
+/// Fans make a launch sell more, with diminishing returns (bigger = fewer extra sales per fan).
+const double fanBoostCompany = 130;
+const double fanBoostBrand = 105;
 
 /// How much demand is kept from one month to the next: better reviews sell for longer.
 double monthlyKeep(int score) => 0.78 + (score / 40) * 0.14; // 0.78 .. 0.92
@@ -1130,7 +1159,7 @@ String? trainWorker(GameState s, int i, Random r) {
 List<ProposalWriter> proposalWriters(GameState s) {
   final years = s.year - startYear;
   final p = s.project;
-  final phaseDays = p == null ? daysPerMonth * 3 : productTypeById(p.typeId).days / p.phaseCount;
+  final phaseDays = p == null ? daysPerMonth * 3 : productTypeById(p.typeId).workDays / p.phaseCount;
   final length = max(1.0, phaseDays / (daysPerMonth * 3));
   int price(int base) => (shopPrice(base, s.year) * length / 1000).round() * 1000;
   final staff = p == null ? [for (var i = 0; i < s.workers.length; i++) i] : leadCandidates(s);
@@ -1163,7 +1192,7 @@ ProposalResult writeProposal(GameState s, ProposalWriter writer, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
   final phase = phasesFor(p.typeId)[p.phase];
-  final phaseDays = type.days / p.phaseCount;
+  final phaseDays = type.workDays / p.phaseCount;
   final i = writer.worker;
   final apt = i == null ? outsiderPushMult : (hasAptitude(s.workers[i], phase) ? leadAptitudeMult : leadMult);
   final times = 1 + min(3, writer.level ~/ 4).toInt();
@@ -1174,7 +1203,7 @@ ProposalResult writeProposal(GameState s, ProposalWriter writer, Random r) {
     if (s.decor.contains('studio')) mult *= studioPoints;
     mult *= specStatMult(p.typeId, p.specs, st);
     final total = (max(1, writer.stats[st]!) * phaseDays * mult * (0.7 + r.nextDouble() * 0.6)).round();
-    gains[st] = addPoints(p, st, total);
+    gains[st] = addPoints(p, st, total, expected: expectedPerStat(s, p));
   }
   final hypeShare = p.phase == 0 ? 1.0 : 0.5; // the proposal makes the most noise
   final hype = ((writer.stats[Stat.design]! + writer.stats[Stat.usability]!) / 3 * hypeShare * (0.8 + r.nextDouble() * 0.4)).round();

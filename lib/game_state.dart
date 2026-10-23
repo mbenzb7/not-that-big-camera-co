@@ -96,7 +96,7 @@ const int hallOfFameScore = 35; // review total (out of 40) for the Hall of Fame
 int rentForRank(int rank) => 15000 + (45000 * rank / (ranks.length - 1) / 1000).round() * 1000;
 
 /// Salaries, rent and product budgets grow with the years (linear, from 1960).
-const double costGrowthPerYear = 0.04;
+const double costGrowthPerYear = 0.05;
 double costInflation(int year) => 1 + max(0, year - startYear) * costGrowthPerYear;
 
 /// What each unit sold earns grows too, a bit slower than costs.

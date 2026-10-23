@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'game_state.dart';
 import 'lang.dart';
 
@@ -30,7 +32,13 @@ class ProductType {
   final String? research; // research item that unlocks it (null = available from the start)
   final double volume; // units sold compared to a camera (film rolls sell in huge numbers)
 
-  int get days => months * daysPerMonth;
+  /// Real development time in months: [months] × [devTimeScale] (rounded, at least 1).
+  int get devMonths => max(1, (months * devTimeScale).round());
+  /// Development time in days (drives the progress bar).
+  int get days => devMonths * daysPerMonth;
+  /// The work size in days that points, expectations and outsider prices are measured
+  /// against: the unscaled [months], so a shorter development earns the same points.
+  int get workDays => months * daysPerMonth;
   double get progressPerDay => 100 / days;
   bool get isCamera => category == catCamera;
 }
@@ -141,7 +149,7 @@ const List<Phase> phases = [
   Phase('วางคอนเซ็ปต์ & ดีไซน์', [Stat.design, Stat.usability], 'คอนเซ็ปต์'), // ดีไซเนอร์
   Phase('ออกแบบชุดเลนส์', [Stat.optic, Stat.design], 'ชุดเลนส์'), // วิศวกรออปติก
   Phase('ประกอบกลไก & บอดี้', [Stat.durability, Stat.optic], 'กลไก'), // ช่างกลไก
-  Phase('ระบบควบคุม & ทดสอบใช้งาน', [Stat.usability, Stat.durability], 'ระบบ & ทดสอบ'), // วิศวกรอิเล็กทรอนิกส์ (from 1980)
+  Phase('ระบบควบคุม & ทดสอบใช้งาน', [Stat.usability, Stat.durability], 'ทดสอบ'), // วิศวกรอิเล็กทรอนิกส์ (from 1980)
 ];
 
 /// Film rolls are a small project with two phases that build colour tone and character.
@@ -498,6 +506,9 @@ class ProposalWriter {
 
 const double proposalEnergy = 20; // energy a staff member spends on a phase's big push
 const int homePushDays = 7; // someone resting at home can do it from home: their rest is this much longer
+/// Development takes this share of each type's [ProductType.months] (shorter since the game
+/// clock slowed to 16 s a month); points and expectations still use the full months.
+const double devTimeScale = 0.6;
 const double phasePushShare = 0.05; // push points per stat = stat × days in the phase × this (× aptitude)
 const double outsiderPushMult = 0.9; // outsiders don't know our product as well
 const int freelancerCost = 20000, consultantCost = 150000; // per 3 months of phase (prices +3%/year)

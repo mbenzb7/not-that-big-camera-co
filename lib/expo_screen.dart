@@ -220,7 +220,7 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
           ),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(_r.event, style: pixel(20, color: AppColors.yellow), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.center, child: Text(_r.event, style: pixel(20, color: AppColors.yellow), textAlign: TextAlign.center, maxLines: 1, softWrap: false)),
             Text(
                 _done
                     ? tr('ปิดงานแล้ว!', 'The show is over!')
@@ -280,9 +280,21 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
           height: 30,
           child: CustomPaint(
             painter: _CanopyPainter(color),
-            child: Center(
-              child: Text(e.name,
-                  style: thai(e.ours ? 15 : 13, bold: true, color: AppColors.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+            // the name on a small cream sign, centred on the striped part (above the scallops)
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 3, 8, 9),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xF0FFF6D5),
+                    border: Border.all(color: AppColors.ink, width: 1.5),
+                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(e.name,
+                      style: thai(e.ours ? 13 : 11, bold: true, color: AppColors.ink).copyWith(height: 1.15),
+                      maxLines: 1, softWrap: false)),
+                ),
+              ),
             ),
           ),
         ),
@@ -305,7 +317,7 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
         // visitor counter
         Positioned(
           right: -6,
-          top: -14,
+          top: -24,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
@@ -318,7 +330,7 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
         if (e.ours)
           Positioned(
             left: -6,
-            top: -14,
+            top: -24,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               color: AppColors.red,
@@ -382,7 +394,7 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Text('${k + 1}. ', style: pixel(15)),
-                  Expanded(child: Text(ranking[k].name, style: thai(14, bold: ranking[k].ours), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(ranking[k].name, style: thai(14, bold: ranking[k].ours), maxLines: 1, softWrap: false))),
                   Text(commas(ranking[k].visitors), style: pixel(15)),
                 ]),
                 const SizedBox(height: 3),

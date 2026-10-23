@@ -107,11 +107,14 @@ class _ProposalPickerState extends State<_ProposalPicker> {
             child: Row(children: [
               arrow('◀', -1),
               Expanded(
-                child: Column(children: [
-                  Text(p.phase == 0 ? tr('เขียนข้อเสนอ · ขั้น${phase.name}', 'Write the proposal · ${phase.name}') : tr('ใครทำขั้น${phase.name}?', 'Who does ${phase.name}?'),
-                      style: thai(16, color: AppColors.cream, bold: true)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Column(children: [
+                  Text(phase.name, style: thai(16, color: AppColors.cream, bold: true), textAlign: TextAlign.center),
+                  Text(tr('ใครทำขั้นตอนนี้?', 'Who does this step?'), style: thai(13, color: AppColors.light), textAlign: TextAlign.center),
                   Text('${_index + 1}/${_writers.length}', style: pixel(14, color: AppColors.yellow)),
-                ]),
+                  ]),
+                ),
               ),
               arrow('▶', 1),
             ]),
@@ -120,7 +123,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
             child: Row(children: [
               Expanded(
-                  child: Text('${star ? '★ ' : ''}${w.name}', style: thai(18, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('${star ? '★ ' : ''}${w.name}', style: thai(18, bold: true), maxLines: 1, softWrap: false))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 color: i == null ? AppColors.yellow : (s.workers[i].present ? AppColors.green : AppColors.creamDark),
@@ -205,18 +208,18 @@ class _ProposalPickerState extends State<_ProposalPicker> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
             child: Row(children: [
               Text(tr('ค่าจ้าง', 'Fee'), style: thai(14, color: AppColors.optic)),
               const Spacer(),
               Text(w.cost == 0 ? tr('ฟรี', 'Free') : baht(w.cost), style: pixel(18, color: w.cost == 0 ? AppColors.durability : AppColors.brown)),
             ]),
           ),
-          // fixed height (3 lines), so every card is as tall as the tallest and the buttons don't jump
+          // fixed height (3 short lines), so every card is the same size and the buttons don't jump
           Container(
-            height: 58,
+            height: 56,
             alignment: Alignment.center,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
               problem ??
                   (i == null
@@ -224,15 +227,13 @@ class _ProposalPickerState extends State<_ProposalPicker> {
                       : (s.workers[i].present
                               ? tr('พลังงาน -${proposalEnergy.round()}% แล้วเป็นหัวหน้าขั้นนี้', 'Energy -${proposalEnergy.round()}%, then leads this phase')
                               : tr('ทำจากบ้าน: พักนานขึ้นอีก $homePushDays วัน (กลับมาอีก ${s.workers[i].awayDays + homePushDays} วัน) แล้วเป็นหัวหน้าขั้นนี้', 'From home: rests $homePushDays days longer (back in ${s.workers[i].awayDays + homePushDays} days), then leads this phase')) +
-                          (star ? tr(' · ★ ถนัดขั้นนี้ แต้มมากกว่า', ' · ★ their speciality: more points') : '')),
+                          (star ? tr('\n★ ถนัดขั้นนี้ แต้มมากกว่า', '\n★ their speciality: more points') : '')),
               style: thai(12, color: problem == null ? AppColors.muted : AppColors.red),
               textAlign: TextAlign.center,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: Row(children: [
               Expanded(
                 child: PixelButton(
@@ -310,9 +311,8 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                 child: Text(w.name, style: thai(17, color: AppColors.cream, bold: true), textAlign: TextAlign.center),
               ),
               const SizedBox(height: 8),
-              Text(done ? tr('$doingเสร็จแล้ว!', 'Finished ${widget.first ? 'the proposal' : widget.phase.name}!') : tr('กำลัง$doing${'.' * (1 + (t * 9).floor() % 3)}', '${doing[0].toUpperCase()}${doing.substring(1)}${'.' * (1 + (t * 9).floor() % 3)}'),
-                  style: thai(17, color: AppColors.optic, bold: true), textAlign: TextAlign.center, maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.center, child: Text(done ? tr('$doingเสร็จแล้ว!', 'Finished ${widget.first ? 'the proposal' : widget.phase.name}!') : tr('กำลัง$doing${'.' * (1 + (t * 9).floor() % 3)}', '${doing[0].toUpperCase()}${doing.substring(1)}${'.' * (1 + (t * 9).floor() % 3)}'),
+                  style: thai(17, color: AppColors.optic, bold: true), textAlign: TextAlign.center, maxLines: 1, softWrap: false)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Container(
@@ -372,8 +372,6 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                           : tr('ถ้าเป็น${type.name}สำหรับสาย${p.theme}ล่ะก็...', 'A ${type.name} for ${L(p.theme)}, you say...'),
                   style: thai(15),
                   textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               Padding(

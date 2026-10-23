@@ -372,8 +372,11 @@ int projectCost(String typeId, Specs specs, {int year = startYear}) =>
     ((productTypeById(typeId).cost + specCost(typeId, specs)) * costInflation(year) / 1000).round() * 1000;
 
 /// Short text like "50mm · บาโยเน็ต B · ดำ · กันสั่นในเลนส์".
-String specSummary(String typeId, Specs specs) =>
-    pickedOptions(typeId, specs).where((o) => o.id != 'normal').map((o) => o.label).join(' · ');
+String specSummary(String typeId, Specs specs) => specLabels(typeId, specs).join(' · ');
+
+/// The picked options' names (the default "normal" ones left out).
+List<String> specLabels(String typeId, Specs specs) =>
+    pickedOptions(typeId, specs).where((o) => o.id != 'normal').map((o) => o.label).toList();
 
 /// What one option does, in a few words.
 String optionEffect(SpecOption o) {

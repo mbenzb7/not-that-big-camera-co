@@ -63,7 +63,7 @@ class _ShopScreenState extends State<ShopScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                                Text(_s.workers[i].name, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(_s.workers[i].name, style: thai(14, bold: true), maxLines: 1, softWrap: false)),
                                 Text(
                                     _s.workers[i].present
                                         ? tr('พลังงาน ${_s.workers[i].energy.round()}% · หมอน ${_s.workers[i].stamina}/$maxStamina', 'Energy ${_s.workers[i].energy.round()}% · pillows ${_s.workers[i].stamina}/$maxStamina')
@@ -185,8 +185,8 @@ class _ShopScreenState extends State<ShopScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(name, style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(note, style: thai(12, color: AppColors.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
+              FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(name, style: thai(15, bold: true), maxLines: 1, softWrap: false)),
+              Text(note, style: thai(12, color: AppColors.muted)),
             ]),
           ),
           const SizedBox(width: 6),

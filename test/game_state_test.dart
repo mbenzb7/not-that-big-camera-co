@@ -157,11 +157,15 @@ void main() {
     expect(p.phase, 3);
   });
 
-  test('products take different times: lens 2 years, camera 1.5 years, accessory 6 months', () {
+  test('products take different times: lens > camera > accessory (work size), development shorter', () {
     expect(productTypeById('slr').months, 18);
     expect(productTypeById('lens50').months, 24);
     expect(productTypeById('flash').months, 6);
-    expect(productTypeById('flash').days, 6 * daysPerMonth);
+    // development itself is shorter than the work size
+    expect(productTypeById('slr').devMonths, (18 * devTimeScale).round());
+    expect(productTypeById('lens50').devMonths, (24 * devTimeScale).round());
+    expect(productTypeById('slr').workDays, 18 * daysPerMonth);
+    expect(productTypeById('flash').days, productTypeById('flash').devMonths * daysPerMonth);
   });
 
   test('staff get tired, go home and come back rested', () {
@@ -729,6 +733,18 @@ void main() {
     expect(rankIndexForFans(999999), ranks.length - 2);
     expect(rankIndexForFans(1000000), ranks.length - 1); // Very Big needs a million fans
     expect(ranks.last, 'Very Big');
+  });
+
+  test('points past what reviewers expect come slower (no easy 999)', () {
+    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    expect(addPoints(p, Stat.optic, 200, expected: 300), 200); // below: full rate
+    expect(addPoints(p, Stat.optic, 200, expected: 300), 150); // 100 full + 100 at half
+    p.points[Stat.design] = 0;
+    final huge = addPoints(p, Stat.design, 1500, expected: 300); // a superstar's push
+    expect(huge, lessThan(maxStatPoints)); // a superstar push no longer maxes out
+    expect(huge, greaterThan(480));
+    final q = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    expect(addPoints(q, Stat.optic, 5000), maxStatPoints); // without expectations: plain cap
   });
 
   test('a used product name gets #2, #3', () {

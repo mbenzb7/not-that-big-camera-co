@@ -31,7 +31,7 @@ import 'staff_screen.dart';
 import 'storage.dart';
 import 'theme.dart';
 
-const int monthMs = 8000; // real milliseconds per in-game month (8 s)
+const int monthMs = 16000; // real milliseconds per in-game month (16 s)
 // A month is 28 days (daysPerMonth), so one day lasts about 286 ms.
 const Duration dayLength = Duration(microseconds: monthMs * 1000 ~/ daysPerMonth);
 const double topBarH = 34; // date and money bar
@@ -563,10 +563,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
             width: 220,
-            child: Text(s.companyName,
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(s.companyName,
                 style: pixel(17, color: AppColors.cream).copyWith(shadows: _outline),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+                maxLines: 1, softWrap: false)),
           ),
           const SizedBox(height: 2),
           Container(
@@ -659,14 +658,12 @@ class _OfficeScreenState extends State<OfficeScreen> {
         const SizedBox(width: 6),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.fullName, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(p.fullName, style: thai(14, bold: true), maxLines: 1, softWrap: false)),
             Text(noLead ? tr('ขั้น${phase.name}: แตะเพื่อเลือกคนทำ', '${phase.name}: tap to pick who does it') : tr('ขั้น${phase.name} · ${p.progress.floor()}%', '${phase.name} · ${p.progress.floor()}%'),
                 style: thai(12, color: noLead ? AppColors.red : AppColors.muted, bold: noLead), maxLines: 1),
           ]),
         ),
-        _num('hud_hype', '${p.hype}', AppColors.red),
-        const SizedBox(width: 10),
-        _num('heart', commas(s.fans), AppColors.design, size: 14),
+        _num('hud_hype', '${p.hype}', AppColors.red), // fans are already in the top right
       ]),
       const SizedBox(height: 3),
       // progress strip
@@ -693,7 +690,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       const SizedBox(width: 8),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(tr('${p.fullName} · แก้บั๊ก', '${p.fullName} · bug fixing'), style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(tr('${p.fullName} · แก้บั๊ก', '${p.fullName} · bug fixing'), style: thai(14, bold: true), maxLines: 1, softWrap: false)),
           Row(children: [
             _num('bug', '${p.defects}', p.defects == 0 ? AppColors.durability : AppColors.red),
             const SizedBox(width: 12),
@@ -721,7 +718,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
         Row(children: [
           PixelImage('stat_${job.stat.name}', width: 20, height: 20),
           const SizedBox(width: 6),
-          Expanded(child: Text(tr('งานซ่อม: ${job.title}', 'Repair: ${job.title}'), style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(tr('งานซ่อม: ${job.title}', 'Repair: ${job.title}'), style: thai(14, bold: true), maxLines: 1, softWrap: false))),
           Text(tr('เหลือ ${job.weeksLeft} สัปดาห์', '${job.weeksLeft} weeks left'), style: thai(12, color: AppColors.muted)),
         ]),
         const Spacer(),
@@ -784,7 +781,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       Expanded(
         flex: 5,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(best.name, style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(best.name, style: thai(15, bold: true), maxLines: 1, softWrap: false)),
           Text('${commas(best.unitsSold)} ${type.category == catFilm ? tr('ม้วน', 'rolls') : tr('ชิ้น', 'units')}', style: pixel(16)),
         ]),
       ),
@@ -824,13 +821,16 @@ class _OfficeScreenState extends State<OfficeScreen> {
           child: StatefulBuilder(builder: (ctx, setInner) {
             final p = _s.project;
             final job = _s.job;
-            return SizedBox(
-              height: 300,
-              child: p != null
-                  ? _projectCard(_s, p, close: () => Navigator.of(ctx).pop())
-                  : job != null
-                      ? _jobCard(_s, job)
-                      : const SizedBox(),
+            // At least 300 tall; grows when long names wrap onto more lines.
+            return ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 300),
+              child: IntrinsicHeight(
+                child: p != null
+                    ? _projectCard(_s, p, close: () => Navigator.of(ctx).pop())
+                    : job != null
+                        ? _jobCard(_s, job)
+                        : const SizedBox(),
+              ),
             );
           }),
         ),
@@ -1049,7 +1049,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(tr('งานซ่อม · เหลือ ${job.daysLeft} วัน', 'Repair job · ${job.daysLeft} days left'), style: thai(13, color: AppColors.muted)),
-          Text(job.title, style: thai(18, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(job.title, style: thai(18, bold: true), maxLines: 1, softWrap: false)),
           Text(tr('ลูกค้า: ${job.client}', 'Client: ${job.client}'), style: thai(14, color: AppColors.muted)),
           const SizedBox(height: 10),
           Row(children: [
@@ -1096,7 +1096,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('ครบทุกขั้นแล้ว · ทุกคนช่วยกันแก้บั๊ก', 'All phases done · everyone is fixing bugs'), style: thai(13, color: AppColors.muted)),
-                Text(p.fullName, style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(p.fullName, style: thai(16, bold: true), maxLines: 1, softWrap: false)),
               ]),
             ),
           ]),
@@ -1179,11 +1179,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
                   children: [
                     Text(p.sequelOf == null ? tr('กำลังพัฒนา · เหลือราว $monthsLeft เดือน', 'In development · about $monthsLeft months left') : tr('ภาคต่อ · เหลือราว $monthsLeft เดือน', 'Sequel · about $monthsLeft months left'),
                         style: thai(13, color: AppColors.muted)),
-                    Text('${p.fullName} · ${type.name} × ${L(p.theme)}',
-                        style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (p.specs.isNotEmpty)
-                      Text(specSummary(p.typeId, p.specs),
-                          style: thai(12, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(p.fullName, style: thai(16, bold: true)),
+                    Text('${type.name} × ${L(p.theme)}', style: thai(14, bold: true)),
+                    if (p.specs.isNotEmpty) SpecLine(specLabels(p.typeId, p.specs), style: thai(12, color: AppColors.muted)),
                   ],
                 ),
               ),
@@ -1209,7 +1207,10 @@ class _OfficeScreenState extends State<OfficeScreen> {
                               : AppColors.creamDark,
                       border: Border.all(color: AppColors.brown, width: i == p.phase ? 2 : 1),
                     ),
-                    child: Text(steps[i].short, style: thai(12, bold: i == p.phase), maxLines: 1),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(steps[i].short, style: thai(12, bold: i == p.phase), maxLines: 1),
+                    ),
                   ),
                 ),
             ],
@@ -1225,8 +1226,6 @@ class _OfficeScreenState extends State<OfficeScreen> {
                         ? tr('ขั้นนี้ทำโดย ${p.phaseBy[p.phase] ?? 'คนนอก'} (จ้างคนนอก)', 'Done by ${p.phaseBy[p.phase] ?? 'an outsider'} (hired)')
                         : tr('ขั้น${steps[p.phase].name}: ยังไม่ได้เลือกคนทำ', '${steps[p.phase].name}: nobody picked yet'),
                 style: thai(13, color: p.phasePicked ? AppColors.muted : AppColors.red, bold: !p.phasePicked),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
             // Once picked, a phase lead stays until the phase ends; the button is only for an empty slot.
@@ -1261,17 +1260,16 @@ class _OfficeScreenState extends State<OfficeScreen> {
             Row(children: [stat(Stat.design), stat(Stat.durability)]),
           ],
           const SizedBox(height: 4),
-          Row(children: [
-            const PixelImage('hud_hype', width: 14, height: 14),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Padding(padding: EdgeInsets.only(top: 3), child: PixelImage('hud_hype', width: 14, height: 14)),
             const SizedBox(width: 4),
-            Text(tr('กระแส ${p.hype} (ยอดขายเดือนแรก x${hypeDemand(p.hype).toStringAsFixed(2)})', 'Hype ${p.hype} (first-month sales x${hypeDemand(p.hype).toStringAsFixed(2)})'),
-                style: thai(13, color: AppColors.red)),
-            if (p.proposal.isNotEmpty)
-              Expanded(
-                child: Text(tr(' · ข้อเสนอโดย ${p.proposal}', ' · proposal by ${p.proposal}'),
-                    style: thai(12, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
+            Expanded(
+              child: Text(tr('กระแส ${p.hype} (ยอดขายเดือนแรก x${hypeDemand(p.hype).toStringAsFixed(2)})', 'Hype ${p.hype} (first-month sales x${hypeDemand(p.hype).toStringAsFixed(2)})'),
+                  style: thai(13, color: AppColors.red)),
+            ),
           ]),
+          if (p.proposal.isNotEmpty)
+            Text(tr('ข้อเสนอโดย ${p.proposal}', 'Proposal by ${p.proposal}'), style: thai(12, color: AppColors.muted)),
           const Spacer(),
           Row(children: [
             Text(tr('บั๊ก (แก้หลังครบทุกขั้น)', 'Bugs (fixed after the last phase)'), style: thai(14)),

@@ -130,8 +130,8 @@ class _StaffScreenState extends State<StaffScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('${_s.workers[k].name} · Lv${_s.workers[k].level}',
-                                      style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('${_s.workers[k].name} · Lv${_s.workers[k].level}',
+                                      style: thai(14, bold: true), maxLines: 1, softWrap: false)),
                                   Text(tr('${_s.workers[k].job.name} · ค่าชดเชย ${baht(severancePay(_s.workers[k], _s.year))}', '${_s.workers[k].job.name} · severance ${baht(severancePay(_s.workers[k], _s.year))}'),
                                       style: thai(11, color: AppColors.muted)),
                                 ]),
@@ -320,11 +320,10 @@ class _StaffScreenState extends State<StaffScreen> {
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(c.name,
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(c.name,
                 style: thai(15, bold: true, color: open ? AppColors.brown : AppColors.muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-            Text(
+                maxLines: 1, softWrap: false)),
+            FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(
                 !open
                     ? tr('เปิดปี ${c.fromYear}', 'Opens in ${c.fromYear}')
                     : c.id == andromeda
@@ -333,8 +332,7 @@ class _StaffScreenState extends State<StaffScreen> {
                         ? tr('คนดังวงการกล้อง (ชื่อคุ้น ๆ) Lv${c.minLevel}-${c.maxLevel}', 'Camera legends Lv${c.minLevel}-${c.maxLevel}')
                         : tr('ผู้สมัคร Lv${c.minLevel}-${c.maxLevel}', 'Applicants Lv${c.minLevel}-${c.maxLevel}'),
                 style: thai(12, color: AppColors.muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+                maxLines: 1, softWrap: false)),
           ]),
         ),
         Text(baht(c.cost), style: pixel(15, color: open ? AppColors.brown : AppColors.muted)),
@@ -381,7 +379,7 @@ class _WorkerCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${w.name} · Lv${w.level}', style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('${w.name} · Lv${w.level}', style: thai(15, bold: true), maxLines: 1, softWrap: false)),
                 Text(tr('${w.job.name} · เงินเดือน ${baht(salary)}', '${w.job.name} · salary ${baht(salary)}'), style: thai(12, color: AppColors.muted)),
                 if (w.special != null)
                   Text('✦ ${specialStaff.firstWhere((sp) => sp.id == w.special).blurb}',

@@ -96,11 +96,10 @@ class _ProductRow extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.name, style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(r.name, style: thai(16, bold: true), maxLines: 1, softWrap: false)),
                 Text(tr('รีวิว ${r.score}/40 · วางขายมา ${r.months} เดือน', 'Review ${r.score}/40 · on sale ${r.months} months'), style: thai(12, color: AppColors.muted)),
                 if (r.specs.isNotEmpty)
-                  Text(specSummary(r.typeId, r.specs),
-                      style: thai(11, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  SpecLine(specLabels(r.typeId, r.specs), style: thai(11, color: AppColors.muted)),
               ]),
             ),
             Container(

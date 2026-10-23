@@ -192,7 +192,7 @@ class _ExpoDialogState extends State<ExpoDialog> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(_names[i], style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(_names[i], style: thai(15, bold: true), maxLines: 1, softWrap: false)),
                     Text(
                         '${tr(_sizeName[i].$1, _sizeName[i].$2)} · ${tr('ผู้ชมราว', 'about')} ${commas(expoCrowd(i, _s.year))} ${tr('คน', 'people')}',
                         style: thai(12, color: AppColors.muted)),
@@ -236,7 +236,7 @@ class _ExpoDialogState extends State<ExpoDialog> {
             child: Row(children: [
               staffFace(_s.workers[i], scale: 1.5),
               const SizedBox(width: 8),
-              Expanded(child: Text(_s.workers[i].name, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(_s.workers[i].name, style: thai(14, bold: true), maxLines: 1, softWrap: false))),
               Text('${tr('เสน่ห์', 'Charm')} ${_s.workers[i].stats[Stat.design]! + _s.workers[i].stats[Stat.usability]!}',
                   style: pixel(13, color: AppColors.design)),
             ]),

@@ -35,7 +35,7 @@ const Map<String, String> thEn = {
   'ประกอบกลไก & บอดี้': 'Mechanics & Body',
   'กลไก': 'Mechanics',
   'ระบบควบคุม & ทดสอบใช้งาน': 'Controls & Testing',
-  'ระบบ & ทดสอบ': 'Controls',
+  'ทดสอบ': 'Testing',
   'ผสมสูตรอิมัลชัน': 'Mix the Emulsion',
   'สูตรอิมัลชัน': 'Emulsion',
   'ทดลองถ่าย & จูนลุคสี': 'Test Shoots & Colour Tuning',
