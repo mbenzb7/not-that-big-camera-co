@@ -134,7 +134,6 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
   }
 
   Widget _title() {
-    final blink = _idle.value < 0.6;
     return Column(
       children: [
         const Spacer(flex: 3),
@@ -144,12 +143,7 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
         Text('CAMERA CO.', style: pixel(30, color: AppColors.yellow)),
         const SizedBox(height: 10),
         Text(tr('บริษัทกล้องเล็ก ๆ ที่ฝันใหญ่', 'A small camera company with big dreams'), style: thai(16, color: AppColors.light)),
-        const Spacer(flex: 2),
-        Opacity(
-          opacity: _open.isCompleted && blink ? 1 : 0,
-          child: Text(tr('แตะเพื่อเริ่ม', 'TAP TO START'), style: thai(16, color: AppColors.cream, bold: true)),
-        ),
-        const Spacer(),
+        const Spacer(flex: 3),
         Text(tr('ค.ศ. 1960 – ปัจจุบัน', '1960 – today'), style: thai(12, color: AppColors.slateLine)),
         const SizedBox(height: 24),
       ],

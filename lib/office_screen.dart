@@ -36,7 +36,7 @@ const int monthMs = 8000; // real milliseconds per in-game month (8 s)
 const Duration dayLength = Duration(microseconds: monthMs * 1000 ~/ daysPerMonth);
 const double topBarH = 34; // date and money bar
 const double officeY = topBarH; // where the office picture starts on the board
-const double infoY = officeY + sceneH; // status bar under the office (646)
+const double infoYBase = officeY + sceneH; // status bar under the office on the base 390 × 844 board (644)
 const double helperBubbleChance = 1.0; // how often non-lead staff show their points (points are rare now: show them all)
 
 class OfficeScreen extends StatefulWidget {
@@ -457,7 +457,18 @@ class _OfficeScreenState extends State<OfficeScreen> {
 
   Widget _board(GameState s) {
     return GameBoard(
-      child: Stack(
+      // The board can be wider (unfolded phones) or taller than 390 × 844: the office window
+      // grows to fill it, the status bar and buttons stay at the bottom.
+      child: Builder(builder: (context) {
+        final board = boardSize(context);
+        final infoY = board.height - (gameH - infoYBase); // status bar sits the same distance from the bottom
+        return _boardContent(s, board, infoY);
+      }),
+    );
+  }
+
+  Widget _boardContent(GameState s, Size board, double infoY) {
+    return Stack(
         clipBehavior: Clip.hardEdge,
         children: [
           // The office with everyone in it
@@ -468,6 +479,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
               state: s,
               controller: _scene,
               paused: _paused,
+              width: board.width,
+              height: infoY - officeY,
               onOwnerTap: () => _openMenu(CompanyScreen(state: s, onMove: _move)),
             ),
           ),
@@ -487,11 +500,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
             ),
 
           // Status of what's going on (tap for details)
-          Positioned(left: 0, top: infoY, width: gameW, height: 92, child: _infoBar(s)),
+          Positioned(left: 0, top: infoY, right: 0, height: 92, child: _infoBar(s)),
 
           // Save · Shop · Menu
           if (_menuOpen) Positioned.fill(child: _menuOverlay()),
-          Positioned(left: 0, top: infoY + 92, width: gameW, bottom: 0, child: _buttons()),
+          Positioned(left: 0, top: infoY + 92, right: 0, bottom: 0, child: _buttons()),
 
           if (_toast != null)
             Positioned(
@@ -507,7 +520,6 @@ class _OfficeScreenState extends State<OfficeScreen> {
               ),
             ),
         ],
-      ),
     );
   }
 

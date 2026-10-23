@@ -84,7 +84,13 @@ class OfficeScene extends StatefulWidget {
     required this.controller,
     required this.paused,
     required this.onOwnerTap,
+    this.width = sceneW,
+    this.height = sceneH,
   });
+
+  /// Size of the window onto the world (the office screen makes it fill a wider or taller board).
+  final double width;
+  final double height;
 
   final GameState state;
   final OfficeSceneController controller;
@@ -136,6 +142,8 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
   void didUpdateWidget(OfficeScene old) {
     super.didUpdateWidget(old);
     widget.controller._scene = this;
+    // the window changed size (phone unfolded / folded): centre the room again
+    if (old.width != widget.width || old.height != widget.height) _recentre();
   }
 
   @override
@@ -469,8 +477,8 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
       ),
     );
     return SizedBox(
-      width: sceneW,
-      height: sceneH,
+      width: widget.width,
+      height: widget.height,
       child: ClipRect(
         child: Stack(children: [
           InteractiveViewer(
@@ -520,8 +528,9 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
   /// The view with world point [focus] in the middle of the window (kept inside the world).
   Matrix4 _matrix(Offset focus) {
     const scale = worldScale;
-    final tx = (sceneW / 2 - focus.dx * scale).clamp(sceneW - worldW * scale, 0.0).toDouble();
-    final ty = (sceneH / 2 - focus.dy * scale).clamp(sceneH - worldH * scale, 0.0).toDouble();
+    final w = widget.width, h = widget.height;
+    final tx = (w / 2 - focus.dx * scale).clamp(min(0.0, w - worldW * scale), 0.0).toDouble();
+    final ty = (h / 2 - focus.dy * scale).clamp(min(0.0, h - worldH * scale), 0.0).toDouble();
     return Matrix4.identity()
       ..setEntry(0, 0, scale)
       ..setEntry(1, 1, scale)

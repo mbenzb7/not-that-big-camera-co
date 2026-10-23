@@ -25,9 +25,43 @@ class AppColors {
   static const durability = Color(0xFF3B6B51);
 }
 
-/// Logical screen (portrait phone). The whole game is laid out on this and scaled to fit.
+/// Base logical screen (portrait phone). The whole game is laid out on a board at least this big,
+/// scaled to fit the screen. On wider screens (foldables, tablets) the board gets wider, on taller
+/// ones taller, so it always fills the screen: read the real size with [boardSize].
 const double gameW = 390;
 const double gameH = 844;
+
+/// The board is never wider than this (a square, for unfolded foldables).
+const double maxBoardW = gameH;
+
+/// The size of the game board on this screen (at least [gameW] × [gameH]).
+/// Works anywhere: inside a [GameBoard] it reads the board, elsewhere (e.g. a screen's own
+/// context, above its GameBoard) it works it out from the screen minus the safe area.
+Size boardSize(BuildContext context) {
+  final inBoard = _BoardScope.maybeOf(context);
+  if (inBoard != null) return inBoard;
+  final screen = MediaQuery.sizeOf(context);
+  final pad = MediaQuery.paddingOf(context);
+  return boardFor(Size(screen.width - pad.horizontal, screen.height - pad.vertical));
+}
+
+/// Board size for a screen of [screen] logical pixels: as wide (or tall) as needed to fill it.
+Size boardFor(Size screen) {
+  if (screen.width <= 0 || screen.height <= 0) return const Size(gameW, gameH);
+  final aspect = screen.width / screen.height;
+  if (aspect >= gameW / gameH) {
+    return Size((gameH * aspect).clamp(gameW, maxBoardW).toDouble(), gameH); // wider screen
+  }
+  return Size(gameW, gameW / aspect); // taller screen
+}
+
+class _BoardScope extends InheritedWidget {
+  const _BoardScope({required this.size, required super.child});
+  final Size size;
+  static Size? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_BoardScope>()?.size;
+  @override
+  bool updateShouldNotify(_BoardScope old) => old.size != size;
+}
 
 TextStyle thai(double size, {Color color = AppColors.brown, bool bold = false}) => TextStyle(
       fontFamily: 'Kanit',
@@ -79,16 +113,19 @@ class GameBoard extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.ink,
       body: SafeArea(
-        child: SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: SizedBox(
-              width: gameW,
-              height: gameH,
-              child: ColoredBox(color: AppColors.navy, child: child),
+        child: LayoutBuilder(builder: (context, box) {
+          final size = boardFor(box.biggest);
+          return SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: _BoardScope(size: size, child: ColoredBox(color: AppColors.navy, child: child)),
+              ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }

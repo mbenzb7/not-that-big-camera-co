@@ -73,7 +73,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
               clipBehavior: Clip.hardEdge,
               children: [
                 Positioned(
-                  left: 195 - roomFocus[0].dx * worldScale,
+                  left: boardSize(context).width / 2 - roomFocus[0].dx * worldScale,
                   top: 150 - roomFocus[0].dy * worldScale,
                   child: const PixelImage('office0', width: worldW * worldScale, height: worldH * worldScale),
                 ),

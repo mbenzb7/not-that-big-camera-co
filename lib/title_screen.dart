@@ -220,7 +220,7 @@ class _TitleScreenState extends State<TitleScreen> {
             ),
           ),
           Positioned(
-            left: 195 - focus.dx * worldScale,
+            left: boardSize(context).width / 2 - focus.dx * worldScale,
             top: 600 - (focus.dy + 75 / worldScale) * worldScale,
             child: const PixelImage('office1', width: worldW * worldScale, height: worldH * worldScale),
           ),
@@ -268,8 +268,9 @@ class _TitleScreenState extends State<TitleScreen> {
 
           // Menu
           Positioned(
-            left: 70,
-            right: 70,
+            // the buttons keep their width on wider boards
+            left: (boardSize(context).width - 250) / 2,
+            width: 250,
             top: 400,
             child: Column(children: [
               _TitleButton(tr('เริ่มเกมใหม่', 'New Game'), onTap: _loading ? null : _newGame, highlight: !_anySave),

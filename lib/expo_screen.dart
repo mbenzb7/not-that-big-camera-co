@@ -159,23 +159,33 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
           builder: (context, _) {
             final t = _clock.value * _length;
             final day = min(3, 1 + (t / _length * 3).floor());
+            // The hall is laid out on 390 × 844; on a wider or taller board it sits in the middle
+            // of a bigger tiled floor.
+            final board = boardSize(context);
+            final hall = Rect.fromLTWH((board.width - gameW) / 2, (board.height - gameH) / 2, gameW, gameH);
             return Stack(clipBehavior: Clip.hardEdge, children: [
-              const Positioned.fill(child: CustomPaint(painter: _FloorPainter())),
-              // Entrance at the bottom
-              Positioned(
-                left: 130,
-                right: 130,
-                bottom: 0,
-                height: 34,
-                child: Container(
-                  color: const Color(0xFF2B2B35),
-                  alignment: Alignment.center,
-                  child: Text(tr('ทางเข้า', 'ENTRANCE'), style: pixel(14, color: AppColors.yellow)),
-                ),
+              const Positioned.fill(child: CustomPaint(painter: _TilePainter())),
+              Positioned.fromRect(
+                rect: hall,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  const Positioned.fill(child: CustomPaint(painter: _FloorPainter())),
+                  // Entrance at the bottom
+                  Positioned(
+                    left: 130,
+                    right: 130,
+                    bottom: 0,
+                    height: 34,
+                    child: Container(
+                      color: const Color(0xFF2B2B35),
+                      alignment: Alignment.center,
+                      child: Text(tr('ทางเข้า', 'ENTRANCE'), style: pixel(14, color: AppColors.yellow)),
+                    ),
+                  ),
+                  for (var b = 0; b < _booths.length; b++) _booth(b, t),
+                  for (final x in _trips)
+                    if (_fan(x, t) case final w?) w,
+                ]),
               ),
-              for (var b = 0; b < _booths.length; b++) _booth(b, t),
-              for (final x in _trips)
-                if (_fan(x, t) case final w?) w,
               _topBar(day, t),
               if (!_done)
                 Positioned(
@@ -418,8 +428,9 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
   }
 }
 
-class _FloorPainter extends CustomPainter {
-  const _FloorPainter();
+/// The tiled floor over the whole board (wider / taller boards get more floor).
+class _TilePainter extends CustomPainter {
+  const _TilePainter();
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..isAntiAlias = false;
@@ -431,6 +442,18 @@ class _FloorPainter extends CustomPainter {
         canvas.drawRect(Rect.fromLTWH(x, y, tile, tile), paint);
       }
     }
+  }
+
+  @override
+  bool shouldRepaint(_TilePainter old) => false;
+}
+
+/// The hall's markings, in the 390 × 844 hall: red carpet and aisles.
+class _FloorPainter extends CustomPainter {
+  const _FloorPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..isAntiAlias = false;
     // red carpet from the entrance to our booth
     paint.color = const Color(0xFFB23A48);
     canvas.drawRect(Rect.fromLTWH(160, 580, 70, size.height - 580), paint);
