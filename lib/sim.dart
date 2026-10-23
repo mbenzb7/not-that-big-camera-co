@@ -46,6 +46,9 @@ const int filmMonthsOnSale = 36; // film rolls: exactly 3 years (their demand ne
 int monthsOnSaleFor(Released r) => r.evergreen ? filmMonthsOnSale : maxMonthsOnSale;
 const double sequelScoreBonus = 1.0;
 const double sequelDemandBonus = 1.3;
+/// Idea points and research points can't pile up past this (they fit the HUD chips).
+const int maxHeldPoints = 9999;
+
 const int awardFans = 1500; // fans for 1st place in 1960 (2nd and 3rd get a share, see below)
 const List<double> awardPlaceFans = [1.0, 0.35, 0.15];
 const double statAwardFans = 0.6; // stat awards (design, durability …) are smaller than Camera of the Year
@@ -254,7 +257,7 @@ void _fixBugs(GameState s, Project p, Random r, DayEvents e) {
     final n = min(p.defects, fixRate(w, r));
     p.defects -= n;
     p.fixed += n;
-    s.ideaPoints += n;
+    s.ideaPoints = min(maxHeldPoints, s.ideaPoints + n);
     e.fixes.add((i, n));
     _drain(s, i, helperEnergyDrain, r, e);
   }
@@ -562,7 +565,7 @@ Released launchProduct(GameState s, ReviewResult review) {
   for (final b in s.brands) {
     if (b.name == p.brand) b.fans += review.newFans;
   }
-  s.research += researchGain(review);
+  s.research = min(maxHeldPoints, s.research + researchGain(review));
   final key = '${p.typeId}|${p.theme}';
   s.comboUses[key] = (s.comboUses[key] ?? 0) + 1;
   final product = Released(
@@ -574,7 +577,7 @@ Released launchProduct(GameState s, ReviewResult review) {
     model: p.model,
     year: s.year,
     profitPerUnit: max(1, ((type.profitPerUnit + specProfit(p.typeId, p.specs)) * priceInflation(s.year)).round()),
-    demand: review.demand,
+    demand: type.category == catFilm ? review.demand * filmFloor : review.demand,
     onSale: true,
     specs: {for (final e in p.specs.entries) e.key: List.of(e.value)},
     floor: type.category == catFilm ? review.demand * filmFloor : 0,
@@ -643,13 +646,18 @@ List<MonthSale> sellOneMonth(
   final results = <MonthSale>[];
   for (final r in products.where((r) => r.onSale).toList()) {
     final factor = (market == null ? 1.0 : market(r.typeId)) * (boost == null ? 1.0 : boost(r));
-    final units = max(0, (r.demand * factor * (0.7 + random.nextDouble() * 0.6)).round());
+    // Film rolls sell steadily at their floor, going up and down from month to month (no fade);
+    // everything else sells its fading demand ±30%.
+    final base = r.evergreen
+        ? r.floor * (1 - filmSwing + random.nextDouble() * 2 * filmSwing) * (1 + filmSeason * sin(r.months * pi / 3))
+        : r.demand * (0.7 + random.nextDouble() * 0.6);
+    final units = max(0, (base * factor).round());
     final money = units * r.profitPerUnit;
     r
       ..months += 1
       ..unitsSold += units
       ..revenue += money
-      ..demand = max(r.floor, r.demand * monthlyKeep(r.score));
+      ..demand = r.evergreen ? r.floor : r.demand * monthlyKeep(r.score);
     r.history.add(units);
     if (r.history.length > filmMonthsOnSale) r.history.removeAt(0);
     final ended = r.months >= monthsOnSaleFor(r) || (!r.evergreen && r.demand * factor < minMonthlyUnits);

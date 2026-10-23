@@ -46,12 +46,18 @@ class _TitleScreenState extends State<TitleScreen> {
     _refresh();
   }
 
+  /// Why the cloud saves could not be read (shown in the save list), null when fine.
+  String? _cloudError;
+  int _cloudCount = 0;
+
   Future<void> _refresh() async {
     final local = await loadAllSlots();
     final cloud = await CloudSave.instance.summaries();
     if (!mounted) return;
     setState(() {
       _slots = [for (var i = 0; i < saveSlots; i++) _Slot(i, local[i], cloud[i])];
+      _cloudError = CloudSave.instance.summariesError;
+      _cloudCount = cloud.length;
       _loading = false;
     });
   }
@@ -121,9 +127,29 @@ class _TitleScreenState extends State<TitleScreen> {
               ),
               if (CloudSave.instance.signedIn)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('☁ ${CloudSave.instance.who}',
-                      style: thai(12, color: AppColors.slateLine), textAlign: TextAlign.center),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                  child: Row(children: [
+                    Expanded(
+                      child: Text(
+                        _cloudError ??
+                            '☁ ${CloudSave.instance.who} · ${tr('บนคลาวด์ $_cloudCount เซฟ', '$_cloudCount in the cloud')}',
+                        style: thai(12, color: _cloudError == null ? AppColors.slateLine : AppColors.red),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    // read the cloud again (a slow first connection, or a save made on another phone)
+                    GestureDetector(
+                      onTap: () async {
+                        await _refresh();
+                        if (ctx.mounted) setList(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(border: Border.all(color: AppColors.slate, width: 2)),
+                        child: Text(tr('↻ โหลดใหม่', '↻ Refresh'), style: thai(12, color: AppColors.navy, bold: true)),
+                      ),
+                    ),
+                  ]),
                 ),
               Flexible(
                 child: ListView(
@@ -248,7 +274,7 @@ class _TitleScreenState extends State<TitleScreen> {
             child: Column(children: [
               _TitleButton(tr('เริ่มเกมใหม่', 'New Game'), onTap: _loading ? null : _newGame, highlight: !_anySave),
               const SizedBox(height: 10),
-              _TitleButton(tr('เล่นต่อ', 'Continue'), onTap: _loading || !_anySave ? null : _continue, highlight: _anySave),
+              _TitleButton(tr('เล่นต่อ', 'Continue'), onTap: _loading || !(_anySave || CloudSave.instance.signedIn) ? null : _continue, highlight: _anySave),
               const SizedBox(height: 10),
               _TitleButton(CloudSave.instance.signedIn ? tr('บัญชีของคุณ', 'Your account') : tr('เข้าสู่ระบบ', 'Sign in'),
                   onTap: _account),

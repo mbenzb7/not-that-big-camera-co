@@ -199,6 +199,8 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
     if (i >= _actors.length || i >= seats.length) return false;
     final a = _actors[i];
     if (a.mode != ActorMode.seated) return false;
+    // one visitor at a time: nobody else may be on the way to (or standing at) the CEO desk
+    if (_actors.any((o) => o.mode == ActorMode.toCeo || o.mode == ActorMode.atCeo)) return false;
     setState(() {
       a
         ..mode = ActorMode.toCeo

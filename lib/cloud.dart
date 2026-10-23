@@ -36,6 +36,11 @@ class CloudSave {
       await Firebase.initializeApp().timeout(_timeout);
       await GoogleSignIn.instance.initialize().timeout(_timeout);
       available = true;
+      // The signed-in user is restored from the phone a moment after start-up: wait for it, so the
+      // save list asks the cloud with the right account.
+      try {
+        await FirebaseAuth.instance.authStateChanges().first.timeout(const Duration(seconds: 4));
+      } catch (_) {}
     } catch (e) {
       available = false;
       setupError = '$e';
@@ -117,12 +122,34 @@ class CloudSave {
     }
   }
 
+  /// Why the last [summaries] call found nothing (null when it worked or nobody is signed in).
+  String? summariesError;
+
   /// What is in each slot on the cloud (slot → summary), without downloading the saves.
+  /// Tries twice (the first connection on a real phone can be slow); on failure returns an empty
+  /// map and puts the reason in [summariesError].
   Future<Map<int, CloudSlot>> summaries() async {
+    summariesError = null;
     final user = _user;
     if (user == null) return const {};
-    try {
-      final data = (await _doc(user.uid).get().timeout(_timeout)).data() ?? const {};
+    Object? last;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await _readSummaries(user.uid);
+      } catch (e) {
+        last = e;
+      }
+    }
+    summariesError = last is TimeoutException
+        ? tr('อ่านเซฟบนคลาวด์ไม่ทัน (เน็ตช้าหรือออฟไลน์)', 'Reading cloud saves timed out (slow or offline)')
+        : tr('อ่านเซฟบนคลาวด์ไม่สำเร็จ: $last', 'Could not read cloud saves: $last');
+    return const {};
+  }
+
+  Future<Map<int, CloudSlot>> _readSummaries(String uid) async {
+    {
+      final data = (await _doc(uid).get().timeout(const Duration(seconds: 20))).data() ??
+          const <String, dynamic>{};
       final out = <int, CloudSlot>{};
       final slots = data['slots'];
       if (slots is Map) {
@@ -136,8 +163,6 @@ class CloudSave {
             (data['money'] as num?)?.toInt() ?? 0, (data['savedAt'] as num?)?.toInt() ?? 0);
       }
       return out;
-    } catch (_) {
-      return const {};
     }
   }
 

@@ -47,7 +47,17 @@ class _AccountScreenState extends State<AccountScreen> {
         }
         final s = _s;
         if (s == null) {
-          setState(() => _message = tr('ล็อกอินแล้ว! เซฟบนคลาวด์จะขึ้นในรายการเซฟ', 'Signed in! Cloud saves show up in the save list'));
+          // Say straight away what the cloud has, so a missing save is noticed here.
+          final found = await _cloud.summaries();
+          if (!mounted) return;
+          final err = _cloud.summariesError;
+          setState(() => _message = err != null
+              ? tr('ล็อกอินแล้ว แต่$err', 'Signed in, but: $err')
+              : found.isEmpty
+                  ? tr('ล็อกอินแล้ว แต่บัญชีนี้ยังไม่มีเซฟบนคลาวด์ (ต้องกด "บันทึก" ในเกมตอนที่ล็อกอินอยู่ เซฟถึงจะขึ้นคลาวด์)',
+                      'Signed in, but this account has no cloud saves yet (a game only goes to the cloud when you tap "Save" while signed in)')
+                  : tr('ล็อกอินแล้ว! เจอเซฟบนคลาวด์ ${found.length} เซฟ ดูได้ที่ "เล่นต่อ"',
+                      'Signed in! Found ${found.length} cloud saves: see Continue'));
           return;
         }
         // Already a save up there in this slot? Let the player choose which one to keep.

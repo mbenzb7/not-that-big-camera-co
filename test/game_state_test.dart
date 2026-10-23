@@ -300,14 +300,19 @@ void main() {
     final s = GameState.newGame('Test Co.');
     expect(s.maxStaff, 4);
     expect(moveOffice(s), isNotNull);
-    s.money = 10200000;
+    s.money = 14000000;
     s.day = daysPerMonth - 1;
+    expect(simulateDay(s, Random(1)).officeOffer, isNull); // offered at ฿15M
+    s.money = 15200000;
+    s.day = daysPerMonth * 2 - 1;
     final e = simulateDay(s, Random(1));
     expect(e.officeOffer, 1);
     expect(moveOffice(s), isNull);
     expect(s.maxStaff, 6);
-    expect(s.money, lessThan(8000000));
-    s.money = 50000000;
+    expect(s.money, lessThan(6000000)); // moving costs ฿10M
+    s.money = 39000000;
+    expect(moveOffice(s), isNotNull); // the luxury office needs ฿40M
+    s.money = 40000000;
     expect(moveOffice(s), isNull);
     expect(s.maxStaff, 8);
     expect(moveOffice(s), isNotNull);
@@ -472,6 +477,15 @@ void main() {
     expect(r.onSale, isFalse);
     expect(r.months, filmMonthsOnSale);
     expect(r.evergreen, isTrue);
+    // steady: no fade, months go up and down around the same level
+    final h = r.history;
+    final firstYear = h.take(12).fold(0, (a, b) => a + b), lastYear = h.skip(24).fold(0, (a, b) => a + b);
+    expect((lastYear / firstYear - 1).abs() < 0.25, isTrue);
+    var ups = 0;
+    for (var i = 1; i < h.length; i++) {
+      if (h[i] > h[i - 1]) ups++;
+    }
+    expect(ups, greaterThan(8)); // not a falling line
   });
 
   test('film specs: cine film only in 35mm with 250D/500T, stills get 160-800', () {

@@ -212,7 +212,10 @@ class _ProposalPickerState extends State<_ProposalPicker> {
               Text(w.cost == 0 ? tr('ฟรี', 'Free') : baht(w.cost), style: pixel(18, color: w.cost == 0 ? AppColors.durability : AppColors.brown)),
             ]),
           ),
-          Padding(
+          // fixed height (3 lines), so every card is as tall as the tallest and the buttons don't jump
+          Container(
+            height: 58,
+            alignment: Alignment.center,
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
             child: Text(
               problem ??
@@ -224,6 +227,8 @@ class _ProposalPickerState extends State<_ProposalPicker> {
                           (star ? tr(' · ★ ถนัดขั้นนี้ แต้มมากกว่า', ' · ★ their speciality: more points') : '')),
               style: thai(12, color: problem == null ? AppColors.muted : AppColors.red),
               textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
           Padding(
@@ -306,7 +311,8 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
               ),
               const SizedBox(height: 8),
               Text(done ? tr('$doingเสร็จแล้ว!', 'Finished ${widget.first ? 'the proposal' : widget.phase.name}!') : tr('กำลัง$doing${'.' * (1 + (t * 9).floor() % 3)}', '${doing[0].toUpperCase()}${doing.substring(1)}${'.' * (1 + (t * 9).floor() % 3)}'),
-                  style: thai(17, color: AppColors.optic, bold: true), textAlign: TextAlign.center),
+                  style: thai(17, color: AppColors.optic, bold: true), textAlign: TextAlign.center, maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Container(
@@ -353,7 +359,10 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                   ]),
                 ),
               ),
-              Padding(
+              // fixed height (3 lines) for both "working…" and "done", so the dialog never changes size
+              Container(
+                height: 66,
+                alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
                   !widget.first
@@ -363,6 +372,8 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                           : tr('ถ้าเป็น${type.name}สำหรับสาย${p.theme}ล่ะก็...', 'A ${type.name} for ${L(p.theme)}, you say...'),
                   style: thai(15),
                   textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               Padding(

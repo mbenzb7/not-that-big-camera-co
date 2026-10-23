@@ -64,8 +64,14 @@ class SpecGroup {
 const double mountSynergyPerProduct = 0.15;
 const int mountSynergyMax = 3;
 
-/// Film rolls never leave the market; demand settles at this share of the launch month.
-const double filmFloor = 0.15;
+/// Film rolls sell at a steady level for their 3 years (no fade): this share of what a normal
+/// product would sell in its launch month, every month. About the same total as before (a launch
+/// that fades to 15%), spread evenly.
+const double filmFloor = 0.26;
+
+/// Month-to-month swing of film sales: × (1 − this … 1 + this), plus a gentle seasonal wave.
+const double filmSwing = 0.45;
+const double filmSeason = 0.2;
 
 /// Film rolls share one market: each extra roll on sale takes this much from every roll.
 const double filmSaturation = 0.25;

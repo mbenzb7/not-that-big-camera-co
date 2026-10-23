@@ -1,9 +1,11 @@
 import 'lang.dart';
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import 'game_state.dart';
+import 'owner.dart';
 import 'theme.dart';
 
 /// Magazine review: four reviewers reveal their scores one by one.
@@ -30,6 +32,14 @@ class ReviewDialog extends StatefulWidget {
 class _ReviewDialogState extends State<ReviewDialog> {
   int _shown = 0; // how many scores are revealed
   Timer? _timer;
+
+  /// A different panel of reviewers every time (random people, random backdrops).
+  final _rnd = Random();
+  late final List<OwnerLook> _faces = [for (var i = 0; i < 4; i++) OwnerLook.random(_rnd)];
+  late final List<Color> _backdrops = [
+    for (var i = 0; i < 4; i++)
+      const [Color(0xFFA8D8EA), Color(0xFFF6C6C6), Color(0xFFC9E3B5), Color(0xFFD8CBE8), Color(0xFFFBE7A8)][_rnd.nextInt(5)],
+  ];
 
   @override
   void initState() {
@@ -142,7 +152,22 @@ class _ReviewDialogState extends State<ReviewDialog> {
         children: [
           Container(
             decoration: BoxDecoration(border: Border.all(color: AppColors.brown, width: 2)),
-            child: PixelImage('av${i + 1}', width: 48, height: 48),
+            // the reviewer's face: the top of a random chibi person
+            child: Container(
+              width: 48,
+              height: 48,
+              color: _backdrops[i],
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: 18 * 4 + 8,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: OwnerSprite(_faces[i], scale: 4),
+                  ),
+                ),
+              ),
+            ),
           ),
           const Spacer(),
           AnimatedScale(

@@ -22,6 +22,7 @@ import 'research_screen.dart';
 import 'review_dialog.dart';
 import 'sales_screen.dart';
 import 'title_screen.dart';
+import 'trophy_screen.dart';
 import 'account_screen.dart';
 import 'shop_screen.dart';
 import 'sim.dart';
@@ -227,6 +228,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       });
     }
     if (month != null) _badges();
+    _checkRank();
   }
 
   /// Unlocks trophy badges whose goals are met and says so.
@@ -235,8 +237,34 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final fresh = checkAchievements(_s);
     if (fresh.isEmpty) return;
     setState(() {});
-    _showToast(tr('ปลดล็อกถ้วยรางวัล: ${fresh.map((a) => a.title).join(', ')}',
-        'Trophy unlocked: ${fresh.map((a) => a.title).join(', ')}'));
+    _enqueue(() async {
+      if (await showBadgesUnlocked(context, fresh) && mounted) {
+        await _openMenu(TrophyScreen(state: _s));
+      }
+    });
+  }
+
+  /// The company level we last told the player about (Lv shown next to the name).
+  late int _shownRank = _s.rankIndex;
+
+  /// A popup when the company reaches a new level (more fans).
+  void _checkRank() {
+    if (!mounted || _s.rankIndex <= _shownRank) return;
+    _shownRank = _s.rankIndex;
+    final lv = _s.rankIndex;
+    final next = lv + 1 < ranks.length ? rankFans[lv + 1] : null;
+    _enqueue(() => showDialog<void>(
+          context: context,
+          builder: (_) => MessageDialog(
+            title: tr('บริษัทเลื่อนระดับ!', 'Company level up!'),
+            body: tr(
+                'Lv${lv + 1} · ${ranks[lv]}\nแฟน ${commas(_s.fans)} คน · ค่าเช่าออฟฟิศเพิ่มเป็น ${baht(_s.pay(_s.rent))}/เดือน'
+                    '${next == null ? '\nบริษัทใหญ่ที่สุดแล้ว!' : '\nขั้นถัดไปเมื่อมีแฟน ${commas(next)} คน'}',
+                'Lv${lv + 1} · ${ranks[lv]}\n${commas(_s.fans)} fans · office rent is now ${baht(_s.pay(_s.rent))}/month'
+                    '${next == null ? '\nAs big as it gets!' : '\nNext level at ${commas(next)} fans'}'),
+            button: tr('ปิด', 'Close'),
+          ),
+        ));
   }
 
   // ---------- dialogs ----------
@@ -273,17 +301,15 @@ class _OfficeScreenState extends State<OfficeScreen> {
       builder: (_) => ReviewDialog(
         productName: p.fullName,
         scores: review.scores,
-        expectedUnits: review.demand.round(),
+        expectedUnits: (review.demand * (productTypeById(p.typeId).category == catFilm ? filmFloor : 1)).round(),
         newFans: review.newFans,
         researchPoints: researchGain(review),
       ),
     );
     if (!mounted) return;
-    final oldRank = _s.rankIndex;
     setState(() => launchProduct(_s, review));
-    _showToast(_s.rankIndex > oldRank
-        ? tr('บริษัทเติบโต! → ${ranks[_s.rankIndex]} (ค่าเช่าออฟฟิศเพิ่มขึ้น)', 'The company grew! → ${ranks[_s.rankIndex]} (office rent goes up)')
-        : tr('${p.fullName} วางขายแล้ว! ยอดขายจะเข้าทุกเดือน', '${p.fullName} is on sale! Sales come in every month'));
+    _showToast(tr('${p.fullName} วางขายแล้ว! ยอดขายจะเข้าทุกเดือน', '${p.fullName} is on sale! Sales come in every month'));
+    _checkRank();
   }
 
   Future<void> _bankrupt() async {
@@ -539,26 +565,33 @@ class _OfficeScreenState extends State<OfficeScreen> {
         ]),
       );
 
-  Widget _chip(String icon, String value, Color color, {VoidCallback? onTap, String? label}) {
+  Widget _chip(String icon, String value, Color color, {VoidCallback? onTap, String? label, double? width}) {
     final chip = Container(
+      width: width,
       margin: const EdgeInsets.only(bottom: 3),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(color: const Color(0xE6FFF6D5), border: Border.all(color: AppColors.ink, width: 2)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         PixelImage(icon, width: 12, height: 12),
         const SizedBox(width: 4),
-        Text(value, style: pixel(14, color: color)),
+        if (width == null)
+          Text(value, style: pixel(14, color: color))
+        else
+          Expanded(child: Text(value, style: pixel(14, color: color), textAlign: TextAlign.right)),
       ]),
     );
     if (onTap == null) return chip;
     return Semantics(button: true, label: label, child: GestureDetector(onTap: onTap, child: chip));
   }
 
+  static const double _pointChipWidth = 66; // icon + "9999"
+
   Widget _skyStats(GameState s) => Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         _chip('heart', commas(s.fans), AppColors.design),
-        _chip('idea', commas(s.ideaPoints), AppColors.optic,
+        // idea and research points: same width, at most 9999, no commas
+        _chip('idea', '${min(s.ideaPoints, maxHeldPoints)}', AppColors.optic, width: _pointChipWidth,
             onTap: () => _openMenu(ShopScreen(state: s)), label: tr('ไอเดียพอยต์ ${s.ideaPoints} เปิดร้านค้า', 'Idea points ${s.ideaPoints}, open the shop')),
-        _chip('hud_research', commas(s.research), AppColors.durability,
+        _chip('hud_research', '${min(s.research, maxHeldPoints)}', AppColors.durability, width: _pointChipWidth,
             onTap: () => _openMenu(ResearchScreen(state: s)), label: tr('แต้มวิจัย ${s.research} เปิดหน้าวิจัย', 'Research points ${s.research}, open research')),
       ]);
 
@@ -683,10 +716,24 @@ class _OfficeScreenState extends State<OfficeScreen> {
         Row(children: [
           Expanded(
             child: Container(
-              height: 12,
+              height: 18,
               decoration: BoxDecoration(color: AppColors.creamDark, border: Border.all(color: AppColors.brown, width: 2)),
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(widthFactor: job.progress, child: Container(color: statColor[job.stat]!)),
+              child: Stack(children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(widthFactor: job.progress, child: Container(color: statColor[job.stat]!)),
+                ),
+                // points done / points needed, e.g. 50/500
+                Center(
+                  child: Text('${min(job.done, job.work)}/${job.work}',
+                      style: pixel(12, color: AppColors.ink).copyWith(shadows: const [
+                        Shadow(color: AppColors.cream, offset: Offset(1, 0)),
+                        Shadow(color: AppColors.cream, offset: Offset(-1, 0)),
+                        Shadow(color: AppColors.cream, offset: Offset(0, 1)),
+                        Shadow(color: AppColors.cream, offset: Offset(0, -1)),
+                      ])),
+                ),
+              ]),
             ),
           ),
           const SizedBox(width: 8),

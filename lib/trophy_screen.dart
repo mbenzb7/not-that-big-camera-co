@@ -190,3 +190,65 @@ Future<void> showBadgeDetail(BuildContext context, GameState s, Achievement a) {
     ),
   );
 }
+
+/// "Trophy unlocked!" popup for badges that were just earned. Returns true when the player
+/// tapped View (the caller then opens [TrophyScreen]).
+Future<bool> showBadgesUnlocked(BuildContext context, List<Achievement> fresh) async {
+  final view = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 60),
+      child: PixelPanel(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('ปลดล็อกถ้วยรางวัล!', 'Trophy unlocked!'),
+              style: thai(20, color: AppColors.red, bold: true), textAlign: TextAlign.center),
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 300),
+            child: SingleChildScrollView(
+              child: Column(children: [
+                for (final a in fresh)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(children: [
+                      BadgeIcon(a, unlocked: true, size: fresh.length == 1 ? 72 : 48),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(a.title, style: thai(16, bold: true)),
+                          Text(a.description, style: thai(13, color: AppColors.muted)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: PixelButton(
+                height: 46,
+                onTap: () => Navigator.of(ctx).pop(false),
+                child: Text(tr('ปิด', 'Close'), style: thai(16)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PixelButton(
+                height: 46,
+                color: AppColors.yellow,
+                borderColor: AppColors.brown,
+                onTap: () => Navigator.of(ctx).pop(true),
+                child: Text(tr('ดู', 'View'), style: thai(16, bold: true)),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    ),
+  );
+  return view == true;
+}

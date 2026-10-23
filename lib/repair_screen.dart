@@ -56,7 +56,7 @@ class RepairScreen extends StatelessWidget {
             Text(job.title, style: thai(16, bold: true)),
             Text(tr('ลูกค้า: ${job.client}', 'Client: ${job.client}'), style: thai(12, color: AppColors.muted)),
             const SizedBox(height: 2),
-            Text(tr('ใช้ทักษะ${statLabel[job.stat]} ${job.work} แต้ม · ภายใน ${job.weeks} สัปดาห์', '${statLabel[job.stat]} ${job.work} pts · within ${job.weeks} weeks'),
+            Text(tr('ต้องใช้ค่า${statLabel[job.stat]} ${job.work} · ภายใน ${job.weeks} สัปดาห์', 'Needs ${statLabel[job.stat]} ${job.work} · within ${job.weeks} weeks'),
                 style: thai(13, color: statColor[job.stat]!, bold: true)),
             Text(tr('ความยาก: ${repairDifficultyLabel[difficulty]}', 'Difficulty: ${repairDifficultyLabel[difficulty]}'), style: thai(13, color: diffColor, bold: true)),
           ]),

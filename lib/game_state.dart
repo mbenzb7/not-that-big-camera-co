@@ -86,10 +86,10 @@ class Office {
 
 const List<Office> offices = [
   Office('ออฟฟิศห้องแถว', 4, 0, 0, 1),
-  Office('ออฟฟิศโมเดิร์น', 6, 3000000, 10000000, 4),
-  Office('ออฟฟิศหรู', 8, 10000000, 50000000, 8),
+  Office('ออฟฟิศโมเดิร์น', 6, 10000000, 15000000, 4), // offered at ฿15M, moving costs ฿10M
+  Office('ออฟฟิศหรู', 8, 30000000, 40000000, 8), // offered at ฿40M, moving costs ฿30M
 ];
-const int bankruptAfterMonths = 3; // months in a row below zero
+const int bankruptAfterMonths = 12; // month-ends in a row below zero (a whole year)
 const int hallOfFameScore = 35; // review total (out of 40) for the Hall of Fame
 
 /// Office rent grows with the company's size: ฿15,000 for Not That Big up to ฿60,000 for Very Big.

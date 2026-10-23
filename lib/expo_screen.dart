@@ -22,18 +22,43 @@ class ExpoEventScreen extends StatefulWidget {
   State<ExpoEventScreen> createState() => _ExpoEventScreenState();
 }
 
-/// One fan's visit: walk in, look around a booth, walk out.
+/// One fan's visit: walk in along the aisles, look around a booth, walk back out.
 class _Trip {
-  _Trip(this.booth, this.start, this.from, this.at, this.to, this.stay, this.look, this.walkIn, this.walkOut);
+  _Trip(this.booth, this.start, this.pathIn, this.pathOut, this.stay, this.look)
+      : walkIn = _length(pathIn) / _speed,
+        walkOut = _length(pathOut) / _speed;
+  static const double _speed = 190; // board px per second
   final int booth;
   final double start; // seconds
-  final Offset from, at, to;
+  final List<Offset> pathIn; // entrance → spot in front of the booth (feet positions)
+  final List<Offset> pathOut; // spot → entrance
   final double stay;
   final OwnerLook look;
   final double walkIn, walkOut; // seconds
+  Offset get at => pathIn.last;
   double get arrive => start + walkIn;
   double get leave => arrive + stay;
   double get end => leave + walkOut;
+
+  static double _length(List<Offset> p) {
+    var d = 0.0;
+    for (var i = 1; i < p.length; i++) {
+      d += (p[i] - p[i - 1]).distance;
+    }
+    return d;
+  }
+
+  /// Where along [path] someone is after walking [f] (0..1) of it.
+  static Offset along(List<Offset> path, double f) {
+    final total = _length(path);
+    var left = f.clamp(0.0, 1.0) * total;
+    for (var i = 1; i < path.length; i++) {
+      final seg = (path[i] - path[i - 1]).distance;
+      if (left <= seg && seg > 0) return Offset.lerp(path[i - 1], path[i], left / seg)!;
+      left -= seg;
+    }
+    return path.last;
+  }
 }
 
 class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProviderStateMixin {
@@ -51,13 +76,14 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    // Booth places on the 390-wide board: four rivals in two rows, ours big at the front.
+    // Booth places on the 390-wide board: four rivals in two rows, ours big at the front. Aisles
+    // run between them (see _aisle*): fans only walk on the aisles, never across a booth.
     _booths = const [
-      Rect.fromLTWH(95, 470, 200, 120), // ours (entries[0])
-      Rect.fromLTWH(14, 120, 166, 104),
-      Rect.fromLTWH(210, 120, 166, 104),
-      Rect.fromLTWH(14, 296, 166, 104),
-      Rect.fromLTWH(210, 296, 166, 104),
+      Rect.fromLTWH(95, 450, 200, 120), // ours (entries[0])
+      Rect.fromLTWH(40, 120, 135, 100),
+      Rect.fromLTWH(215, 120, 135, 100),
+      Rect.fromLTWH(40, 290, 135, 100),
+      Rect.fromLTWH(215, 290, 135, 100),
     ];
     final rnd = Random(_r.entries.fold<int>(0, (a, e) => a + e.visitors) + widget.state.year);
     _rivalStaff = [for (var i = 0; i < 8; i++) OwnerLook.random(rnd)];
@@ -66,17 +92,39 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
     for (var b = 0; b < _r.entries.length; b++) {
       final n = max(1, (_fans * _r.entries[b].visitors / total).round());
       for (var k = 0; k < n; k++) {
-        final box = _booths[b];
-        final start = rnd.nextDouble() * (_length - 4.5);
-        final from = Offset(150 + rnd.nextDouble() * 90, 790);
-        final at = Offset(box.left + 10 + rnd.nextDouble() * (box.width - 34), box.bottom + 6 + rnd.nextDouble() * 26);
-        final to = rnd.nextBool() ? Offset(-30, 640 + rnd.nextDouble() * 120) : Offset(420, 640 + rnd.nextDouble() * 120);
-        const speed = 150.0; // px per second
-        _trips.add(_Trip(b, start, from, at, to, 1.2 + rnd.nextDouble() * 1.8, OwnerLook.random(rnd),
-            (at - from).distance / speed, (to - at).distance / speed));
+        final start = rnd.nextDouble() * (_length - 6);
+        final pathIn = _route(b, rnd);
+        // leave the same way, then out through the entrance (a little to the side)
+        final pathOut = [...pathIn.reversed.skip(1), Offset(150 + rnd.nextDouble() * 90, 860)];
+        _trips.add(_Trip(b, start, pathIn, pathOut, 1.2 + rnd.nextDouble() * 1.8, OwnerLook.random(rnd)));
       }
     }
     _trips.sort((a, b) => a.at.dy.compareTo(b.at.dy)); // draw back to front
+  }
+
+  // Aisles (feet positions): the front corridor below our booth, the two outer aisles up the
+  // sides, and a corridor in front of each row of rival booths.
+  static const double _frontAisle = 640;
+  static const double _leftAisle = 18, _rightAisle = 372;
+
+  /// Entrance → a free spot in front of booth [b], along the aisles only.
+  List<Offset> _route(int b, Random rnd) {
+    final box = _booths[b];
+    final door = Offset(170 + rnd.nextDouble() * 50, 830);
+    final jitter = rnd.nextDouble() * 8 - 4;
+    final spot = Offset(box.left + 12 + rnd.nextDouble() * (box.width - 24), box.bottom + 28 + rnd.nextDouble() * 26);
+    if (b == 0) {
+      // ours: straight up the red carpet
+      return [door, Offset(door.dx, _frontAisle + jitter), spot];
+    }
+    final side = box.center.dx < 195 ? _leftAisle : _rightAisle;
+    return [
+      door,
+      Offset(door.dx, _frontAisle + jitter),
+      Offset(side + jitter, _frontAisle + jitter),
+      Offset(side + jitter, spot.dy),
+      spot,
+    ];
   }
 
   @override
@@ -85,7 +133,13 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
     super.dispose();
   }
 
-  bool get _done => _clock.isCompleted;
+  bool _skipped = false;
+  bool get _done => _skipped || _clock.isCompleted;
+
+  void _skip() {
+    _clock.stop();
+    setState(() => _skipped = true);
+  }
 
   /// Visitors shown on a booth's counter at time [t].
   int _count(int b, double t) {
@@ -131,7 +185,7 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
                     width: 90,
                     child: PixelButton(
                       height: 40,
-                      onTap: () => _clock.value = 1,
+                      onTap: _skip,
                       child: Text(tr('ข้าม', 'Skip'), style: thai(15, bold: true)),
                     ),
                   ),
@@ -283,12 +337,12 @@ class _ExpoEventScreenState extends State<ExpoEventScreen> with SingleTickerProv
     Offset p;
     var moving = true;
     if (t < x.arrive) {
-      p = Offset.lerp(x.from, x.at, (t - x.start) / x.walkIn)!;
+      p = _Trip.along(x.pathIn, (t - x.start) / x.walkIn);
     } else if (t < x.leave) {
       p = x.at;
       moving = false;
     } else {
-      p = Offset.lerp(x.at, x.to, (t - x.leave) / x.walkOut)!;
+      p = _Trip.along(x.pathOut, (t - x.leave) / x.walkOut);
     }
     final bob = moving && ((t * 6).floor().isEven) ? -2.0 : 0.0;
     return Positioned(
@@ -379,10 +433,21 @@ class _FloorPainter extends CustomPainter {
     }
     // red carpet from the entrance to our booth
     paint.color = const Color(0xFFB23A48);
-    canvas.drawRect(Rect.fromLTWH(160, 600, 70, size.height - 600), paint);
+    canvas.drawRect(Rect.fromLTWH(160, 580, 70, size.height - 580), paint);
     paint.color = const Color(0xFFE0B04A);
-    canvas.drawRect(Rect.fromLTWH(160, 600, 4, size.height - 600), paint);
-    canvas.drawRect(Rect.fromLTWH(226, 600, 4, size.height - 600), paint);
+    canvas.drawRect(Rect.fromLTWH(160, 580, 4, size.height - 580), paint);
+    canvas.drawRect(Rect.fromLTWH(226, 580, 4, size.height - 580), paint);
+    // aisle markings: the walkways fans use (outer aisles and the front corridor)
+    paint.color = const Color(0x33FFFFFF);
+    for (final r in const [
+      Rect.fromLTWH(4, 220, 28, 440), // left aisle
+      Rect.fromLTWH(358, 220, 28, 440), // right aisle
+      Rect.fromLTWH(4, 620, 382, 40), // front corridor
+      Rect.fromLTWH(4, 228, 382, 52), // corridor in front of the back row
+      Rect.fromLTWH(4, 398, 382, 42), // corridor in front of the middle row
+    ]) {
+      canvas.drawRect(r, paint);
+    }
   }
 
   @override
