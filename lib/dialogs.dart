@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'catalog.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'owner_parts.dart';
 import 'sim.dart';
 import 'theme.dart';
@@ -61,7 +62,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
           staffFace(w, scale: 3),
           const SizedBox(width: 12),
           Expanded(
-            child: Text('"บอส! ขอลองท้าทายด้าน${statName(s.project?.typeId, offer.stat)}หน่อย รับรองว่าเจ๋ง!"',
+            child: Text('"${challengeLine(statName(s.project?.typeId, offer.stat), random)}"',
                 style: thai(16, bold: true)),
           ),
         ]),
@@ -72,11 +73,11 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
           padding: const EdgeInsets.all(8),
           color: AppColors.creamDark,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('โอกาสสำเร็จ ${offer.chance}%', style: pixel(18, color: AppColors.optic)),
-            Text('สำเร็จ: แต้ม${statName(s.project?.typeId, offer.stat)} +$challengeMinPoints-$challengeMaxPoints',
+            Text(tr('โอกาสสำเร็จ ${offer.chance}%', 'Success chance ${offer.chance}%'), style: pixel(18, color: AppColors.optic)),
+            Text(tr('สำเร็จ: แต้ม${statName(s.project?.typeId, offer.stat)} +$challengeMinPoints-$challengeMaxPoints', 'Success: ${statName(s.project?.typeId, offer.stat)} +$challengeMinPoints-$challengeMaxPoints'),
                 style: thai(13, color: AppColors.durability)),
-            Text('พลาด: บั๊ก +$challengeMinBugs-$challengeMaxBugs', style: thai(13, color: AppColors.red)),
-            Text('รับคำท้าได้ครั้งเดียวต่อสินค้า', style: thai(12, color: AppColors.muted)),
+            Text(tr('พลาด: บั๊ก +$challengeMinBugs-$challengeMaxBugs', 'Fail: bugs +$challengeMinBugs-$challengeMaxBugs'), style: thai(13, color: AppColors.red)),
+            Text(tr('รับคำท้าได้ครั้งเดียวต่อสินค้า', 'One challenge per product'), style: thai(12, color: AppColors.muted)),
           ]),
         ),
         const SizedBox(height: 12),
@@ -85,7 +86,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
             child: PixelButton(
               height: 48,
               onTap: () => Navigator.of(ctx).pop(false),
-              child: Text('ไม่ดีกว่า', style: thai(16)),
+              child: Text(tr('ไม่ดีกว่า', 'Better not'), style: thai(16)),
             ),
           ),
           const SizedBox(width: 8),
@@ -95,7 +96,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
               color: AppColors.yellow,
               borderColor: AppColors.brown,
               onTap: () => Navigator.of(ctx).pop(true),
-              child: Text('ลุยเลย!', style: thai(16, bold: true)),
+              child: Text(tr('ลุยเลย!', 'Go for it!'), style: thai(16, bold: true)),
             ),
           ),
         ]),
@@ -107,11 +108,11 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
   await showDialog<void>(
     context: context,
     builder: (ctx) => MessageDialog(
-      title: result.success ? 'สำเร็จ!' : 'พลาด...',
+      title: result.success ? tr('สำเร็จ!', 'Success!') : tr('พลาด...', 'Failed...'),
       body: result.success
-          ? '${w.name} ทำได้! แต้ม${statName(s.project?.typeId, offer.stat)} +${result.change} · กระแส +$challengeHype'
-          : '${w.name} ทำพังนิดหน่อย บั๊กเพิ่ม ${result.change}',
-      button: 'โอเค',
+          ? tr('${w.name} ทำได้! แต้ม${statName(s.project?.typeId, offer.stat)} +${result.change} · กระแส +$challengeHype', '${w.name} did it! ${statName(s.project?.typeId, offer.stat)} +${result.change} · hype +$challengeHype')
+          : tr('${w.name} ทำพังนิดหน่อย บั๊กเพิ่ม ${result.change}', '${w.name} broke a few things: bugs +${result.change}'),
+      button: tr('โอเค', 'OK'),
     ),
   );
   return true;
@@ -120,7 +121,15 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
 // ---------------------------------------------------------------------------
 // PhotoExpo
 
-/// The yearly trade show: pick a booth, send staff, watch the judges vote.
+/// What the expo dialog hands back: the show was run; play it full screen.
+class ExpoRun {
+  const ExpoRun(this.result, this.staff);
+  final ExpoResult result;
+  final List<Worker> staff;
+}
+
+/// The yearly camera show: pick one of this year's three shows and who staffs the booth.
+/// Pops with an [ExpoRun] (then the office plays [ExpoEventScreen]) or null when skipped.
 class ExpoDialog extends StatefulWidget {
   const ExpoDialog({super.key, required this.state, required this.random});
 
@@ -132,57 +141,48 @@ class ExpoDialog extends StatefulWidget {
 }
 
 class _ExpoDialogState extends State<ExpoDialog> {
-  int _step = 0; // 0 booth, 1 staff, 2 voting
+  int _step = 0; // 0 show, 1 staff
   int _booth = 0;
   final Set<int> _staff = {};
-  ExpoResult? _result;
-  int _shownVotes = 0;
-  Timer? _timer;
 
   GameState get _s => widget.state;
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  late final List<String> _names = expoEventNames(_s.year);
 
   void _run() {
-    setState(() {
-      _result = runExpo(_s, _booth, _staff.toList(), widget.random);
-      _step = 2;
-    });
-    _timer = Timer.periodic(const Duration(milliseconds: 700), (t) {
-      if (!mounted) return;
-      setState(() => _shownVotes++);
-      if (_shownVotes >= expoJudges) t.cancel();
-    });
+    final staff = [for (final i in _staff) _s.workers[i]];
+    final result = runExpo(_s, _booth, _staff.toList(), widget.random);
+    Navigator.of(context).pop(ExpoRun(result, staff));
   }
 
   @override
   Widget build(BuildContext context) {
     return _dialogFrame(
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('PhotoExpo ${_s.year}', style: pixel(22, color: AppColors.red), textAlign: TextAlign.center),
+        Text(tr('งานโชว์กล้อง ${_s.year}', 'Camera Shows ${_s.year}'),
+            style: thai(20, color: AppColors.red, bold: true), textAlign: TextAlign.center),
         const SizedBox(height: 6),
         if (_step == 0) ..._boothStep(),
         if (_step == 1) ..._staffStep(),
-        if (_step == 2) ..._voteStep(),
       ]),
     );
   }
 
+  static const _sizeName = [('งานเล็ก', 'Small show'), ('งานกลาง', 'Medium show'), ('งานใหญ่', 'Big show')];
+
   List<Widget> _boothStep() => [
-        Text('งานแสดงสินค้ากล้องประจำปี! จะเปิดบูธไหม?', style: thai(15), textAlign: TextAlign.center),
-        Text('เงินทุน ${baht(_s.money)}', style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
+        Text(tr('ปีนี้มีงานโชว์กล้อง 3 งาน จะไปออกบูธงานไหน?', 'Three camera shows this year. Which one do we exhibit at?'),
+            style: thai(15), textAlign: TextAlign.center),
+        Text(tr('เงินทุน ${baht(_s.money)} · บูธที่มีคนมาดูเยอะที่สุดชนะ', 'Money ${baht(_s.money)} · the booth with the biggest crowd wins'),
+            style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
         const SizedBox(height: 10),
         for (var i = 0; i < booths.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: PixelButton(
-              height: 48,
+              height: 56,
               color: _s.money >= booths[i].cost ? AppColors.creamDark : const Color(0xFFD9D0B5),
               borderColor: AppColors.brown,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               onTap: _s.money >= booths[i].cost
                   ? () => setState(() {
                         _booth = i;
@@ -190,21 +190,33 @@ class _ExpoDialogState extends State<ExpoDialog> {
                       })
                   : null,
               child: Row(children: [
-                Expanded(child: Text(booths[i].name, style: thai(16, bold: true))),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(_names[i], style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                        '${tr(_sizeName[i].$1, _sizeName[i].$2)} · ${tr('ผู้ชมราว', 'about')} ${commas(expoCrowd(i, _s.year))} ${tr('คน', 'people')}',
+                        style: thai(12, color: AppColors.muted)),
+                  ]),
+                ),
                 Text(baht(booths[i].cost), style: pixel(15)),
               ]),
             ),
           ),
         const SizedBox(height: 4),
-        PixelButton(height: 44, onTap: () => Navigator.of(context).pop(), child: Text('ปีนี้ไม่ไป', style: thai(15))),
+        PixelButton(
+            height: 44, onTap: () => Navigator.of(context).pop(), child: Text(tr('ปีนี้ไม่ไป', 'Skip this year'), style: thai(15))),
       ];
 
   List<Widget> _staffStep() {
     final here = [for (var i = 0; i < _s.workers.length; i++) if (_s.workers[i].present) i];
     return [
-      Text('ส่งใครไปประจำบูธ? (สูงสุด $maxExpoStaff คน)', style: thai(15), textAlign: TextAlign.center),
-      Text('คนที่ไปจะไม่อยู่ออฟฟิศ $expoAwayDays วัน · ดีไซน์ + ใช้งาน ช่วยเรียกคน',
-          style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
+      Text(tr('ส่งใครไปประจำบูธ? (สูงสุด $maxExpoStaff คน)', 'Who staffs the booth? (up to $maxExpoStaff)'),
+          style: thai(15), textAlign: TextAlign.center),
+      Text(
+          tr('คนที่ไปจะไม่อยู่ออฟฟิศ $expoAwayDays วัน · ดีไซน์ + ใช้งาน ช่วยเรียกคน',
+              'They are away for $expoAwayDays days · design + usability pull in the crowd'),
+          style: thai(13, color: AppColors.muted),
+          textAlign: TextAlign.center),
       const SizedBox(height: 8),
       for (final i in here)
         Padding(
@@ -225,131 +237,39 @@ class _ExpoDialogState extends State<ExpoDialog> {
               staffFace(_s.workers[i], scale: 1.5),
               const SizedBox(width: 8),
               Expanded(child: Text(_s.workers[i].name, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              Text('เสน่ห์ ${_s.workers[i].stats[Stat.design]! + _s.workers[i].stats[Stat.usability]!}',
+              Text('${tr('เสน่ห์', 'Charm')} ${_s.workers[i].stats[Stat.design]! + _s.workers[i].stats[Stat.usability]!}',
                   style: pixel(13, color: AppColors.design)),
             ]),
           ),
         ),
       const SizedBox(height: 6),
-      _bigButton('เปิดบูธ! (${booths[_booth].name} ${baht(booths[_booth].cost)})', _run),
-    ];
-  }
-
-  List<Widget> _voteStep() {
-    final r = _result!;
-    final done = _shownVotes >= expoJudges;
-    final shown = [for (var j = 0; j < min(_shownVotes, expoJudges); j++) r.judgeVotes[j]];
-    final ranking = List.of(r.entries)
-      ..sort((a, b) => b.votes != a.votes ? b.votes.compareTo(a.votes) : b.score.compareTo(a.score));
-    return [
-      Text(done ? 'ผลโหวตกรรมการ' : 'กรรมการกำลังโหวต... ($_shownVotes/$expoJudges)',
-          style: thai(15, bold: true), textAlign: TextAlign.center),
-      const SizedBox(height: 8),
-      for (var k = 0; k < r.entries.length; k++)
-        Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          color: r.entries[k].ours ? AppColors.yellow : AppColors.creamDark,
-          child: Row(children: [
-            Expanded(child: Text(r.entries[k].name, style: thai(14, bold: r.entries[k].ours))),
-            for (var v = 0; v < shown.where((x) => x == k).length; v++)
-              Container(width: 12, height: 12, margin: const EdgeInsets.only(left: 3), color: AppColors.red),
-          ]),
-        ),
-      const SizedBox(height: 8),
-      if (done) ...[
-        Text(
-          r.place == 0 ? 'ชนะเลิศ! ได้ถ้วยบูธยอดเยี่ยม' : 'ได้อันดับ ${r.place + 1} จาก ${ranking.length}',
-          style: thai(18, color: r.place == 0 ? AppColors.red : AppColors.brown, bold: true),
-          textAlign: TextAlign.center,
-        ),
-        Text('แฟนใหม่ +${commas(r.fansGained)} (${r.entries.first.votes} โหวต)', style: thai(15, color: AppColors.design), textAlign: TextAlign.center),
-        if (r.orders > 0)
-          Text('ร้านค้าสั่งของในงาน +${baht(r.orders)}', style: thai(15, color: AppColors.durability, bold: true), textAlign: TextAlign.center),
-        if (r.hype > 0) Text('กระแสสินค้าที่กำลังพัฒนา +${r.hype}', style: thai(14, color: AppColors.red), textAlign: TextAlign.center),
-        if (r.salesBoost) Text('สินค้าที่วางขายอยู่ขายดีขึ้น 25%', style: thai(14, color: AppColors.brown), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        _bigButton('กลับออฟฟิศ', () => Navigator.of(context).pop()),
-      ],
+      _bigButton(tr('ออกบูธ! (${baht(booths[_booth].cost)})', 'Open the booth! (${baht(booths[_booth].cost)})'), _run),
     ];
   }
 }
 
-// ---------------------------------------------------------------------------
-// Camera of the Year
-
-class AwardsDialog extends StatefulWidget {
-  const AwardsDialog({super.key, required this.year, required this.categories});
-
-  final int year;
-  final List<AwardCategory> categories;
-
-  @override
-  State<AwardsDialog> createState() => _AwardsDialogState();
-}
-
-class _AwardsDialogState extends State<AwardsDialog> {
-  bool _revealed = false;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => _revealed = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _dialogFrame(
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('งานประกาศรางวัลประจำปี ${widget.year}', style: thai(18, bold: true), textAlign: TextAlign.center),
-        const SizedBox(height: 8),
-        Flexible(
-          child: SingleChildScrollView(
-            child: Column(children: [
-              for (final c in widget.categories) _category(c),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 8),
-        _bigButton(_revealed ? 'ยอดเยี่ยม!' : 'กำลังเปิดซอง...', _revealed ? () => Navigator.of(context).pop() : null),
-      ]),
-    );
-  }
-
-  Widget _category(AwardCategory c) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: AppColors.creamDark, border: Border.all(color: AppColors.brown, width: 2)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(c.title, style: pixel(16, color: AppColors.red)),
-        const SizedBox(height: 4),
-        for (var i = 0; i < c.nominees.length; i++)
-          Container(
-            margin: const EdgeInsets.only(bottom: 2),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            color: _revealed && i == c.winner ? AppColors.yellow : Colors.transparent,
-            child: Row(children: [
-              Expanded(
-                child: Text('${c.nominees[i].ours ? '★ ' : ''}${c.nominees[i].name}',
-                    style: thai(14, bold: c.nominees[i].ours)),
-              ),
-              if (_revealed) Text('${c.nominees[i].score}/40', style: pixel(13)),
-            ]),
-          ),
-        if (_revealed)
-          Text(c.weWon ? 'เราได้รางวัล! แฟน +$awardFans และยอดขายเพิ่ม' : 'ปีนี้ยังไม่ได้ ไว้ปีหน้า!',
-              style: thai(13, color: c.weWon ? AppColors.durability : AppColors.muted, bold: c.weWon)),
-      ]),
-    );
-  }
+/// What a staff member says when they come with a bold idea (a different line each time).
+String challengeLine(String stat, Random r) {
+  final th = [
+    'บอส! ขอลองท้าทายด้าน$statหน่อย รับรองว่าเจ๋ง!',
+    'บอส! ผมมีไอเดียบ้า ๆ เรื่อง$stat ขอลองได้มั้ย?',
+    'ให้โอกาสฉันลองของใหม่ด้าน$statสักครั้งนะบอส!',
+    'เมื่อคืนฝันเห็นวิธีเพิ่ม$stat ขอลองเลยได้ไหม?',
+    'ถ้าสำเร็จ $statจะพุ่งปรี๊ด! ถ้าพลาด… ก็แค่บั๊กนิดหน่อย',
+    'บอส! ผมอยากเสี่ยงดูสักตั้ง เรื่อง$stat ไว้ใจผมเถอะ!',
+    'ไอเดียนี้อาจเปลี่ยนวงการ$stat ไปเลยนะบอส!',
+    'ขอเวลาบอสแป๊บ… มีแผนลับเพิ่ม$stat!',
+  ];
+  final en = [
+    'Boss! Let me try something bold with $stat — it\'ll be great!',
+    'Boss, I\'ve got a crazy $stat idea. Can I give it a go?',
+    'Give me one shot at something new for $stat, boss!',
+    'I dreamt of a way to boost $stat last night. Let me try!',
+    'If it works, $stat goes through the roof! If not… just a few bugs.',
+    'Boss, I want to take a risk on $stat. Trust me!',
+    'This idea could change $stat forever, boss!',
+    'Got a minute, boss? I have a secret plan for $stat!',
+  ];
+  final i = r.nextInt(th.length);
+  return tr(th[i], en[i]);
 }

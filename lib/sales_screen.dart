@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -37,20 +38,20 @@ class SalesScreen extends StatelessWidget {
                 Row(children: [
                   const BackSquare(),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('ยอดขาย', style: thai(22, color: AppColors.cream, bold: true))),
+                  Expanded(child: Text(tr('ยอดขาย', 'Sales'), style: thai(22, color: AppColors.cream, bold: true))),
                   Text(dateLabel(state.day), style: thai(13, color: AppColors.light)),
                 ]),
                 const SizedBox(height: 12),
                 Row(children: [
-                  Expanded(child: _stat('วางขายอยู่', '${onSale.length} ชิ้น')),
+                  Expanded(child: _stat(tr('วางขายอยู่', 'On sale'), tr('${onSale.length} ชิ้น', '${onSale.length}'))),
                   const SizedBox(width: 8),
-                  Expanded(child: _stat('รายได้เดือนล่าสุด', '฿${commas(lastMonth)}')),
+                  Expanded(child: _stat(tr('รายได้เดือนล่าสุด', 'Last month income'), '฿${commas(lastMonth)}')),
                 ]),
                 const SizedBox(height: 12),
                 Expanded(
                   child: products.isEmpty
                       ? Center(
-                          child: Text('ยังไม่มีสินค้าวางขาย\nพัฒนาสินค้าชิ้นแรกก่อนนะ',
+                          child: Text(tr('ยังไม่มีสินค้าวางขาย\nพัฒนาสินค้าชิ้นแรกก่อนนะ', 'Nothing on sale yet\nDevelop your first product'),
                               style: thai(16, color: AppColors.light), textAlign: TextAlign.center),
                         )
                       : ListView.separated(
@@ -91,12 +92,12 @@ class _ProductRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            productIcon(r.typeId, 32, filmColor: r.filmColor),
+            releasedIcon(r, 32),
             const SizedBox(width: 8),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(r.name, style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('รีวิว ${r.score}/40 · วางขายมา ${r.months} เดือน', style: thai(12, color: AppColors.muted)),
+                Text(tr('รีวิว ${r.score}/40 · วางขายมา ${r.months} เดือน', 'Review ${r.score}/40 · on sale ${r.months} months'), style: thai(12, color: AppColors.muted)),
                 if (r.specs.isNotEmpty)
                   Text(specSummary(r.typeId, r.specs),
                       style: thai(11, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -105,7 +106,7 @@ class _ProductRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               color: r.onSale ? AppColors.green : AppColors.muted,
-              child: Text(r.onSale ? 'วางขาย · เหลือ ${max(0, monthsOnSaleFor(r) - r.months)} เดือน' : 'เลิกขายแล้ว',
+              child: Text(r.onSale ? tr('วางขาย · เหลือ ${max(0, monthsOnSaleFor(r) - r.months)} เดือน', 'On sale · ${max(0, monthsOnSaleFor(r) - r.months)} months left') : tr('เลิกขายแล้ว', 'Off the market'),
                   style: thai(12, color: r.onSale ? AppColors.ink : AppColors.cream, bold: true)),
             ),
           ]),
@@ -113,9 +114,9 @@ class _ProductRow extends StatelessWidget {
           _MonthBars(r.history, active: r.onSale),
           const SizedBox(height: 6),
           Row(children: [
-            Expanded(child: _figure('เดือนล่าสุด', '${commas(r.lastMonthUnits)} ชิ้น')),
-            Expanded(child: _figure('ขายรวม', '${commas(r.unitsSold)} ชิ้น')),
-            Expanded(child: _figure('รายได้รวม', '฿${commas(r.revenue)}')),
+            Expanded(child: _figure(tr('เดือนล่าสุด', 'Last month'), tr('${commas(r.lastMonthUnits)} ชิ้น', commas(r.lastMonthUnits)))),
+            Expanded(child: _figure(tr('ขายรวม', 'Total sold'), tr('${commas(r.unitsSold)} ชิ้น', commas(r.unitsSold)))),
+            Expanded(child: _figure(tr('รายได้รวม', 'Total income'), '฿${commas(r.revenue)}')),
           ]),
         ],
       ),
@@ -141,7 +142,7 @@ class _MonthBars extends StatelessWidget {
     if (history.isEmpty) {
       return SizedBox(
         height: height,
-        child: Center(child: Text('รอยอดขายเดือนแรก…', style: thai(12, color: AppColors.muted))),
+        child: Center(child: Text(tr('รอยอดขายเดือนแรก…', 'Waiting for the first month of sales…'), style: thai(12, color: AppColors.muted))),
       );
     }
     final double top = max(1, history.reduce(max)).toDouble();

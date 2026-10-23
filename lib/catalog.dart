@@ -1,4 +1,5 @@
 import 'game_state.dart';
+import 'lang.dart';
 
 // Pure Dart: everything the company can make, research, hire from and compete in.
 
@@ -6,7 +7,7 @@ import 'game_state.dart';
 class ProductType {
   const ProductType({
     required this.id,
-    required this.name,
+    required this.nameTh,
     required this.category,
     required this.icon,
     required this.cost,
@@ -18,8 +19,9 @@ class ProductType {
   });
 
   final String id;
-  final String name;
-  final String category; // กล้อง / เลนส์ / อุปกรณ์เสริม
+  final String nameTh;
+  String get name => L(nameTh);
+  final String category; // กล้อง / เลนส์ / อุปกรณ์เสริม (show with L())
   final String icon; // file name in assets/images
   final int cost; // development budget, paid at the start
   final int months; // development time
@@ -40,32 +42,47 @@ const String catFilm = 'ฟิล์ม';
 const List<String> categories = [catCamera, catLens, catAccessory, catFilm];
 
 const List<ProductType> productTypes = [
-  ProductType(id: 'slr', name: 'SLR', category: catCamera, icon: 'ic_slr', cost: 80000,
+  ProductType(id: 'slr', nameTh: 'SLR', category: catCamera, icon: 'ic_slr', cost: 80000,
       months: 18, profitPerUnit: 1800, modelHint: 'SR-1'),
-  ProductType(id: 'rf', name: 'Rangefinder', category: catCamera, icon: 'ic_rf', cost: 60000,
+  ProductType(id: 'rf', nameTh: 'Rangefinder', category: catCamera, icon: 'ic_rf', cost: 60000,
       months: 18, profitPerUnit: 1600, modelHint: 'RF-1'),
-  ProductType(id: 'tlr', name: 'TLR', category: catCamera, icon: 'ic_tlr', cost: 55000,
+  ProductType(id: 'tlr', nameTh: 'TLR', category: catCamera, icon: 'ic_tlr', cost: 55000,
       months: 18, profitPerUnit: 1500, modelHint: 'TL-1'),
-  ProductType(id: 'lens50', name: 'เลนส์ 50mm', category: catLens, icon: 'ic_lens50', cost: 40000,
+  ProductType(id: 'lens50', nameTh: 'เลนส์ 50mm', category: catLens, icon: 'ic_lens50', cost: 40000,
       months: 24, profitPerUnit: 1700, modelHint: '50mm f/1.8'),
-  ProductType(id: 'tele', name: 'เลนส์เทเล', category: catLens, icon: 'ic_tele', cost: 55000,
+  ProductType(id: 'tele', nameTh: 'เลนส์เทเล', category: catLens, icon: 'ic_tele', cost: 55000,
       months: 24, profitPerUnit: 2000, modelHint: '135mm f/2.8'),
-  ProductType(id: 'flash', name: 'แฟลช', category: catAccessory, icon: 'ic_flash', cost: 15000,
+  ProductType(id: 'flash', nameTh: 'แฟลช', category: catAccessory, icon: 'ic_flash', cost: 15000,
       months: 6, profitPerUnit: 450, modelHint: 'F-1'),
-  ProductType(id: 'film', name: 'ฟิล์มม้วน', category: catFilm, icon: 'ic_film', cost: 30000,
+  ProductType(id: 'film', nameTh: 'ฟิล์มม้วน', category: catFilm, icon: 'ic_film', cost: 30000,
       months: 3, profitPerUnit: 40, modelHint: 'Color 200', volume: 10),
-  ProductType(id: 'tripod', name: 'ขาตั้งกล้อง', category: catAccessory, icon: 'ic_tripod', cost: 12000,
+  ProductType(id: 'tripod', nameTh: 'ขาตั้งกล้อง', category: catAccessory, icon: 'ic_tripod', cost: 12000,
       months: 6, profitPerUnit: 400, modelHint: 'T-1', research: 'tripod'),
-  ProductType(id: 'zoom', name: 'เลนส์ซูม', category: catLens, icon: 'ic_zoom', cost: 70000,
+  ProductType(id: 'zoom', nameTh: 'เลนส์ซูม', category: catLens, icon: 'ic_zoom', cost: 70000,
       months: 24, profitPerUnit: 2300, modelHint: '35-70mm', research: 'zoom'),
-  ProductType(id: 'compact', name: 'คอมแพ็ค', category: catCamera, icon: 'ic_compact', cost: 50000,
+  ProductType(id: 'compact', nameTh: 'คอมแพ็ค', category: catCamera, icon: 'ic_compact', cost: 50000,
       months: 12, profitPerUnit: 900, modelHint: 'C-1', research: 'compact'),
-  ProductType(id: 'digicompact', name: 'ดิจิทัลคอมแพ็ค', category: catCamera, icon: 'ic_digicompact', cost: 150000,
+  ProductType(id: 'digicompact', nameTh: 'ดิจิทัลคอมแพ็ค', category: catCamera, icon: 'ic_digicompact', cost: 150000,
       months: 15, profitPerUnit: 2000, modelHint: 'D-1', research: 'digital'),
-  ProductType(id: 'dslr', name: 'DSLR', category: catCamera, icon: 'ic_dslr', cost: 250000,
+  ProductType(id: 'dslr', nameTh: 'DSLR', category: catCamera, icon: 'ic_dslr', cost: 250000,
       months: 18, profitPerUnit: 4000, modelHint: 'D10', research: 'dslr'),
-  ProductType(id: 'mirrorless', name: 'Mirrorless', category: catCamera, icon: 'ic_mirrorless', cost: 320000,
+  ProductType(id: 'mirrorless', nameTh: 'Mirrorless', category: catCamera, icon: 'ic_mirrorless', cost: 320000,
       months: 18, profitPerUnit: 5000, modelHint: 'M1', research: 'mirrorless'),
+  // Unlocked by later research
+  ProductType(id: 'instant', nameTh: 'กล้องอินสแตนท์', category: catCamera, icon: 'ic_instant', cost: 60000,
+      months: 12, profitPerUnit: 1000, modelHint: 'IN-1', research: 'instant', volume: 1.2),
+  ProductType(id: 'medium', nameTh: 'กล้องมีเดียมฟอร์แมต', category: catCamera, icon: 'ic_medium', cost: 140000,
+      months: 18, profitPerUnit: 4500, modelHint: 'MF-1', research: 'medium', volume: 0.35),
+  ProductType(id: 'fisheye', nameTh: 'เลนส์ฟิชอาย', category: catLens, icon: 'ic_fisheye', cost: 50000,
+      months: 18, profitPerUnit: 1900, modelHint: '8mm Fisheye', research: 'speciallens', volume: 0.6),
+  ProductType(id: 'macro', nameTh: 'เลนส์มาโคร', category: catLens, icon: 'ic_macro', cost: 55000,
+      months: 18, profitPerUnit: 2100, modelHint: '100mm Macro', research: 'speciallens', volume: 0.7),
+  ProductType(id: 'action', nameTh: 'กล้องแอคชันกันน้ำ', category: catCamera, icon: 'ic_action', cost: 90000,
+      months: 12, profitPerUnit: 1400, modelHint: 'AX-1', research: 'action'),
+  ProductType(id: 'gimbal', nameTh: 'กิมบอล', category: catAccessory, icon: 'ic_gimbal', cost: 40000,
+      months: 6, profitPerUnit: 900, modelHint: 'G-1', research: 'gimbal'),
+  ProductType(id: 'drone', nameTh: 'โดรนติดกล้อง', category: catCamera, icon: 'ic_drone', cost: 280000,
+      months: 15, profitPerUnit: 4500, modelHint: 'SKY-1', research: 'drone'),
 ];
 
 ProductType productTypeById(String id) => productTypes.firstWhere((t) => t.id == id);
@@ -89,6 +106,13 @@ const Map<String, Map<String, int>> _comboFit = {
   'digicompact': {'ท่องเที่ยว': 3, 'ครอบครัว': 3, 'ข่าว': 1, 'กีฬา': 1, 'งานแต่ง': 1, 'สตรีทโฟโต้': 2, 'Vlog': 3},
   'dslr': {'ท่องเที่ยว': 2, 'ครอบครัว': 1, 'ข่าว': 3, 'กีฬา': 3, 'งานแต่ง': 3, 'สตรีทโฟโต้': 2, 'Vlog': 2},
   'mirrorless': {'ท่องเที่ยว': 3, 'ครอบครัว': 2, 'ข่าว': 2, 'กีฬา': 2, 'งานแต่ง': 3, 'สตรีทโฟโต้': 3, 'Vlog': 3},
+  'instant': {'ท่องเที่ยว': 2, 'ครอบครัว': 3, 'ข่าว': 1, 'กีฬา': 1, 'งานแต่ง': 3, 'สตรีทโฟโต้': 2, 'Vlog': 2},
+  'medium': {'ท่องเที่ยว': 2, 'ครอบครัว': 1, 'ข่าว': 1, 'กีฬา': 1, 'งานแต่ง': 3, 'สตรีทโฟโต้': 2, 'Vlog': 1},
+  'fisheye': {'ท่องเที่ยว': 3, 'ครอบครัว': 1, 'ข่าว': 1, 'กีฬา': 3, 'งานแต่ง': 1, 'สตรีทโฟโต้': 3, 'Vlog': 3},
+  'macro': {'ท่องเที่ยว': 2, 'ครอบครัว': 2, 'ข่าว': 1, 'กีฬา': 1, 'งานแต่ง': 3, 'สตรีทโฟโต้': 1, 'Vlog': 2},
+  'action': {'ท่องเที่ยว': 3, 'ครอบครัว': 2, 'ข่าว': 2, 'กีฬา': 3, 'งานแต่ง': 1, 'สตรีทโฟโต้': 1, 'Vlog': 3},
+  'gimbal': {'ท่องเที่ยว': 3, 'ครอบครัว': 2, 'ข่าว': 2, 'กีฬา': 2, 'งานแต่ง': 3, 'สตรีทโฟโต้': 2, 'Vlog': 3},
+  'drone': {'ท่องเที่ยว': 3, 'ครอบครัว': 1, 'ข่าว': 3, 'กีฬา': 3, 'งานแต่ง': 3, 'สตรีทโฟโต้': 1, 'Vlog': 3},
 };
 
 int comboFit(String typeId, String theme) => _comboFit[typeId]?[theme] ?? 2;
@@ -104,10 +128,12 @@ double comboLevelBonus(int level) => (level - 1) * 0.3;
 /// Development happens in four phases, one after another. Each phase builds two stats: its main
 /// stat first (the job whose main stat it is owns the phase: ★), then a secondary one.
 class Phase {
-  const Phase(this.name, this.stats, this.short);
-  final String name;
+  const Phase(this.nameTh, this.stats, this.shortTh);
+  final String nameTh;
   final List<Stat> stats; // [main, secondary]
-  final String short; // for the step bar on the project card
+  final String shortTh; // for the step bar on the project card
+  String get name => L(nameTh);
+  String get short => L(shortTh);
   Stat get main => stats.first;
 }
 
@@ -140,8 +166,8 @@ bool hasAptitude(Worker w, Phase p) => p.main == w.job.main;
 class ResearchItem {
   const ResearchItem({
     required this.id,
-    required this.name,
-    required this.description,
+    required this.nameTh,
+    required this.descriptionTh,
     required this.points,
     required this.cost,
     required this.fromYear,
@@ -149,8 +175,10 @@ class ResearchItem {
   });
 
   final String id;
-  final String name;
-  final String description;
+  final String nameTh;
+  final String descriptionTh;
+  String get name => L(nameTh);
+  String get description => L(descriptionTh);
   final int points; // research points needed
   final int cost; // money needed
   final int fromYear; // cannot be researched before this year
@@ -158,20 +186,38 @@ class ResearchItem {
 }
 
 const List<ResearchItem> researchItems = [
-  ResearchItem(id: 'tripod', name: 'ขาตั้งกล้อง', description: 'ปลดล็อกสินค้า: ขาตั้งกล้อง (อุปกรณ์เสริม ทำเร็ว)',
+  ResearchItem(id: 'tripod', nameTh: 'ขาตั้งกล้อง', descriptionTh: 'ปลดล็อกสินค้า: ขาตั้งกล้อง (อุปกรณ์เสริม ทำเร็ว)',
       points: 10, cost: 20000, fromYear: 1960, months: 6),
-  ResearchItem(id: 'zoom', name: 'เลนส์ซูม', description: 'ปลดล็อกสินค้า: เลนส์ซูม',
+  ResearchItem(id: 'zoom', nameTh: 'เลนส์ซูม', descriptionTh: 'ปลดล็อกสินค้า: เลนส์ซูม',
       points: 20, cost: 60000, fromYear: 1965, months: 9),
-  ResearchItem(id: 'compact', name: 'กล้องคอมแพ็ค', description: 'ปลดล็อกสินค้า: กล้องคอมแพ็คสำหรับทุกบ้าน',
+  ResearchItem(id: 'instant', nameTh: 'ฟิล์มอินสแตนท์', descriptionTh: 'ปลดล็อกสินค้า: กล้องอินสแตนท์ ถ่ายปุ๊บได้รูปปั๊บ',
+      points: 25, cost: 80000, fromYear: 1965, months: 9),
+  ResearchItem(id: 'medium', nameTh: 'มีเดียมฟอร์แมต', descriptionTh: 'ปลดล็อกสินค้า: กล้องมีเดียมฟอร์แมต (ขายน้อย กำไรต่อชิ้นสูง)',
+      points: 35, cost: 150000, fromYear: 1970, months: 12),
+  ResearchItem(id: 'speciallens', nameTh: 'เลนส์พิเศษ', descriptionTh: 'ปลดล็อกสินค้า: เลนส์ฟิชอาย และเลนส์มาโคร',
+      points: 35, cost: 120000, fromYear: 1970, months: 12),
+  ResearchItem(id: 'compact', nameTh: 'กล้องคอมแพ็ค', descriptionTh: 'ปลดล็อกสินค้า: กล้องคอมแพ็คสำหรับทุกบ้าน',
       points: 35, cost: 100000, fromYear: 1975, months: 12),
-  ResearchItem(id: 'af', name: 'ออโต้โฟกัส', description: 'กล้องทุกรุ่นได้แต้มพัฒนามากขึ้น',
+  ResearchItem(id: 'action', nameTh: 'กล้องกันน้ำ', descriptionTh: 'ปลดล็อกสินค้า: กล้องแอคชันกันน้ำ ลุยได้ทุกที่',
+      points: 45, cost: 180000, fromYear: 1980, months: 12),
+  ResearchItem(id: 'af', nameTh: 'ออโต้โฟกัส', descriptionTh: 'กล้องทุกรุ่นได้แต้มพัฒนามากขึ้น · ปลดล็อกสเปก: ออโต้โฟกัส',
       points: 50, cost: 150000, fromYear: 1985, months: 15),
-  ResearchItem(id: 'digital', name: 'เซนเซอร์ดิจิทัล', description: 'ปลดล็อกสินค้า: กล้องดิจิทัลคอมแพ็ค',
+  ResearchItem(id: 'stabilization', nameTh: 'ระบบกันสั่น', descriptionTh: 'ปลดล็อกสเปก: กันสั่นในบอดี้ และกันสั่นในเลนส์',
+      points: 60, cost: 250000, fromYear: 1994, months: 12),
+  ResearchItem(id: 'digital', nameTh: 'เซนเซอร์ดิจิทัล', descriptionTh: 'ปลดล็อกสินค้า: กล้องดิจิทัลคอมแพ็ค',
       points: 70, cost: 250000, fromYear: 1995, months: 18),
-  ResearchItem(id: 'dslr', name: 'DSLR', description: 'ปลดล็อกสินค้า: กล้อง DSLR',
+  ResearchItem(id: 'dslr', nameTh: 'DSLR', descriptionTh: 'ปลดล็อกสินค้า: กล้อง DSLR',
       points: 90, cost: 400000, fromYear: 2000, months: 18),
-  ResearchItem(id: 'mirrorless', name: 'Mirrorless', description: 'ปลดล็อกสินค้า: กล้อง Mirrorless',
+  ResearchItem(id: 'fullframe', nameTh: 'เซนเซอร์ฟูลเฟรม', descriptionTh: 'ปลดล็อกสเปก: เซนเซอร์ฟูลเฟรม สำหรับ DSLR และ Mirrorless',
+      points: 100, cost: 500000, fromYear: 2002, months: 15),
+  ResearchItem(id: 'mirrorless', nameTh: 'Mirrorless', descriptionTh: 'ปลดล็อกสินค้า: กล้อง Mirrorless',
       points: 110, cost: 600000, fromYear: 2008, months: 18),
+  ResearchItem(id: 'gimbal', nameTh: 'กิมบอลกันสั่น', descriptionTh: 'ปลดล็อกสินค้า: กิมบอล (อุปกรณ์เสริม ทำเร็ว)',
+      points: 90, cost: 400000, fromYear: 2010, months: 12),
+  ResearchItem(id: 'drone', nameTh: 'โดรน', descriptionTh: 'ปลดล็อกสินค้า: โดรนติดกล้อง ภาพมุมสูง',
+      points: 120, cost: 700000, fromYear: 2012, months: 18),
+  ResearchItem(id: 'video8k', nameTh: 'วิดีโอ 8K', descriptionTh: 'ปลดล็อกสเปก: วิดีโอ 8K สำหรับกล้องดิจิทัล',
+      points: 130, cost: 800000, fromYear: 2019, months: 15),
 ];
 
 ResearchItem researchById(String id) => researchItems.firstWhere((r) => r.id == id);
@@ -183,9 +229,10 @@ bool hasAutofocusBonus(GameState s, ProductType t) => s.unlocked.contains('af') 
 // Recruiting: pay for an ad, then pick from the people who apply
 
 class RecruitChannel {
-  const RecruitChannel(this.id, this.name, this.cost, this.minLevel, this.maxLevel, this.fromYear);
+  const RecruitChannel(this.id, this.nameTh, this.cost, this.minLevel, this.maxLevel, this.fromYear);
   final String id;
-  final String name;
+  final String nameTh;
+  String get name => L(nameTh);
   final int cost;
   final int minLevel;
   final int maxLevel;
@@ -193,15 +240,21 @@ class RecruitChannel {
 }
 
 const String andromeda = 'andromeda';
+const String milkyWay = 'milkyway';
+
+/// Electronics engineers turn up this often among applicants (they were rare as one job in four).
+const double elecApplicantShare = 0.35;
 
 const List<RecruitChannel> recruitChannels = [
-  RecruitChannel('newspaper', 'หนังสือพิมพ์', 5000, 1, 2, 1960),
-  RecruitChannel('jobweb', 'เว็บสมัครงาน', 10000, 1, 3, 1995),
-  RecruitChannel('magazine', 'นิตยสารกล้อง', 20000, 2, 3, 1960),
-  RecruitChannel('agency', 'บริษัทจัดหางาน', 60000, 3, 4, 1960),
-  RecruitChannel('poach', 'ซื้อตัวจากคู่แข่ง', 200000, 4, 6, 1960),
-  RecruitChannel('abroad', 'มหาวิทยาลัยต่างประเทศ', 400000, 5, 7, 1960),
-  RecruitChannel('silicon', 'ซิลิคอนวัลเลย์', 1000000, 7, 10, 1975),
+  // A ladder: the newspaper already finds people a little better than the starting staff (Lv3).
+  RecruitChannel('newspaper', 'หนังสือพิมพ์', 5000, 3, 4, 1960),
+  RecruitChannel('photoclub', 'ชมรมถ่ายภาพ', 10000, 3, 5, 1960),
+  RecruitChannel('magazine', 'นิตยสารกล้อง', 20000, 4, 5, 1960),
+  RecruitChannel('agency', 'บริษัทจัดหางาน', 60000, 5, 6, 1960),
+  RecruitChannel('poach', 'ซื้อตัวจากคู่แข่ง', 200000, 6, 8, 1960),
+  RecruitChannel('abroad', 'มหาวิทยาลัยต่างประเทศ', 400000, 7, 9, 1960),
+  RecruitChannel('institute', 'สถาบันออปติกชั้นสูง', 1000000, 9, 11, 1960),
+  RecruitChannel(milkyWay, 'กาแล็กซี่ทางช้างเผือก', 5000000, 10, 14, 1960), // famous camera people (parody names)
   RecruitChannel(andromeda, 'กาแล็กซี่แอนโดรเมด้า', 10000000, 12, 18, 1960), // special characters only
 ];
 
@@ -211,16 +264,52 @@ const List<RecruitChannel> recruitChannels = [
 const List<String> rivalBrands = ['Orbis', 'Zenko', 'Hanami', 'Lumio', 'Ferro', 'Polar', 'Vanta', 'Kestrel'];
 
 class Booth {
-  const Booth(this.name, this.cost, this.base);
-  final String name;
+  const Booth(this.nameTh, this.cost, this.base);
+  final String nameTh;
+  String get name => L(nameTh);
   final int cost;
   final int base; // starting popularity
 }
 
+/// Booth sizes; each year the three shows get new names (see `expoEventNames` in sim.dart).
 const List<Booth> booths = [
   Booth('บูธเล็ก', 50000, 20),
   Booth('บูธกลาง', 150000, 45),
   Booth('บูธใหญ่', 400000, 80),
+];
+
+const int expoCrowdBase = 4000; // people at a medium show in 1960 (all booths together)
+
+// Show names (Thai, English); the year is added after the name.
+const List<(String, String)> expoSmallNames = [
+  ('ตลาดนัดกล้องชุมชน', 'Community Camera Market'),
+  ('งานกล้องมือสองหน้าห้าง', 'Mall Camera Swap'),
+  ('เทศกาลถ่ายรูปริมคลอง', 'Canal Photo Festival'),
+  ('คาราวานกล้องสัญจร', 'Camera Caravan'),
+  ('ชมรมกล้องพบปะ', 'Camera Club Meetup'),
+  ('งานวัดกล้องฟิล์ม', 'Film Camera Temple Fair'),
+  ('Shutter Bazaar', 'Shutter Bazaar'),
+  ('Click Market', 'Click Market'),
+];
+const List<(String, String)> expoMediumNames = [
+  ('Photo Fair Bangkok', 'Photo Fair Bangkok'),
+  ('มหกรรมกล้องแห่งชาติ', 'National Camera Fest'),
+  ('Lens Land Expo', 'Lens Land Expo'),
+  ('Shutter Summit', 'Shutter Summit'),
+  ('Aperture Week', 'Aperture Week'),
+  ('Flash Festival', 'Flash Festival'),
+  ('Focus Fest', 'Focus Fest'),
+  ('Pixel Parade', 'Pixel Parade'),
+];
+const List<(String, String)> expoLargeNames = [
+  ('World Camera Show', 'World Camera Show'),
+  ('Tokyo Photo Grand Expo', 'Tokyo Photo Grand Expo'),
+  ('Photokina-ish', 'Photokina-ish'),
+  ('Global Lens Congress', 'Global Lens Congress'),
+  ('Mega Shutter World', 'Mega Shutter World'),
+  ('International Imaging Expo', 'International Imaging Expo'),
+  ('CP+ (Camera Party Plus)', 'CP+ (Camera Party Plus)'),
+  ('Galaxy Camera Expo', 'Galaxy Camera Expo'),
 ];
 
 const int expoMonth = 9; // PhotoExpo happens at the start of September
@@ -240,7 +329,7 @@ const double expoGrowthPerYear = 0.05; // fans and orders grow with the market
 // ---------------------------------------------------------------------------
 // Eras: the market changes over the years
 
-const Set<String> filmCameras = {'slr', 'rf', 'tlr', 'compact', 'film'}; // film rolls follow film cameras
+const Set<String> filmCameras = {'slr', 'rf', 'tlr', 'compact', 'film', 'instant', 'medium'}; // film rolls follow film cameras
 const Set<String> pocketCameras = {'compact', 'digicompact'};
 
 /// How strongly a product type sells in a given year (1.0 = normal).
@@ -257,10 +346,10 @@ double marketFactor(String typeId, int year) {
 /// News shown at the start of a year.
 const Map<int, String> eraNews = {
   1965: 'เลนส์ซูมเริ่มเป็นที่สนใจ ลองวิจัยดูได้แล้ว',
-  1975: 'ยุคกล้องคอมแพ็คมาแล้ว! ครอบครัวทั่วไปอยากได้กล้องใช้ง่าย\nประกาศหาคนที่ซิลิคอนวัลเลย์ได้แล้วด้วย',
-  1980: 'ยุคอิเล็กทรอนิกส์: จ้างวิศวกรอิเล็กทรอนิกส์ได้แล้ว',
+  1975: 'ยุคกล้องคอมแพ็คมาแล้ว! ครอบครัวทั่วไปอยากได้กล้องใช้ง่าย',
+  1980: 'ยุคอิเล็กทรอนิกส์: กล้องเริ่มมีวงจรและมอเตอร์ในตัว',
   1985: 'ออโต้โฟกัสกำลังเปลี่ยนวงการ ลองวิจัยดูได้แล้ว',
-  1995: 'กล้องดิจิทัลรุ่นแรกๆ เริ่มออกสู่ตลาด\nประกาศหาคนผ่านเว็บสมัครงานได้แล้ว',
+  1995: 'กล้องดิจิทัลรุ่นแรกๆ เริ่มออกสู่ตลาด',
   2002: 'ดิจิทัลแทนที่ฟิล์ม! กล้องฟิล์มขายยากขึ้นมาก',
   2010: 'มือถือถ่ายรูปได้ดีแล้ว ตลาดกล้องคอมแพ็คหดตัวหนัก',
   2016: 'ฟิล์มกลับมาฮิต! กล้องฟิล์มกลับมาขายได้อีกครั้ง',
@@ -270,9 +359,11 @@ const Map<int, String> eraNews = {
 // Repair jobs: steady cash while no product is in development
 
 class RepairTemplate {
-  const RepairTemplate(this.title, this.client, this.stat, this.weeks, this.work, this.pay, {this.fromYear = 1960});
-  final String title;
-  final String client;
+  const RepairTemplate(this.titleTh, this.clientTh, this.stat, this.weeks, this.work, this.pay, {this.fromYear = 1960});
+  final String titleTh;
+  final String clientTh;
+  String get title => L(titleTh);
+  String get client => L(clientTh);
   final Stat stat;
   final int weeks; // deadline (the staff put in their skill once a week)
   final int work; // points needed in 1960 (grows with the years like staff do)
@@ -300,13 +391,15 @@ const List<RepairTemplate> repairTemplates = [
 enum ItemKind { stats, energy, wakeUp, stamina }
 
 class Item {
-  const Item(this.id, this.name, this.cost, this.kind, this.note,
+  const Item(this.id, this.nameTh, this.cost, this.kind, this.noteTh,
       {this.stats = const {}, this.amount = 0, this.money = false, this.icon = 'idea'});
   final String id;
-  final String name;
+  final String nameTh;
+  String get name => L(nameTh);
   final int cost; // idea points, or baht when [money]
   final ItemKind kind;
-  final String note; // what it does, shown in the shop
+  final String noteTh; // what it does, shown in the shop
+  String get note => L(noteTh);
   final Map<Stat, int> stats; // for ItemKind.stats
   final int amount; // energy for ItemKind.energy
   final bool money; // paid with money instead of idea points
@@ -343,9 +436,10 @@ const List<Item> moneyItems = [
 
 /// Advertising for the product in development: adds hype (more first-month sales).
 class Ad {
-  const Ad(this.id, this.name, this.cost, this.hype, this.fromYear, this.icon);
+  const Ad(this.id, this.nameTh, this.cost, this.hype, this.fromYear, this.icon);
   final String id;
-  final String name;
+  final String nameTh;
+  String get name => L(nameTh);
   final int cost; // baht in 1960 (see [shopPrice])
   final int hype;
   final int fromYear;
@@ -365,11 +459,13 @@ const int maxHype = 300;
 
 /// Office decorations: bought once, shown in the office, with a lasting effect.
 class Decor {
-  const Decor(this.id, this.name, this.cost, this.note);
+  const Decor(this.id, this.nameTh, this.cost, this.noteTh);
   final String id; // sprite assets/images/deco_<id>.png, spot in office_layouts.dart
-  final String name;
+  final String nameTh;
+  String get name => L(nameTh);
   final int cost;
-  final String note;
+  final String noteTh;
+  String get note => L(noteTh);
 }
 
 const List<Decor> decorations = [

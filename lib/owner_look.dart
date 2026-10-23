@@ -1,10 +1,12 @@
 import 'dart:math';
 
+import 'lang.dart';
 import 'owner_parts.dart';
 
 enum Gender { male, female }
 
-const Map<Gender, String> genderLabel = {Gender.male: 'ชาย', Gender.female: 'หญิง'};
+Map<Gender, String> get genderLabel =>
+    isThai ? const {Gender.male: 'ชาย', Gender.female: 'หญิง'} : const {Gender.male: 'Male', Gender.female: 'Female'};
 
 /// How the company owner looks. Each field is an index into the lists in owner_parts.dart.
 class OwnerLook {

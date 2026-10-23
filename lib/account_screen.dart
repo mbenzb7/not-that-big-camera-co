@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'cloud.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'office_screen.dart';
 import 'storage.dart';
 import 'theme.dart';
@@ -35,7 +36,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   String _describe(GameState g) =>
-      '${g.companyName}\nปี ${g.year} · เงิน ${baht(g.money)} · สินค้า ${g.released.length} ชิ้น';
+      tr('${g.companyName}\nปี ${g.year} · เงิน ${baht(g.money)} · สินค้า ${g.released.length} ชิ้น', '${g.companyName}\nYear ${g.year} · money ${baht(g.money)} · ${g.released.length} products');
 
   Future<void> _signIn() => _run(() async {
         final error = await _cloud.signIn();
@@ -46,14 +47,14 @@ class _AccountScreenState extends State<AccountScreen> {
         }
         final s = _s;
         if (s == null) {
-          setState(() => _message = 'ล็อกอินแล้ว! เซฟบนคลาวด์จะขึ้นในรายการเซฟ');
+          setState(() => _message = tr('ล็อกอินแล้ว! เซฟบนคลาวด์จะขึ้นในรายการเซฟ', 'Signed in! Cloud saves show up in the save list'));
           return;
         }
         // Already a save up there in this slot? Let the player choose which one to keep.
         final (cloud, err) = await _cloud.download(currentSlot);
         if (!mounted) return;
         if (err != null) {
-          setState(() => _message = 'ล็อกอินแล้ว แต่$err');
+          setState(() => _message = tr('ล็อกอินแล้ว แต่$err', 'Signed in, but $err'));
           return;
         }
         if (cloud == null) {
@@ -61,7 +62,7 @@ class _AccountScreenState extends State<AccountScreen> {
           final saved = await loadGame(currentSlot);
           final up = saved == null ? null : await _cloud.upload(saved, currentSlot);
           if (mounted) {
-            setState(() => _message = up ?? (saved == null ? 'ล็อกอินแล้ว! กด "บันทึก" เพื่อเซฟขึ้นคลาวด์' : 'ล็อกอินแล้ว! เซฟล่าสุดของช่องนี้ขึ้นคลาวด์แล้ว'));
+            setState(() => _message = up ?? (saved == null ? tr('ล็อกอินแล้ว! กด "บันทึก" เพื่อเซฟขึ้นคลาวด์', 'Signed in! Tap "Save" to save to the cloud') : tr('ล็อกอินแล้ว! เซฟล่าสุดของช่องนี้ขึ้นคลาวด์แล้ว', 'Signed in! This slot\'s last save is now in the cloud')));
           }
           return;
         }
@@ -76,7 +77,7 @@ class _AccountScreenState extends State<AccountScreen> {
         } else {
           final saved = await loadGame(currentSlot);
           final up = saved == null ? null : await _cloud.upload(saved, currentSlot);
-          if (mounted) setState(() => _message = up ?? 'ใช้เซฟในเครื่อง และเซฟทับบนคลาวด์แล้ว');
+          if (mounted) setState(() => _message = up ?? tr('ใช้เซฟในเครื่อง และเซฟทับบนคลาวด์แล้ว', 'Using this phone\'s save; it replaced the cloud save'));
         }
       });
 
@@ -85,24 +86,24 @@ class _AccountScreenState extends State<AccountScreen> {
         if (s == null) return;
         await saveGame(s);
         final error = await _cloud.upload(s, currentSlot);
-        if (mounted) setState(() => _message = error ?? 'บันทึกขึ้นคลาวด์แล้ว ☁');
+        if (mounted) setState(() => _message = error ?? tr('บันทึกขึ้นคลาวด์แล้ว ☁', 'Saved to the cloud ☁'));
       });
 
   Future<void> _download() => _run(() async {
         final (cloud, error) = await _cloud.download(currentSlot);
         if (!mounted) return;
         if (error != null || cloud == null) {
-          setState(() => _message = error ?? 'ยังไม่มีเซฟบนคลาวด์');
+          setState(() => _message = error ?? tr('ยังไม่มีเซฟบนคลาวด์', 'No cloud save yet'));
           return;
         }
         final ok = await confirmDialog(
-            context, 'โหลดเซฟจากคลาวด์?', 'เกมที่เล่นอยู่ในเครื่องจะถูกแทนที่ด้วย\n${_describe(cloud)}', 'โหลดเลย');
+            context, tr('โหลดเซฟจากคลาวด์?', 'Load the cloud save?'), tr('เกมที่เล่นอยู่ในเครื่องจะถูกแทนที่ด้วย\n${_describe(cloud)}', 'The game on this phone will be replaced by\n${_describe(cloud)}'), tr('โหลดเลย', 'Load'));
         if (ok && mounted) await _open(cloud);
       });
 
   Future<void> _signOut() => _run(() async {
         await _cloud.signOut();
-        if (mounted) setState(() => _message = 'ออกจากระบบแล้ว เซฟในเครื่องยังอยู่');
+        if (mounted) setState(() => _message = tr('ออกจากระบบแล้ว เซฟในเครื่องยังอยู่', 'Signed out. Saves on this phone are still here'));
       });
 
   /// Replaces the running game with [g] and goes back to the office.
@@ -122,7 +123,7 @@ class _AccountScreenState extends State<AccountScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const ScreenHeader('บัญชี / เซฟบนคลาวด์'),
+          ScreenHeader(cloud.signedIn ? tr('บัญชีของคุณ', 'Your account') : tr('เข้าสู่ระบบ', 'Sign in')),
           const SizedBox(height: 14),
           PixelPanel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -132,10 +133,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 Expanded(
                   child: Text(
                     !cloud.available
-                        ? 'ยังไม่ได้เชื่อม Firebase'
+                        ? tr('ยังไม่ได้เชื่อม Firebase', 'Firebase is not set up')
                         : cloud.signedIn
-                            ? 'ล็อกอินอยู่: ${cloud.who}'
-                            : 'ยังไม่ได้ล็อกอิน',
+                            ? tr('ล็อกอินอยู่: ${cloud.who}', 'Signed in: ${cloud.who}')
+                            : tr('ยังไม่ได้ล็อกอิน', 'Not signed in'),
                     style: thai(16, bold: true),
                   ),
                 ),
@@ -143,8 +144,8 @@ class _AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 8),
               Text(
                 cloud.signedIn
-                    ? 'เกมจะเซฟขึ้นคลาวด์ทุกครั้งที่กดปุ่ม "บันทึก"\nเปลี่ยนเครื่องเมื่อไหร่ แค่ล็อกอินบัญชีเดิม เกมก็กลับมา'
-                    : 'ล็อกอินด้วยบัญชี Google เพื่อเก็บเซฟไว้บนคลาวด์ เปลี่ยนเครื่องเล่นต่อได้ ไม่หาย',
+                    ? tr('เกมจะเซฟขึ้นคลาวด์ทุกครั้งที่กดปุ่ม "บันทึก"\nเปลี่ยนเครื่องเมื่อไหร่ แค่ล็อกอินบัญชีเดิม เกมก็กลับมา', 'The game saves to the cloud every time you tap "Save"\nOn a new phone, sign in with the same account and your game is back')
+                    : tr('ล็อกอินด้วยบัญชี Google เพื่อเก็บเซฟไว้บนคลาวด์ เปลี่ยนเครื่องเล่นต่อได้ ไม่หาย', 'Sign in with Google to keep your saves in the cloud and carry on from any phone'),
                 style: thai(14, color: AppColors.muted),
               ),
             ]),
@@ -154,23 +155,23 @@ class _AccountScreenState extends State<AccountScreen> {
             PixelPanel(
               color: AppColors.creamDark,
               child: Text(
-                'สำหรับเจ้าของเกม: ใส่ไฟล์ google-services.json จาก Firebase ไว้ที่ android/app/ '
-                'เปิด Google sign-in และ Cloud Firestore แล้ว build แอปใหม่ (ขั้นตอนเต็มอยู่ใน README)',
+                tr('สำหรับเจ้าของเกม: ใส่ไฟล์ google-services.json จาก Firebase ไว้ที่ android/app/ เปิด Google sign-in และ Cloud Firestore แล้ว build แอปใหม่ (ขั้นตอนเต็มอยู่ใน README)',
+                    'For the game\'s owner: put google-services.json from Firebase in android/app/, turn on Google sign-in and Cloud Firestore, then rebuild the app (full steps in the README)'),
                 style: thai(13),
               ),
             ),
           ] else if (!cloud.signedIn) ...[
-            _button('ล็อกอินด้วย Google', _signIn, main: true),
+            _button(tr('ล็อกอินด้วย Google', 'Sign in with Google'), _signIn, main: true),
           ] else ...[
             if (_s != null) ...[
-              Text('เกมนี้อยู่ในช่องเซฟที่ ${currentSlot + 1}', style: thai(13, color: AppColors.light)),
+              Text(tr('เกมนี้อยู่ในช่องเซฟที่ ${currentSlot + 1}', 'This game is in save slot ${currentSlot + 1}'), style: thai(13, color: AppColors.light)),
               const SizedBox(height: 6),
-              _button('บันทึกขึ้นคลาวด์ตอนนี้', _upload, main: true),
+              _button(tr('บันทึกขึ้นคลาวด์ตอนนี้', 'Save to the cloud now'), _upload, main: true),
               const SizedBox(height: 8),
-              _button('โหลดเซฟช่องนี้จากคลาวด์', _download),
+              _button(tr('โหลดเซฟช่องนี้จากคลาวด์', 'Load this slot from the cloud'), _download),
               const SizedBox(height: 8),
             ],
-            _button('ออกจากระบบ', _signOut),
+            _button(tr('ออกจากระบบ', 'Sign out'), _signOut),
           ],
           const SizedBox(height: 12),
           if (_busy) const Center(child: CircularProgressIndicator(color: AppColors.yellow)),
@@ -221,11 +222,11 @@ class _ChooseSave extends StatelessWidget {
       child: PixelPanel(
         padding: const EdgeInsets.all(14),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('เจอเซฟบนคลาวด์!', style: thai(18, bold: true), textAlign: TextAlign.center),
-          Text('จะเล่นต่อจากเซฟไหน? อีกอันจะถูกเขียนทับ', style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
+          Text(tr('เจอเซฟบนคลาวด์!', 'Found a cloud save!'), style: thai(18, bold: true), textAlign: TextAlign.center),
+          Text(tr('จะเล่นต่อจากเซฟไหน? อีกอันจะถูกเขียนทับ', 'Which save do you continue? The other one is overwritten'), style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
           const SizedBox(height: 10),
-          option('ใช้เซฟบนคลาวด์', cloud, true),
-          option('ใช้เซฟในเครื่องนี้', local, false),
+          option(tr('ใช้เซฟบนคลาวด์', 'Use the cloud save'), cloud, true),
+          option(tr('ใช้เซฟในเครื่องนี้', 'Use this phone\'s save'), local, false),
         ]),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lang.dart';
 import 'catalog.dart';
 import 'game_state.dart';
 import 'spec_screen.dart';
@@ -54,7 +55,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ScreenHeader('พัฒนาสินค้าใหม่'),
+            ScreenHeader(tr('พัฒนาสินค้าใหม่', 'New product')),
             const SizedBox(height: 12),
             Expanded(
               child: SingleChildScrollView(
@@ -65,8 +66,8 @@ class _DevelopScreenState extends State<DevelopScreen> {
                       PixelPanel(
                         color: const Color(0xFFFBE7A8),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('ภาคต่อจาก Hall of Fame', style: thai(14, bold: true)),
-                          Text('ได้คะแนนรีวิวเพิ่ม และแฟนเก่าตามมาซื้อ', style: thai(12, color: AppColors.muted)),
+                          Text(tr('ภาคต่อจาก Hall of Fame', 'Hall of Fame sequel'), style: thai(14, bold: true)),
+                          Text(tr('ได้คะแนนรีวิวเพิ่ม และแฟนเก่าตามมาซื้อ', 'Better reviews, and old fans come back to buy'), style: thai(12, color: AppColors.muted)),
                           const SizedBox(height: 6),
                           Wrap(spacing: 6, runSpacing: 6, children: [
                             PixelButton(
@@ -74,7 +75,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                               color: _sequel == null ? AppColors.yellow : AppColors.creamDark,
                               borderColor: AppColors.brown,
                               onTap: () => _pickSequel(null),
-                              child: Text('สินค้าใหม่', style: thai(14, bold: _sequel == null)),
+                              child: Text(tr('สินค้าใหม่', 'New product'), style: thai(14, bold: _sequel == null)),
                             ),
                             for (final r in sequels)
                               PixelButton(
@@ -95,7 +96,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(locked ? '1 · ประเภทสินค้า (ตามภาคแรก)' : '1 · ประเภทสินค้า',
+                          Text(locked ? tr('1 · ประเภทสินค้า (ตามภาคแรก)', '1 · Product type (same as the original)') : tr('1 · ประเภทสินค้า', '1 · Product type'),
                               style: thai(14, color: AppColors.muted)),
                           const SizedBox(height: 6),
                           GridView.count(
@@ -117,7 +118,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('2 · กลุ่มเป้าหมาย / ธีม', style: thai(14, color: AppColors.muted)),
+                          Text(tr('2 · กลุ่มเป้าหมาย / ธีม', '2 · Audience / theme'), style: thai(14, color: AppColors.muted)),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 6,
@@ -129,7 +130,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                                   color: _theme == th ? AppColors.optic : AppColors.creamDark,
                                   borderColor: _theme == th ? AppColors.brown : const Color(0xFFB8A67A),
                                   onTap: locked && _sequel!.theme.isNotEmpty ? null : () => setState(() => _theme = th),
-                                  child: Text(th,
+                                  child: Text(L(th),
                                       style: thai(14, color: _theme == th ? AppColors.cream : AppColors.brown)),
                                 ),
                             ],
@@ -143,8 +144,8 @@ class _DevelopScreenState extends State<DevelopScreen> {
                                 Expanded(
                                   child: Text(
                                     fit == 0
-                                        ? 'เลือกธีมเพื่อดูคอมโบ'
-                                        : 'คอมโบนี้ · ${comboFitLabel[fit]} · Lv${_s.comboLevel(_typeId, _theme!)}',
+                                        ? tr('เลือกธีมเพื่อดูคอมโบ', 'Pick a theme to see the combo')
+                                        : tr('คอมโบนี้ · ${comboFitLabel[fit]} · Lv${_s.comboLevel(_typeId, _theme!)}', 'This combo · ${L(comboFitLabel[fit])} · Lv${_s.comboLevel(_typeId, _theme!)}'),
                                     style: thai(14, color: AppColors.cream),
                                   ),
                                 ),
@@ -166,8 +167,8 @@ class _DevelopScreenState extends State<DevelopScreen> {
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
                       child: Text(
-                        'ระหว่างพัฒนาจะได้เลือกหัวหน้าแต่ละขั้น (แนวคิด → ออกแบบ → วิศวกรรม → ทดสอบผลิต) '
-                        'คนที่ถนัดด้านนั้นจะได้แต้มมากกว่า',
+                        tr('ระหว่างพัฒนาจะได้เลือกหัวหน้าแต่ละขั้น (แนวคิด → ออกแบบ → วิศวกรรม → ทดสอบผลิต) คนที่ถนัดด้านนั้นจะได้แต้มมากกว่า',
+                            'During development you pick a lead for each phase. Someone whose speciality it is earns more points'),
                         style: thai(13, color: AppColors.light),
                       ),
                     ),
@@ -184,9 +185,9 @@ class _DevelopScreenState extends State<DevelopScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_theme == null ? 'เลือกธีมก่อน' : 'ถัดไป: เลือกสเปก',
+                  Text(_theme == null ? tr('เลือกธีมก่อน', 'Pick a theme first') : tr('ถัดไป: เลือกสเปก', 'Next: choose specs'),
                       style: thai(19, color: _theme == null ? AppColors.light : AppColors.ink, bold: true)),
-                  Text('งบเริ่มต้น ${baht((_type.cost * costInflation(_s.year) / 1000).round() * 1000)} · ใช้เวลา ${monthsLabel(_type.months)}',
+                  Text(tr('งบเริ่มต้น ${baht((_type.cost * costInflation(_s.year) / 1000).round() * 1000)} · ใช้เวลา ${monthsLabel(_type.months)}', 'Starting budget ${baht((_type.cost * costInflation(_s.year) / 1000).round() * 1000)} · takes ${monthsLabel(_type.months)}'),
                       style: thai(13, color: _theme == null ? AppColors.light : AppColors.ink)),
                 ],
               ),
@@ -210,7 +211,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Opacity(opacity: usable ? 1 : 0.4, child: PixelImage(t.icon, width: 32, height: 32)),
-          Text(usable ? t.name : 'ต้องวิจัย',
+          Text(usable ? t.name : tr('ต้องวิจัย', 'Research it'),
               style: thai(12, color: usable ? AppColors.brown : AppColors.muted, bold: selected),
               maxLines: 1,
               overflow: TextOverflow.ellipsis),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lang.dart';
 import 'game_state.dart';
 import 'sim.dart';
 import 'theme.dart';
@@ -19,14 +20,14 @@ class RepairScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ScreenHeader('รับงานซ่อม', trailing: Text(baht(state.money), style: pixel(17, color: AppColors.yellow))),
+            ScreenHeader(tr('รับงานซ่อม', 'Repair jobs'), trailing: Text(baht(state.money), style: pixel(17, color: AppColors.yellow))),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
               child: Text(
-                'งานจ้างระหว่างที่ยังไม่ได้พัฒนาสินค้า ทุกคนในออฟฟิศช่วยกันซ่อม '
-                'เสร็จทันกำหนดได้เงินเต็ม ถ้าไม่ทันได้แค่บางส่วน · งานใหม่มาทุกเดือน',
+                tr('งานจ้างระหว่างที่ยังไม่ได้พัฒนาสินค้า ทุกคนในออฟฟิศช่วยกันซ่อม เสร็จทันกำหนดได้เงินเต็ม ถ้าไม่ทันได้แค่บางส่วน · งานใหม่มาทุกเดือน',
+                    'Paid work while no product is in development. Everyone in the office pitches in. On time pays in full, late pays only part · new jobs every month'),
                 style: thai(13, color: AppColors.light),
               ),
             ),
@@ -53,11 +54,11 @@ class RepairScreen extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(job.title, style: thai(16, bold: true)),
-            Text('ลูกค้า: ${job.client}', style: thai(12, color: AppColors.muted)),
+            Text(tr('ลูกค้า: ${job.client}', 'Client: ${job.client}'), style: thai(12, color: AppColors.muted)),
             const SizedBox(height: 2),
-            Text('ใช้ทักษะ${statLabel[job.stat]} ${job.work} แต้ม · ภายใน ${job.weeks} สัปดาห์',
+            Text(tr('ใช้ทักษะ${statLabel[job.stat]} ${job.work} แต้ม · ภายใน ${job.weeks} สัปดาห์', '${statLabel[job.stat]} ${job.work} pts · within ${job.weeks} weeks'),
                 style: thai(13, color: statColor[job.stat]!, bold: true)),
-            Text('ความยาก: ${repairDifficultyLabel[difficulty]}', style: thai(13, color: diffColor, bold: true)),
+            Text(tr('ความยาก: ${repairDifficultyLabel[difficulty]}', 'Difficulty: ${repairDifficultyLabel[difficulty]}'), style: thai(13, color: diffColor, bold: true)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -70,7 +71,7 @@ class RepairScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             onTap: () => Navigator.of(context).pop(job),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('รับงาน', style: thai(15, bold: true)),
+              Text(tr('รับงาน', 'Take job'), style: thai(15, bold: true)),
               Text(baht(job.pay), style: pixel(14, color: AppColors.brown)),
             ]),
           ),

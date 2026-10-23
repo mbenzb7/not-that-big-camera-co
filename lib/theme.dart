@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lang.dart';
 import 'game_state.dart';
 
 /// Every UI colour lives here so the pixel look stays consistent.
@@ -209,7 +210,7 @@ Future<bool> confirmDialog(BuildContext context, String title, String body, Stri
                 child: PixelButton(
                   height: 48,
                   onTap: () => Navigator.of(ctx).pop(false),
-                  child: Text('ยกเลิก', style: thai(16)),
+                  child: Text(tr('ยกเลิก', 'Cancel'), style: thai(16)),
                 ),
               ),
               const SizedBox(width: 8),

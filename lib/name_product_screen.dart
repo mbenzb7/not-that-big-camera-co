@@ -5,6 +5,7 @@ import 'game_state.dart';
 import 'product_icon.dart';
 import 'sim.dart';
 import 'specs.dart';
+import 'lang.dart';
 import 'theme.dart';
 
 /// Step 2 of a new product: choose or create a brand and type the model name.
@@ -77,13 +78,13 @@ class _NameProductScreenState extends State<NameProductScreen> {
     final model = _model.text.trim();
     String? error;
     if (brand.isEmpty) {
-      error = 'ตั้งชื่อยี่ห้อก่อน';
+      error = tr('ตั้งชื่อยี่ห้อก่อน', 'Name the brand first');
     } else if (model.isEmpty) {
-      error = 'ตั้งชื่อรุ่นก่อน';
+      error = tr('ตั้งชื่อรุ่นก่อน', 'Name the model first');
     } else if (_brand == null && s.brands.any((b) => b.name.toLowerCase() == brand.toLowerCase())) {
-      error = 'มียี่ห้อนี้อยู่แล้ว เลือกจากรายการด้านบนได้เลย';
+      error = tr('มียี่ห้อนี้อยู่แล้ว เลือกจากรายการด้านบนได้เลย', 'That brand already exists: pick it from the list above');
     } else if (s.money < _cost) {
-      error = 'เงินทุนไม่พอ (ต้องใช้ ฿${commas(_cost)})';
+      error = tr('เงินทุนไม่พอ (ต้องใช้ ฿${commas(_cost)})', 'Not enough money (need ฿${commas(_cost)})');
     }
     if (error != null) {
       setState(() => _error = error);
@@ -93,7 +94,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
       typeId: widget.type.id,
       theme: widget.theme,
       brand: brand,
-      model: model,
+      model: uniqueModelName(s, brand, model), // a name already used gets " #2", " #3"…
       sequelOf: widget.sequel?.name,
       specs: {for (final e in widget.specs.entries) e.key: List.of(e.value)},
       filmColor: _filmColor,
@@ -114,7 +115,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
             Row(children: [
               const BackSquare(),
               const SizedBox(width: 10),
-              Text('ตั้งชื่อสินค้า', style: thai(22, color: AppColors.cream, bold: true)),
+              Text(tr('ตั้งชื่อสินค้า', 'Name the product'), style: thai(22, color: AppColors.cream, bold: true)),
             ]),
             const SizedBox(height: 12),
             Container(
@@ -124,8 +125,8 @@ class _NameProductScreenState extends State<NameProductScreen> {
                 productIcon(t.id, 48, filmColor: _filmColor),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${t.name} × ${widget.theme}', style: thai(16, color: AppColors.cream, bold: true)),
-                  Text('คอมโบ: ${comboFitLabel[comboFit(t.id, widget.theme)]}', style: thai(13, color: AppColors.light)),
+                  Text('${t.name} × ${L(widget.theme)}', style: thai(16, color: AppColors.cream, bold: true)),
+                  Text(tr('คอมโบ: ${comboFitLabel[comboFit(t.id, widget.theme)]}', 'Combo: ${L(comboFitLabel[comboFit(t.id, widget.theme)])}'), style: thai(13, color: AppColors.light)),
                   SizedBox(
                     width: 250,
                     child: Text(specSummary(t.id, widget.specs),
@@ -139,7 +140,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('ยี่ห้อ', style: thai(16, bold: true)),
+                  Text(tr('ยี่ห้อ', 'Brand'), style: thai(16, bold: true)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -158,7 +159,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
                                   }),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             Text(b.name, style: pixel(17)),
-                            Text('แฟน ${commas(b.fans)}', style: thai(12)),
+                            Text(tr('แฟน ${commas(b.fans)}', 'Fans ${commas(b.fans)}'), style: thai(12)),
                           ]),
                         ),
                       if (widget.sequel == null)
@@ -170,29 +171,29 @@ class _NameProductScreenState extends State<NameProductScreen> {
                           _brand = null;
                           _error = null;
                         }),
-                        child: Text('+ ยี่ห้อใหม่', style: thai(14, bold: true)),
+                        child: Text(tr('+ ยี่ห้อใหม่', '+ New brand'), style: thai(14, bold: true)),
                       ),
                     ],
                   ),
                   if (_brand == null) ...[
                     const SizedBox(height: 8),
-                    _field(_newBrand, 'ชื่อยี่ห้อใหม่ เช่น Saeng', 14),
+                    _field(_newBrand, tr('ชื่อยี่ห้อใหม่ เช่น Saeng', 'New brand name, e.g. Saeng'), 14),
                   ],
                   const SizedBox(height: 6),
                   Text(
                       widget.sequel != null
-                          ? 'ภาคต่อของ ${widget.sequel!.name} ใช้ยี่ห้อเดิม'
-                          : 'ใช้ยี่ห้อเดิม แฟนเก่าจำได้ · ยี่ห้อใหม่เริ่มชื่อเสียงจากศูนย์',
+                          ? tr('ภาคต่อของ ${widget.sequel!.name} ใช้ยี่ห้อเดิม', 'A sequel to ${widget.sequel!.name} keeps the brand')
+                          : tr('ใช้ยี่ห้อเดิม แฟนเก่าจำได้ · ยี่ห้อใหม่เริ่มชื่อเสียงจากศูนย์', 'An old brand keeps its fans · a new brand starts from zero'),
                       style: thai(13, color: AppColors.muted)),
                   const SizedBox(height: 10),
-                  Text('ชื่อรุ่น', style: thai(16, bold: true)),
+                  Text(tr('ชื่อรุ่น', 'Model name'), style: thai(16, bold: true)),
                   const SizedBox(height: 6),
-                  _field(_model, 'ชื่อรุ่น', 16),
+                  _field(_model, tr('ชื่อรุ่น', 'Model name'), 16),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            Center(child: Text('ตัวอย่างกล่องสินค้า', style: thai(14, color: AppColors.light))),
+            Center(child: Text(tr('ตัวอย่างกล่องสินค้า', 'Box preview'), style: thai(14, color: AppColors.light))),
             const SizedBox(height: 6),
             Center(
               child: Container(
@@ -215,11 +216,13 @@ class _NameProductScreenState extends State<NameProductScreen> {
                   if (_filmColor >= 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('แตะกล่องเพื่อสุ่มสีใหม่', style: thai(11, color: AppColors.light)),
+                      child: Text(tr('แตะกล่องเพื่อสุ่มสีใหม่', 'Tap the box for new colours'), style: thai(11, color: AppColors.light)),
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    '${_brandName.isEmpty ? '[ยี่ห้อ]' : _brandName} ${_model.text.trim()}',
+                    // shows the name it will really get ("Color 200 #2" when Color 200 exists)
+                    '${_brandName.isEmpty ? tr('[ยี่ห้อ]', '[brand]') : _brandName} '
+                    '${_brandName.isEmpty || _model.text.trim().isEmpty ? _model.text.trim() : uniqueModelName(s, _brandName, _model.text.trim())}',
                     style: pixel(22, color: AppColors.yellow),
                     textAlign: TextAlign.center,
                   ),
@@ -239,8 +242,8 @@ class _NameProductScreenState extends State<NameProductScreen> {
               borderColor: AppColors.cream,
               onTap: _start,
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('เริ่มพัฒนา', style: thai(20, color: AppColors.ink, bold: true)),
-                Text('งบ ฿${commas(_cost)} · เงินทุน ฿${commas(s.money)}', style: thai(13, color: AppColors.ink)),
+                Text(tr('เริ่มพัฒนา', 'Start developing'), style: thai(20, color: AppColors.ink, bold: true)),
+                Text(tr('งบ ฿${commas(_cost)} · เงินทุน ฿${commas(s.money)}', 'Budget ฿${commas(_cost)} · money ฿${commas(s.money)}'), style: thai(13, color: AppColors.ink)),
               ]),
             ),
           ],

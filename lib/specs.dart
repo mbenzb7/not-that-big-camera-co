@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'catalog.dart';
 import 'game_state.dart';
+import 'lang.dart';
 
 // Pure Dart: the detailed spec of a product (focal length, colour, weight, lens mount, special
 // features, and for film: format, kind and ISO). Every option nudges cost, profit, review score,
@@ -10,7 +11,7 @@ import 'game_state.dart';
 class SpecOption {
   const SpecOption(
     this.id,
-    this.label, {
+    this.labelTh, {
     this.cost = 0,
     this.profit = 0,
     this.review = 0,
@@ -24,7 +25,8 @@ class SpecOption {
   });
 
   final String id;
-  final String label;
+  final String labelTh;
+  String get label => L(labelTh);
   final int cost; // extra development budget
   final int profit; // extra profit per unit sold (can be negative)
   final double review; // added to every reviewer's score
@@ -40,16 +42,17 @@ class SpecOption {
 
   /// Why it can't be picked right now, or null.
   String? lockReason(GameState s) {
-    if (s.year < fromYear) return 'ปี $fromYear';
-    if (research != null && !s.unlocked.contains(research)) return 'ต้องวิจัย';
+    if (s.year < fromYear) return tr('ปี $fromYear', 'Year $fromYear');
+    if (research != null && !s.unlocked.contains(research)) return tr('ต้องวิจัย${researchById(research!).name}', 'Needs ${researchById(research!).name}');
     return null;
   }
 }
 
 class SpecGroup {
-  const SpecGroup(this.id, this.label, this.options, {this.maxPicks = 1, this.optional = false});
+  const SpecGroup(this.id, this.labelTh, this.options, {this.maxPicks = 1, this.optional = false});
   final String id;
-  final String label;
+  final String labelTh;
+  String get label => L(labelTh);
   final List<SpecOption> options;
   final int maxPicks; // 1 = pick exactly one; more = pick up to this many
   final bool optional; // can be left empty (special features)
@@ -106,10 +109,61 @@ const _cameraFeatures = SpecGroup('features', 'ฟังก์ชันพิเ
   SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 25000, profit: 200, fromYear: 1980, statMult: {Stat.durability: 1.1}, themes: {'ท่องเที่ยว': 0.3, 'กีฬา': 0.3}),
   SpecOption('flash', 'แฟลชในตัว', cost: 10000, review: 0.2, fromYear: 1975, themes: {'ครอบครัว': 0.3}),
   SpecOption('af', 'ออโต้โฟกัส', cost: 30000, profit: 300, review: 0.5, research: 'af', themes: {'กีฬา': 0.3}, bugs: 1.2),
-  SpecOption('ibis', 'กันสั่นในบอดี้', cost: 40000, profit: 400, review: 0.5, fromYear: 1998),
+  SpecOption('ibis', 'กันสั่นในบอดี้', cost: 40000, profit: 400, review: 0.5, research: 'stabilization'),
   SpecOption('flip', 'จอพับได้', cost: 20000, fromYear: 2005, themes: {'Vlog': 0.5}, onlyWith: {'digital': ['yes']}),
   SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, themes: {'Vlog': 0.3}, onlyWith: {'digital': ['yes']}),
   SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.6}, bugs: 1.2, onlyWith: {'digital': ['yes']}),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.7}, bugs: 1.25, onlyWith: {'digital': ['yes']}),
+], maxPicks: 2, optional: true);
+
+/// Sensor size for DSLRs and mirrorless cameras; full frame needs research.
+const _sensor = SpecGroup('sensor', 'ขนาดเซนเซอร์', [
+  SpecOption('apsc', 'APS-C', themes: {'ท่องเที่ยว': 0.1}),
+  SpecOption('fullframe', 'ฟูลเฟรม', cost: 60000, profit: 900, review: 0.5, research: 'fullframe',
+      statMult: {Stat.optic: 1.1}, themes: {'งานแต่ง': 0.3, 'ข่าว': 0.2}),
+]);
+
+/// Medium format film size.
+const _mediumFormat = SpecGroup('mformat', 'ขนาดภาพ', [
+  SpecOption('645', '6×4.5', themes: {'ข่าว': 0.2}),
+  SpecOption('66', '6×6 สี่เหลี่ยม', cost: 10000, profit: 300, themes: {'งานแต่ง': 0.3, 'สตรีทโฟโต้': 0.2}),
+  SpecOption('67', '6×7', cost: 25000, profit: 800, review: 0.3, themes: {'งานแต่ง': 0.4}),
+]);
+
+const _instantPrint = SpecGroup('print', 'ขนาดรูป', [
+  SpecOption('mini', 'มินิ', demand: 1.15, themes: {'ครอบครัว': 0.3, 'Vlog': 0.2}),
+  SpecOption('square', 'สี่เหลี่ยมจัตุรัส', cost: 5000, profit: 100, themes: {'สตรีทโฟโต้': 0.3, 'งานแต่ง': 0.2}),
+  SpecOption('wide', 'ภาพกว้าง', cost: 10000, profit: 200, themes: {'งานแต่ง': 0.4, 'ท่องเที่ยว': 0.2}),
+]);
+
+const _instantFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
+  SpecOption('autoexp', 'ปรับแสงอัตโนมัติ', cost: 8000, review: 0.3, statMult: {Stat.usability: 1.1}),
+  SpecOption('flash', 'แฟลชในตัว', cost: 6000, review: 0.2, themes: {'ครอบครัว': 0.3, 'งานแต่ง': 0.2}),
+  SpecOption('mirror', 'กระจกเซลฟี่', cost: 3000, demand: 1.1, fromYear: 1990, themes: {'Vlog': 0.4}),
+  SpecOption('hybrid', 'พิมพ์รูปจากมือถือได้', cost: 25000, profit: 300, fromYear: 2015, demand: 1.15, themes: {'Vlog': 0.4}),
+], maxPicks: 2, optional: true);
+
+const _actionFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
+  SpecOption('deep', 'กันน้ำลึก 30 เมตร', cost: 15000, profit: 200, statMult: {Stat.durability: 1.15}, themes: {'ท่องเที่ยว': 0.3}),
+  SpecOption('ultrawide', 'เลนส์มุมกว้างพิเศษ', cost: 10000, review: 0.2, themes: {'กีฬา': 0.3, 'Vlog': 0.2}),
+  SpecOption('mounts', 'ชุดตัวยึดติดหมวก/จักรยาน', cost: 5000, demand: 1.1, themes: {'กีฬา': 0.4}),
+  SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, themes: {'Vlog': 0.3}),
+  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.6}, bugs: 1.2),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.7}, bugs: 1.25),
+], maxPicks: 2, optional: true);
+
+const _droneFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
+  SpecOption('gps', 'GPS บินกลับบ้านเอง', cost: 20000, profit: 300, review: 0.3, statMult: {Stat.usability: 1.1}),
+  SpecOption('avoid', 'เซนเซอร์หลบสิ่งกีดขวาง', cost: 30000, profit: 400, review: 0.4, statMult: {Stat.durability: 1.1}, bugs: 1.1),
+  SpecOption('fold', 'พับเก็บได้', cost: 15000, demand: 1.15, themes: {'ท่องเที่ยว': 0.4}),
+  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.5}, bugs: 1.2),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.6}, bugs: 1.25),
+], maxPicks: 2, optional: true);
+
+const _gimbalFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
+  SpecOption('track', 'ติดตามใบหน้าอัตโนมัติ', cost: 8000, profit: 100, review: 0.3, themes: {'Vlog': 0.4}),
+  SpecOption('heavy', 'รับน้ำหนักกล้องใหญ่', cost: 10000, profit: 200, statMult: {Stat.durability: 1.1}, themes: {'งานแต่ง': 0.4}),
+  SpecOption('fold', 'พับเก็บได้', cost: 5000, demand: 1.1, themes: {'ท่องเที่ยว': 0.3}),
 ], maxPicks: 2, optional: true);
 
 // ---------------------------------------------------------------------------
@@ -141,9 +195,20 @@ const _lensFeatures = SpecGroup('features', 'ฟังก์ชันพิเ�
   SpecOption('macro', 'ถ่ายมาโคร', cost: 10000, review: 0.2, fromYear: 1970),
   SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 15000, profit: 200, fromYear: 1980, themes: {'กีฬา': 0.3, 'ท่องเที่ยว': 0.2}),
   SpecOption('af', 'ออโต้โฟกัส', cost: 25000, profit: 300, review: 0.4, research: 'af', bugs: 1.15),
-  SpecOption('is', 'กันสั่นในเลนส์', cost: 30000, profit: 400, review: 0.4, fromYear: 1995),
+  SpecOption('is', 'กันสั่นในเลนส์', cost: 30000, profit: 400, review: 0.4, research: 'stabilization'),
   SpecOption('quiet', 'มอเตอร์เงียบ', cost: 15000, fromYear: 2005, themes: {'Vlog': 0.4, 'งานแต่ง': 0.2}),
 ], maxPicks: 2, optional: true);
+
+const _focalFisheye = SpecGroup('focal', 'ระยะเลนส์', [
+  SpecOption('8', '8mm (ภาพวงกลม)', themes: {'สตรีทโฟโต้': 0.3, 'Vlog': 0.2}),
+  SpecOption('15', '15mm (เต็มเฟรม)', cost: 5000, profit: 200, themes: {'ท่องเที่ยว': 0.3, 'กีฬา': 0.3}),
+]);
+
+const _focalMacro = SpecGroup('focal', 'ระยะเลนส์', [
+  SpecOption('60', '60mm', themes: {'ครอบครัว': 0.2}),
+  SpecOption('100', '100mm', cost: 10000, profit: 300, review: 0.2, themes: {'งานแต่ง': 0.4}),
+  SpecOption('180', '180mm', cost: 25000, profit: 700, demand: 0.7, themes: {'ท่องเที่ยว': 0.2}),
+]);
 
 // ---------------------------------------------------------------------------
 // Accessories
@@ -187,7 +252,7 @@ const _filmIso = SpecGroup('iso', 'ความไวแสง (ISO)', [
 // ---------------------------------------------------------------------------
 
 const Set<String> digitalTypes = {'digicompact', 'dslr', 'mirrorless'};
-const Set<String> mountTypes = {'slr', 'rf', 'dslr', 'mirrorless', 'lens50', 'tele', 'zoom'};
+const Set<String> mountTypes = {'slr', 'rf', 'dslr', 'mirrorless', 'lens50', 'tele', 'zoom', 'fisheye', 'macro'};
 
 /// The spec groups for a product type, in the order they are shown.
 List<SpecGroup> specGroupsFor(ProductType t) {
@@ -204,6 +269,23 @@ List<SpecGroup> specGroupsFor(ProductType t) {
       return const [_bodyColor, _weight, _flashFeatures];
     case 'tripod':
       return const [_bodyColor, _weight, _tripodFeatures];
+    case 'fisheye':
+      return const [_focalFisheye, _mount, _lensColor, _weight, _lensFeatures];
+    case 'macro':
+      return const [_focalMacro, _mount, _lensColor, _weight, _lensFeatures];
+    case 'instant':
+      return const [_instantPrint, _bodyColor, _weight, _instantFeatures];
+    case 'medium':
+      return const [_mediumFormat, _bodyColor, _weight, _cameraFeatures];
+    case 'action':
+      return const [_bodyColor, _weight, _actionFeatures];
+    case 'drone':
+      return const [_bodyColor, _weight, _droneFeatures];
+    case 'gimbal':
+      return const [_bodyColor, _weight, _gimbalFeatures];
+    case 'dslr':
+    case 'mirrorless':
+      return const [_sensor, _mount, _bodyColor, _weight, _cameraFeatures];
   }
   return [if (mountTypes.contains(t.id)) _mount, _bodyColor, _weight, _cameraFeatures];
 }
@@ -290,15 +372,15 @@ String specSummary(String typeId, Specs specs) =>
 /// What one option does, in a few words.
 String optionEffect(SpecOption o) {
   final parts = <String>[
-    if (o.cost > 0) 'ทุน +${o.cost ~/ 1000}k',
-    if (o.profit > 0) 'กำไร/ชิ้น +${o.profit}',
-    if (o.profit < 0) 'กำไร/ชิ้น ${o.profit}',
-    if (o.review > 0) 'รีวิว +${o.review}',
-    if (o.demand > 1) 'ขายดีขึ้น',
-    if (o.demand < 1) 'ตลาดเล็กลง',
+    if (o.cost > 0) tr('ทุน +${o.cost ~/ 1000}k', 'Budget +${o.cost ~/ 1000}k'),
+    if (o.profit > 0) tr('กำไร/ชิ้น +${o.profit}', 'Profit/unit +${o.profit}'),
+    if (o.profit < 0) tr('กำไร/ชิ้น ${o.profit}', 'Profit/unit ${o.profit}'),
+    if (o.review > 0) tr('รีวิว +${o.review}', 'Review +${o.review}'),
+    if (o.demand > 1) tr('ขายดีขึ้น', 'Sells better'),
+    if (o.demand < 1) tr('ตลาดเล็กลง', 'Smaller market'),
     for (final e in o.statMult.entries) '${statLabel[e.key]} ${e.value > 1 ? '↑' : '↓'}',
-    if (o.bugs > 1) 'บั๊กง่ายขึ้น',
-    if (o.themes.isNotEmpty) 'เหมาะกับ ${o.themes.keys.join('/')}',
+    if (o.bugs > 1) tr('บั๊กง่ายขึ้น', 'More bugs'),
+    if (o.themes.isNotEmpty) tr('เหมาะกับ ${o.themes.keys.map(L).join('/')}', 'Good for ${o.themes.keys.map(L).join('/')}'),
   ];
   return parts.join(' · ');
 }
@@ -309,7 +391,10 @@ String? specModelHint(String typeId, Specs specs) {
   final t = productTypeById(typeId);
   if (t.category == catLens) {
     final focal = specs['focal'];
-    return focal == null || focal.isEmpty ? null : '${focal.first}mm';
+    if (focal == null || focal.isEmpty) return null;
+    if (t.id == 'fisheye') return '${focal.first}mm Fisheye';
+    if (t.id == 'macro') return '${focal.first}mm Macro';
+    return '${focal.first}mm';
   }
   if (t.id == 'film') {
     const names = {'color': 'Color', 'bw': 'Pan', 'slide': 'Chrome', 'cine': 'Cine'};

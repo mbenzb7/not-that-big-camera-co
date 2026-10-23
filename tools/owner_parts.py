@@ -124,6 +124,90 @@ HAIR = [
         ".KHHHHHHHHK.",
         ".KHH....HHK.",
     ])),
+    ('mohawk', 'โมฮอว์ก', None, (0, [
+        ".....KK.....",
+        "...KKHHKK...",
+        "..KhKHHKhK..",
+        ".Kh..HH..hK.",
+    ])),
+    ('afro', 'แอฟโฟร', None, (0, [
+        "..KKKKKKKK..",
+        ".KHHHHHHHHK.",
+        "KHHhHHHHhHHK",
+        "KHHHHHHHHHHK",
+        "KHH......HHK",
+        "KHh......hHK",
+        "KK........KK",
+    ])),
+    ('curly', 'หยิก', None, (0, [
+        "...KKKKKK...",
+        "..KHhHhHhK..",
+        ".KHhHhHhHhK.",
+        ".KhHhHhHhHK.",
+        ".KH.h..h.HK.",
+    ])),
+    ('bowl', 'ทรงกะลา', None, (0, [
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        ".KHHHHHHHHK.",
+        ".KhhhhhhhhK.",
+    ])),
+    ('twintails', 'แกละสองข้าง', None, (0, [
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        "KKHHHHHHHHKK",
+        "KHKHHHHHHKHK",
+        "KHKH....HKHK",
+        "KHK......KHK",
+        "KHK......KHK",
+        "KhK......KhK",
+        ".K........K.",
+    ])),
+    ('slick', 'เสยหลัง', None, (0, [
+        "...KKKKKK...",
+        "..KhHHHHhK..",
+        ".KHHHHHHHHK.",
+        ".KH......HK.",
+    ])),
+    ('bangs', 'หน้าม้า', None, (0, [
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        "KHHHHHHHHHHK",
+        "KHhhhhhhhhHK",
+        "KHH......HHK",
+        "KHH......HHK",
+        "KHK......KHK",
+    ])),
+    ('bald', 'ล้านกลาง', None, (3, [
+        ".KH......HK.",
+        ".KH......HK.",
+    ])),
+    ('wavy', 'ลอนยาว', (9, [
+        "KHhHHhHHhHHK",
+        "KhHHhHHhHHhK",
+        "KHhHHhHHhHHK",
+        ".KKKKKKKKKK.",
+    ]), (0, [
+        "...KKKKKK...",
+        "..KHhHHhHK..",
+        ".KHHHHHHHHK.",
+        "KHhHHHHHHhHK",
+        "KHH......HHK",
+        "KhH......HhK",
+        "KHh......hHK",
+        "KhH......HhK",
+        "KHH......HHK",
+        "KHK......KHK",
+    ])),
+    ('topknot', 'จุก', None, (0, [
+        "....KHHK....",
+        "...KKKKKK...",
+        "..KHHHHHHK..",
+        ".KHHHHHHHHK.",
+        ".KH......HK.",
+    ])),
 ]
 
 # (id, Thai label, layer)
@@ -163,6 +247,76 @@ TOPS = [
         ".KtKTWWTKtK.",
         "...KtKKtK...",
     ])),
+    ('tank', 'เสื้อกล้าม', (10, [
+        "..KSTTTTSK..",
+        ".KSKTTTTKSK.",
+        ".KSKTTTTKSK.",
+        ".KsKTTTTKsK.",
+        "...KttttK...",
+    ])),
+    ('hoodie', 'ฮู้ดดี้', (10, [
+        "..KTTTTTTK..",
+        ".KTKTWWTKTK.",
+        ".KTKTTTTKTK.",
+        ".KtKttttKtK.",
+        "...KttttK...",
+    ])),
+    ('striped', 'เสื้อลาย', (10, [
+        "..KTTTTTTK..",
+        ".KTKWWWWKTK.",
+        ".KWKTTTTKWK.",
+        ".KtKWWWWKtK.",
+        "...KTTTTK...",
+    ])),
+    ('suit', 'สูทผูกไท', (10, [
+        "..KTWWWWTK..",
+        ".KTKWKKWKTK.",
+        ".KTKTKKTKTK.",
+        ".KtKTTTTKtK.",
+        "...KttttK...",
+    ])),
+    ('polo', 'โปโล', (10, [
+        "..KTWWWWTK..",
+        ".KTKTWTTKTK.",
+        ".KtKTTTTKtK.",
+        "...KTTTTK...",
+        "...KttttK...",
+    ])),
+    ('overall', 'เอี๊ยม', (10, [
+        "..KTBTTBTK..",
+        ".KTKBTTBKTK.",
+        ".KTKBBBBKTK.",
+        ".KSKBBBBKSK.",
+        "...KbbbbK...",
+    ])),
+    ('cardigan', 'คาร์ดิแกน', (10, [
+        "..KTTWWTTK..",
+        ".KTKTWWTKTK.",
+        ".KTKTWWTKTK.",
+        ".KtKTWWTKtK.",
+        "...KTttTK...",
+    ])),
+    ('dress', 'เดรส', (10, [
+        "..KTTTTTTK..",
+        ".KSKTTTTKSK.",
+        ".KSKTWWTKSK.",
+        ".KsKTTTTKsK.",
+        "..KttttttK..",
+    ])),
+    ('labcoat', 'เสื้อกาวน์', (10, [
+        "..KWTTTTWK..",
+        ".KWKWTTWKWK.",
+        ".KWKWTTWKWK.",
+        ".KWKWTTWKWK.",
+        "...KWWWWK...",
+    ])),
+    ('vest', 'เสื้อกั๊ก', (10, [
+        "..KWTTTTWK..",
+        ".KWKTWWTKWK.",
+        ".KWKTTTTKWK.",
+        ".KWKTTTTKWK.",
+        "...KttttK...",
+    ])),
 ]
 
 BOTTOMS = [
@@ -184,6 +338,53 @@ BOTTOMS = [
         ".KBBBBBBBBK.",
         ".KbbbbbbbbK.",
     ])),
+    ('jeans', 'ยีนส์พับขา', (14, [
+        "...KBBBBK...",
+        "...KBKKBK...",
+        "...KWKKWK...",
+    ])),
+    ('belted', 'คาดเข็มขัด', (14, [
+        "...KbWbbK...",
+        "...KBKKBK...",
+        "...KBKKBK...",
+    ])),
+    ('wide', 'ขาบาน', (14, [
+        "...KBBBBK...",
+        "..KBBKKBBK..",
+        "..KbBKKBbK..",
+    ])),
+    ('joggers', 'จ็อกเกอร์', (14, [
+        "...KBWWBK...",
+        "...KBKKBK...",
+        "...KbKKbK...",
+    ])),
+    ('pleated', 'กระโปรงจีบ', (14, [
+        "..KBBBBBBK..",
+        ".KBbBbBbBbK.",
+    ])),
+    ('aline', 'กระโปรงทรงเอ', (14, [
+        "...KBBBBK...",
+        "..KBBBBBBK..",
+        ".KbbbbbbbbK.",
+    ])),
+    ('pencil', 'กระโปรงทรงสอบ', (14, [
+        "...KBBBBK...",
+        "...KBBBBK...",
+        "...KbbbbK...",
+    ])),
+    ('tutu', 'กระโปรงฟู', (14, [
+        "..KBBBBBBK..",
+        "KBbBbBbBbBbK",
+    ])),
+    ('kilt', 'กระโปรงสก็อต', (14, [
+        "..KBBBBBBK..",
+        ".KBWBBWBBWK.",
+    ])),
+    ('sarong', 'ผ้าถุง', (14, [
+        "...KBBBBK...",
+        "..KBWBBWBK..",
+        "..KbbbbbbK..",
+    ])),
 ]
 
 SHOES = [
@@ -198,7 +399,64 @@ SHOES = [
     ('sandals', 'รองเท้าแตะ', (17, [
         "..KSFKKFSK..",
     ])),
+    ('loafers', 'โลฟเฟอร์', (17, [
+        "..KFFKKFFK..",
+    ])),
+    ('hightops', 'หุ้มข้อ', (16, [
+        "...KWKKWK...",
+        "..KFWKKWFK..",
+    ])),
+    ('rain', 'บูทยาง', (15, [
+        "...KWKKWK...",
+        "...KFKKFK...",
+        "..KFFKKFFK..",
+    ])),
+    ('heels', 'ส้นสูง', (17, [
+        "...KFKKFK...",
+    ])),
+    ('slipon', 'สลิปออน', (17, [
+        "..KWFKKFWK..",
+    ])),
+    ('socks', 'ถุงเท้ายาว', (15, [
+        "...KWKKWK...",
+        "...KWKKWK...",
+        "..KFFKKFFK..",
+    ])),
+    ('barefoot', 'เท้าเปล่า', (17, [
+        "..KSSKKSSK..",
+    ])),
+    ('cowboy', 'บูทคาวบอย', (15, [
+        "...KfKKfK...",
+        "..KFFKKFFK..",
+        ".KFFFKKFFFK.",
+    ])),
+    ('platform', 'ส้นตึก', (16, [
+        "...KFKKFK...",
+        "..KffKKffK..",
+    ])),
+    ('strap', 'รัดส้น', (16, [
+        "...KFKKFK...",
+        "..KSFKKFSK..",
+    ])),
 ]
+
+# English names (the game shows these when the language is English)
+EN = {
+    'short': 'Short', 'spiky': 'Spiky', 'buzz': 'Buzz cut', 'side': 'Side part', 'bob': 'Bob', 'long': 'Long',
+    'ponytail': 'Ponytail', 'bun': 'Bun', 'mohawk': 'Mohawk', 'afro': 'Afro', 'curly': 'Curly', 'bowl': 'Bowl cut',
+    'twintails': 'Twin tails', 'slick': 'Slicked back', 'bangs': 'Bangs', 'bald': 'Balding', 'wavy': 'Long waves',
+    'topknot': 'Top knot',
+    'tshirt': 'T-shirt', 'longsleeve': 'Long sleeve', 'collar': 'Collared shirt', 'sweater': 'Sweater',
+    'jacket': 'Jacket', 'tank': 'Tank top', 'hoodie': 'Hoodie', 'striped': 'Striped tee', 'suit': 'Suit & tie',
+    'polo': 'Polo', 'overall': 'Overalls', 'cardigan': 'Cardigan', 'dress': 'Dress', 'labcoat': 'Lab coat',
+    'vest': 'Vest',
+    'pants': 'Trousers', 'shorts': 'Shorts', 'skirt': 'Mini skirt', 'longskirt': 'Long skirt', 'jeans': 'Cuffed jeans',
+    'belted': 'Belted trousers', 'wide': 'Wide leg', 'joggers': 'Joggers', 'pleated': 'Pleated skirt',
+    'aline': 'A-line skirt', 'pencil': 'Pencil skirt', 'tutu': 'Tutu', 'kilt': 'Tartan skirt', 'sarong': 'Sarong',
+    'sneakers': 'Sneakers', 'boots': 'Boots', 'sandals': 'Sandals', 'loafers': 'Loafers', 'hightops': 'High-tops',
+    'rain': 'Rain boots', 'heels': 'Heels', 'slipon': 'Slip-ons', 'socks': 'Long socks', 'barefoot': 'Barefoot',
+    'cowboy': 'Cowboy boots', 'platform': 'Platforms', 'strap': 'Strap sandals',
+}
 
 # Colour choices (main colour; the shade is computed by darkening)
 SKINS = ['#f5cba7', '#e8b583', '#c68642', '#8d5524']
@@ -266,7 +524,7 @@ def write_dart(path):
     def parts(name, items, layer_index):
         lines = ['const List<OwnerPart> %s = [' % name]
         for it in items:
-            lines.append("  OwnerPart('%s', '%s', %s)," % (it[0], it[1], dart_layer(it[layer_index])))
+            lines.append("  OwnerPart('%s', '%s', %s, en: '%s')," % (it[0], it[1], dart_layer(it[layer_index]), EN[it[0]]))
         lines.append('];')
         return '\n'.join(lines)
 
@@ -275,12 +533,14 @@ def write_dart(path):
 
     hair_lines = ['const List<OwnerHair> ownerHair = [']
     for h in HAIR:
-        hair_lines.append("  OwnerHair('%s', '%s', back: %s, front: %s)," % (h[0], h[1], dart_layer(h[2]), dart_layer(h[3])))
+        hair_lines.append("  OwnerHair('%s', '%s', en: '%s', back: %s, front: %s)," % (h[0], h[1], EN[h[0]], dart_layer(h[2]), dart_layer(h[3])))
     hair_lines.append('];')
 
     out = [
         '// GENERATED by tools/owner_parts.py: edit the Python file and re-run it, not this file.',
         '// %d x %d pixel layers for people (cartoon / chibi). Letters are colour roles (see OwnerSprite).' % (W, H),
+        '',
+        "import 'lang.dart';",
         '',
         'class OwnerLayer {',
         '  const OwnerLayer(this.top, this.rows);',
@@ -289,16 +549,20 @@ def write_dart(path):
         '}',
         '',
         'class OwnerPart {',
-        '  const OwnerPart(this.id, this.label, this.layer);',
+        '  const OwnerPart(this.id, this.label, this.layer, {required this.en});',
         '  final String id;',
-        '  final String label;',
+        '  final String label; // Thai',
+        '  final String en;',
+        '  String get name => tr(label, en);',
         '  final OwnerLayer layer;',
         '}',
         '',
         'class OwnerHair {',
-        '  const OwnerHair(this.id, this.label, {this.back, required this.front});',
+        '  const OwnerHair(this.id, this.label, {required this.en, this.back, required this.front});',
         '  final String id;',
-        '  final String label;',
+        '  final String label; // Thai',
+        '  final String en;',
+        '  String get name => tr(label, en);',
         '  final OwnerLayer? back;',
         '  final OwnerLayer front;',
         '}',
@@ -343,7 +607,7 @@ if __name__ == '__main__':
     looks = []
     for i in range(len(HAIR)):
         looks.append(dict(gender='female' if i >= 4 else 'male', hair=i, hairColor=i % len(HAIR_COLORS), skin=i % 4,
-                          top=i % len(TOPS), topColor=i, bottom=i % len(BOTTOMS), bottomColor=(i + 3) % 9,
+                          top=i % len(TOPS), topColor=i % 9, bottom=i % len(BOTTOMS), bottomColor=(i + 3) % 9,
                           shoes=i % len(SHOES), shoeColor=i % 4))
     rnd = random.Random(5)
     for _ in range(9):

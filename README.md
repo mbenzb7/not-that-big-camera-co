@@ -1,4 +1,4 @@
-# Not That Big Camera Company
+# Not That Big Camera Co.
 
 เกมบริหารบริษัทกล้องแบบพิกเซล สไตล์ Game Dev Story ทำด้วย Flutter (Android)
 

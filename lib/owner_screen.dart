@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'new_game_screen.dart';
 import 'owner.dart';
 import 'owner_parts.dart';
+import 'lang.dart';
 import 'theme.dart';
 
 /// Step 1 of a new game: create the company owner (name, gender, hair, skin, clothes, shoes).
@@ -46,7 +47,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
   void _next() {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'ตั้งชื่อเจ้าของก่อนนะ');
+      setState(() => _error = tr('ตั้งชื่อเจ้าของก่อนนะ', 'Name the owner first'));
       return;
     }
     Navigator.of(context).push(MaterialPageRoute(
@@ -63,8 +64,8 @@ class _OwnerScreenState extends State<OwnerScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              Expanded(child: Text('สร้างเจ้าของบริษัท', style: thai(22, color: AppColors.cream, bold: true))),
-              Text('ขั้น 1/2', style: thai(14, color: AppColors.light)),
+              Expanded(child: Text(tr('สร้างเจ้าของบริษัท', 'Create the owner'), style: thai(22, color: AppColors.cream, bold: true))),
+              Text(tr('ขั้น 1/2', 'Step 1/2'), style: thai(14, color: AppColors.light)),
             ]),
             const SizedBox(height: 10),
 
@@ -90,7 +91,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('ชื่อเจ้าของ', style: thai(14, bold: true)),
+                        Text(tr('ชื่อเจ้าของ', 'Owner name'), style: thai(14, bold: true)),
                         const SizedBox(height: 4),
                         TextField(
                           controller: _name,
@@ -98,7 +99,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                           onChanged: (_) => setState(() => _error = null),
                           style: thai(18, bold: true),
                           decoration: InputDecoration(
-                            hintText: 'เช่น คุณเบนซ์',
+                            hintText: tr('เช่น คุณเบนซ์', 'e.g. Benz'),
                             hintStyle: thai(15, color: AppColors.muted),
                             counterText: '',
                             filled: true,
@@ -116,7 +117,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text('เพศ', style: thai(14, bold: true)),
+                        Text(tr('เพศ', 'Gender'), style: thai(14, bold: true)),
                         const SizedBox(height: 4),
                         Row(children: [
                           for (final g in Gender.values) ...[
@@ -140,7 +141,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
                             final g = _look.gender;
                             _look = OwnerLook.random(_random)..gender = g;
                           }),
-                          child: Text('สุ่มหน้าตา', style: thai(14)),
+                          child: Text(tr('สุ่มหน้าตา', 'Random look'), style: thai(14)),
                         ),
                       ],
                     ),
@@ -157,20 +158,20 @@ class _OwnerScreenState extends State<OwnerScreen> {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      _styleRow('ทรงผม', ownerHair.map((h) => h.label).toList(), _look.hair,
+                      _styleRow(tr('ทรงผม', 'Hair'), ownerHair.map((h) => h.name).toList(), _look.hair,
                           (i) => _change(() => _look.hair = i)),
-                      _colorRow('สีผม', ownerHairColors, _look.hairColor, (i) => _change(() => _look.hairColor = i)),
-                      _colorRow('สีผิว', ownerSkins, _look.skin, (i) => _change(() => _look.skin = i)),
-                      _styleRow('เสื้อ', ownerTops.map((t) => t.label).toList(), _look.top,
+                      _colorRow(tr('สีผม', 'Hair colour'), ownerHairColors, _look.hairColor, (i) => _change(() => _look.hairColor = i)),
+                      _colorRow(tr('สีผิว', 'Skin'), ownerSkins, _look.skin, (i) => _change(() => _look.skin = i)),
+                      _styleRow(tr('เสื้อ', 'Top'), ownerTops.map((t) => t.name).toList(), _look.top,
                           (i) => _change(() => _look.top = i)),
-                      _colorRow('สีเสื้อ', ownerClothColors, _look.topColor, (i) => _change(() => _look.topColor = i)),
-                      _styleRow('กางเกง/กระโปรง', ownerBottoms.map((b) => b.label).toList(), _look.bottom,
+                      _colorRow(tr('สีเสื้อ', 'Top colour'), ownerClothColors, _look.topColor, (i) => _change(() => _look.topColor = i)),
+                      _styleRow(tr('กางเกง/กระโปรง', 'Bottoms'), ownerBottoms.map((b) => b.name).toList(), _look.bottom,
                           (i) => _change(() => _look.bottom = i)),
-                      _colorRow('สีกางเกง/กระโปรง', ownerClothColors, _look.bottomColor,
+                      _colorRow(tr('สีกางเกง/กระโปรง', 'Bottoms colour'), ownerClothColors, _look.bottomColor,
                           (i) => _change(() => _look.bottomColor = i)),
-                      _styleRow('รองเท้า', ownerShoes.map((s) => s.label).toList(), _look.shoes,
+                      _styleRow(tr('รองเท้า', 'Shoes'), ownerShoes.map((s) => s.name).toList(), _look.shoes,
                           (i) => _change(() => _look.shoes = i)),
-                      _colorRow('สีรองเท้า', ownerShoeColors, _look.shoeColor, (i) => _change(() => _look.shoeColor = i)),
+                      _colorRow(tr('สีรองเท้า', 'Shoe colour'), ownerShoeColors, _look.shoeColor, (i) => _change(() => _look.shoeColor = i)),
                     ],
                   ),
                 ),
@@ -187,7 +188,7 @@ class _OwnerScreenState extends State<OwnerScreen> {
               color: AppColors.yellow,
               borderColor: AppColors.cream,
               onTap: _next,
-              child: Text('ถัดไป: ตั้งชื่อบริษัท', style: thai(20, bold: true)),
+              child: Text(tr('ถัดไป: ตั้งชื่อบริษัท', 'Next: name the company'), style: thai(20, bold: true)),
             ),
           ],
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lang.dart';
 import 'catalog.dart';
 import 'game_state.dart';
 import 'name_product_screen.dart';
@@ -87,12 +88,12 @@ class _SpecScreenState extends State<SpecScreen> {
             Row(children: [
               const BackSquare(),
               const SizedBox(width: 10),
-              Text('เลือกสเปก', style: thai(22, color: AppColors.cream, bold: true)),
+              Text(tr('เลือกสเปก', 'Choose specs'), style: thai(22, color: AppColors.cream, bold: true)),
               const Spacer(),
               PixelImage(_type.icon, width: 32, height: 32),
             ]),
             const SizedBox(height: 4),
-            Text('${_type.name} × ${widget.theme}', style: thai(14, color: AppColors.light)),
+            Text('${_type.name} × ${L(widget.theme)}', style: thai(14, color: AppColors.light)),
             const SizedBox(height: 8),
             Expanded(
               child: ListView(
@@ -109,10 +110,11 @@ class _SpecScreenState extends State<SpecScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               color: AppColors.brown,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('งบพัฒนา ${baht(cost)} · กำไรต่อชิ้น ${baht(profit)}', style: thai(14, color: AppColors.cream)),
+                Text(tr('งบพัฒนา ${baht(cost)} · กำไรต่อชิ้น ${baht(profit)}', 'Budget ${baht(cost)} · profit per unit ${baht(profit)}'), style: thai(14, color: AppColors.cream)),
                 Text(
-                  'สเปกนี้กับธีม${widget.theme}: รีวิว ${review >= 0 ? '+' : ''}${review.toStringAsFixed(1)} ต่อคน'
-                  '${_type.category == catFilm ? ' · ฟิล์มขายได้ตลอด ไม่มีเลิกขาย' : ''}',
+                  tr('สเปกนี้กับธีม${widget.theme}: รีวิว ${review >= 0 ? '+' : ''}${review.toStringAsFixed(1)} ต่อคน',
+                          'These specs for ${L(widget.theme)}: review ${review >= 0 ? '+' : ''}${review.toStringAsFixed(1)} each') +
+                      (_type.category == catFilm ? tr(' · ฟิล์มขายได้ตลอด ไม่มีเลิกขาย', ' · film sells forever, never leaves the shops') : ''),
                   style: thai(13, color: review > 0 ? AppColors.yellow : AppColors.light),
                 ),
               ]),
@@ -123,7 +125,7 @@ class _SpecScreenState extends State<SpecScreen> {
               color: AppColors.green,
               borderColor: AppColors.cream,
               onTap: _next,
-              child: Text('ถัดไป: ตั้งชื่อสินค้า', style: thai(19, color: AppColors.ink, bold: true)),
+              child: Text(tr('ถัดไป: ตั้งชื่อสินค้า', 'Next: name the product'), style: thai(19, color: AppColors.ink, bold: true)),
             ),
           ],
         ),

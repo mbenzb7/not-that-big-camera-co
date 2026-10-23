@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -48,7 +49,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
   Future<void> _start() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'ตั้งชื่อบริษัทก่อนนะ');
+      setState(() => _error = tr('ตั้งชื่อบริษัทก่อนนะ', 'Name the company first'));
       return;
     }
     final state = GameState.newGame(name, ownerName: widget.ownerName, owner: widget.owner);
@@ -90,7 +91,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     ),
                     child: Column(children: [
                       Text('NOT THAT BIG', style: pixel(18, color: AppColors.red)),
-                      Text('CAMERA COMPANY', style: pixel(28)),
+                      Text('CAMERA CO.', style: pixel(28)),
                     ]),
                   ),
                 ),
@@ -103,7 +104,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     color: const Color(0xD91F2A44),
                     padding: const EdgeInsets.only(left: 14, right: 70),
                     alignment: Alignment.centerLeft,
-                    child: Text('ยินดีต้อนรับ ${widget.ownerName}!',
+                    child: Text(tr('ยินดีต้อนรับ ${widget.ownerName}!', 'Welcome, ${widget.ownerName}!'),
                         style: thai(20, color: AppColors.cream, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ),
                 ),
@@ -120,10 +121,10 @@ class _NewGameScreenState extends State<NewGameScreen> {
                 children: [
                   Row(children: [
                     Expanded(
-                      child: Text('ค.ศ. $startYear · ห้องแถวเล็กๆ ใจกลางเมือง · ทุน ${baht(startingMoney)} · พนักงาน 3 คน',
+                      child: Text(tr('ค.ศ. $startYear · ห้องแถวเล็กๆ ใจกลางเมือง · ทุน ${baht(startingMoney)} · พนักงาน 3 คน', '$startYear · a little shophouse downtown · ${baht(startingMoney)} · 3 staff'),
                           style: thai(14, color: AppColors.light)),
                     ),
-                    Text('ขั้น 2/2', style: thai(14, color: AppColors.light)),
+                    Text(tr('ขั้น 2/2', 'Step 2/2'), style: thai(14, color: AppColors.light)),
                   ]),
                   const SizedBox(height: 12),
                   PixelPanel(
@@ -131,7 +132,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('ตั้งชื่อบริษัทของคุณ', style: thai(16, bold: true)),
+                        Text(tr('ตั้งชื่อบริษัทของคุณ', 'Name your company'), style: thai(16, bold: true)),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _name,
@@ -154,7 +155,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text('ชื่อนี้จะอยู่กับบริษัทตลอดเกม', style: thai(13, color: AppColors.muted)),
+                        Text(tr('ชื่อนี้จะอยู่กับบริษัทตลอดเกม', 'The company keeps this name all game'), style: thai(13, color: AppColors.muted)),
                         const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerLeft,
@@ -162,7 +163,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                             height: 44,
                             borderColor: AppColors.brown,
                             onTap: () => _name.text = _randomName(),
-                            child: Text('สุ่มชื่อให้หน่อย', style: thai(14)),
+                            child: Text(tr('สุ่มชื่อให้หน่อย', 'Random name'), style: thai(14)),
                           ),
                         ),
                       ],
@@ -173,8 +174,8 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
                     child: Text(
-                      'ยี่ห้อกล้อง เลนส์ และอุปกรณ์เสริม ตั้งเองได้ตอนสร้างสินค้าแต่ละชิ้น\n'
-                      'ระวังเงินติดลบ! ถ้าติดลบ $bankruptAfterMonths เดือนติดกัน บริษัทจะล้มละลาย',
+                      tr('ยี่ห้อกล้อง เลนส์ และอุปกรณ์เสริม ตั้งเองได้ตอนสร้างสินค้าแต่ละชิ้น\nระวังเงินติดลบ! ถ้าติดลบ $bankruptAfterMonths เดือนติดกัน บริษัทจะล้มละลาย',
+                          'You name the brands of your cameras, lenses and accessories as you make them\nWatch your money! $bankruptAfterMonths months in a row below zero means bankruptcy'),
                       style: thai(14, color: AppColors.light),
                     ),
                   ),
@@ -190,7 +191,7 @@ class _NewGameScreenState extends State<NewGameScreen> {
                     color: AppColors.yellow,
                     borderColor: AppColors.cream,
                     onTap: _start,
-                    child: Text('เปิดบริษัท!', style: thai(22, bold: true)),
+                    child: Text(tr('เปิดบริษัท!', 'Open the company!'), style: thai(22, bold: true)),
                   ),
                 ],
               ),

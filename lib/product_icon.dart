@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'catalog.dart';
+import 'game_state.dart';
 import 'theme.dart';
+import 'trophy_widgets.dart';
 
 /// Colour pairs (box, label) a film roll's box can get; each new film picks one at random
 /// (`Project.filmColor`, kept by the released product).
@@ -25,6 +27,23 @@ Widget productIcon(String typeId, double size, {int filmColor = -1}) {
   }
   final icon = productTypes.any((t) => t.id == typeId) ? productTypeById(typeId).icon : 'ic_slr';
   return PixelImage(icon, width: size, height: size);
+}
+
+/// A launched product's icon, with a small cup at the top right if it won an award
+/// (gold 1st, silver 2nd, bronze 3rd: the best place it ever got).
+Widget releasedIcon(Released r, double size) {
+  final medal = r.bestMedal;
+  final icon = productIcon(r.typeId, size, filmColor: r.filmColor);
+  if (medal == 0) return icon;
+  final cup = (size * 0.48).clamp(12.0, 40.0).toDouble();
+  return SizedBox(
+    width: size,
+    height: size,
+    child: Stack(clipBehavior: Clip.none, children: [
+      icon,
+      Positioned(right: -cup * 0.3, top: -cup * 0.3, child: CupIcon(medal, size: cup)),
+    ]),
+  );
 }
 
 class _FilmIconPainter extends CustomPainter {

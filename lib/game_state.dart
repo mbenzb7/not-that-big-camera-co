@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'lang.dart';
+
 import 'owner_look.dart';
 
 // Pure Dart (no Flutter) so the rules can be tested and simulated outside the app.
@@ -8,12 +10,21 @@ import 'owner_look.dart';
 /// The four things every product is scored on.
 enum Stat { optic, usability, design, durability }
 
-const Map<Stat, String> statLabel = {
+const Map<Stat, String> _statTh = {
   Stat.optic: 'ออปติก',
   Stat.usability: 'ใช้งาน',
   Stat.design: 'ดีไซน์',
   Stat.durability: 'ทนทาน',
 };
+const Map<Stat, String> _statEn = {
+  Stat.optic: 'Optics',
+  Stat.usability: 'Usability',
+  Stat.design: 'Design',
+  Stat.durability: 'Durability',
+};
+
+/// Stat names in the current language.
+Map<Stat, String> get statLabel => isThai ? _statTh : _statEn;
 
 /// The most points a product can have in one stat (optic, usability, design, durability).
 const int maxStatPoints = 999;
@@ -25,12 +36,9 @@ const int _oldPointScale = 8;
 const int filmColorCount = 10;
 
 /// Film rolls are judged on two things only: colour tone (stored as optic) and character (design).
-const Map<Stat, String> filmStatLabel = {
-  Stat.optic: 'โทนสี',
-  Stat.design: 'เอกลักษณ์',
-  Stat.usability: 'ใช้งาน',
-  Stat.durability: 'ทนทาน',
-};
+Map<Stat, String> get filmStatLabel => isThai
+    ? const {Stat.optic: 'โทนสี', Stat.design: 'เอกลักษณ์', Stat.usability: 'ใช้งาน', Stat.durability: 'ทนทาน'}
+    : const {Stat.optic: 'Colour', Stat.design: 'Character', Stat.usability: 'Usability', Stat.durability: 'Durability'};
 
 /// The stats a product type is scored on.
 List<Stat> productStats(String typeId) => typeId == 'film' ? const [Stat.optic, Stat.design] : Stat.values;
@@ -46,8 +54,10 @@ String statIcon(String? typeId, Stat s) {
 }
 
 /// Company size ladder, shown next to the company name.
-const List<String> ranks = ['Not That Big', 'Kinda Big', 'Pretty Big', 'Very Big'];
-const List<int> rankFans = [0, 1000, 5000, 20000];
+const List<String> ranks = [
+  'Not That Big', 'A Bit Big', 'Kinda Big', 'Fairly Big', 'Pretty Big', 'Quite Big', 'Really Big', 'Very Big',
+];
+const List<int> rankFans = [0, 2000, 10000, 30000, 80000, 200000, 500000, 1000000]; // Very Big = 1 million fans
 
 int rankIndexForFans(int fans) {
   for (var i = rankFans.length - 1; i > 0; i--) {
@@ -65,8 +75,9 @@ const int daysPerMonth = 28; // 4 weeks
 const int daysPerYear = daysPerMonth * 12;
 /// Offices the company can move into: desks for staff, move cost, money needed before the move is offered.
 class Office {
-  const Office(this.name, this.desks, this.moveCost, this.unlockMoney, this.rentMult);
-  final String name;
+  const Office(this.nameTh, this.desks, this.moveCost, this.unlockMoney, this.rentMult);
+  final String nameTh;
+  String get name => L(nameTh);
   final int desks;
   final int moveCost;
   final int unlockMoney;
@@ -81,7 +92,8 @@ const List<Office> offices = [
 const int bankruptAfterMonths = 3; // months in a row below zero
 const int hallOfFameScore = 35; // review total (out of 40) for the Hall of Fame
 
-int rentForRank(int rank) => 15000 * (rank + 1);
+/// Office rent grows with the company's size: ฿15,000 for Not That Big up to ฿60,000 for Very Big.
+int rentForRank(int rank) => 15000 + (45000 * rank / (ranks.length - 1) / 1000).round() * 1000;
 
 /// Salaries, rent and product budgets grow with the years (linear, from 1960).
 const double costGrowthPerYear = 0.04;
@@ -98,8 +110,9 @@ const double profitTax = 0.30;
 // Staff
 
 class Job {
-  const Job(this.name, this.main, this.fromYear);
-  final String name;
+  const Job(this.nameTh, this.main, this.fromYear);
+  final String nameTh;
+  String get name => L(nameTh);
   final Stat main; // the stat this job is good at
   final int fromYear; // can be hired from this year
 }
@@ -108,7 +121,7 @@ const Map<String, Job> jobs = {
   'optic': Job('วิศวกรออปติก', Stat.optic, 1960),
   'design': Job('ดีไซเนอร์', Stat.design, 1960),
   'mech': Job('ช่างกลไก', Stat.durability, 1960),
-  'elec': Job('วิศวกรอิเล็กทรอนิกส์', Stat.usability, 1980),
+  'elec': Job('วิศวกรอิเล็กทรอนิกส์', Stat.usability, 1960), // light meters, flash and later chips
 };
 
 /// Playful made-up names that nod to camera founders and famous photographers.
@@ -123,7 +136,7 @@ const List<String> staffNames = [
 
 class Worker {
   Worker({
-    required this.name,
+    required this.rawName,
     required this.jobId,
     required this.level,
     required this.stats,
@@ -136,7 +149,7 @@ class Worker {
 
   /// One of the over-the-top characters from the Andromeda Galaxy (see [specialStaff]).
   factory Worker.special(SpecialStaff sp) => Worker(
-        name: sp.name,
+        rawName: sp.nameTh,
         jobId: sp.jobId,
         level: sp.level,
         look: OwnerLook(),
@@ -145,11 +158,25 @@ class Worker {
         special: sp.id,
       );
 
+  /// A famous camera person from the Milky Way channel: strong in their job's stat.
+  factory Worker.famous(FamousStaff f, int level, Random r) {
+    final main = jobs[f.jobId]!.main;
+    return Worker(
+      rawName: f.th,
+      jobId: f.jobId,
+      level: level,
+      look: OwnerLook.random(r),
+      stats: {
+        for (final s in Stat.values) s: s == main ? 8 + level * 2 + r.nextInt(5) : 3 + level ~/ 2 + r.nextInt(4),
+      },
+    );
+  }
+
   /// A new hire of [level] for [jobId], with stats that lean towards the job.
   factory Worker.random(Random r, String jobId, int level, {String? name}) {
     final main = jobs[jobId]!.main;
     return Worker(
-      name: name ?? staffNames[r.nextInt(staffNames.length)],
+      rawName: name ?? staffNames[r.nextInt(staffNames.length)],
       jobId: jobId,
       level: level,
       look: OwnerLook.random(r),
@@ -162,7 +189,7 @@ class Worker {
   factory Worker.fromJson(Map<String, dynamic> j) {
     final st = j['stats'] as Map<String, dynamic>;
     return Worker(
-      name: j['name'] as String,
+      rawName: j['name'] as String,
       jobId: j['jobId'] as String,
       level: (j['level'] as num).toInt(),
       look: OwnerLook.fromJson(j['look'] as Map<String, dynamic>),
@@ -174,7 +201,9 @@ class Worker {
     );
   }
 
-  final String name;
+  /// The name as saved (Thai for generated people); [name] shows it in the current language.
+  final String rawName;
+  String get name => L(rawName);
   final String jobId;
   int level;
   final Map<Stat, int> stats;
@@ -196,7 +225,8 @@ class Worker {
   Job get job => jobs[jobId]!;
   /// Base monthly salary (before [costInflation]); experienced people cost a lot more.
   int get salary =>
-      4000 + level * 2500 + level * level * 150 + (jobId == 'elec' ? 2000 : 0) + (special != null ? specialSalary : 0);
+      4000 + level * 2500 + level * level * 150 + (jobId == 'elec' ? 2000 : 0) + (special != null ? specialSalary : 0) +
+      (famousOf(this) != null ? famousSalary : 0);
   int get trainCost => 15000 * level;
   int get hireFee => salary;
 
@@ -210,7 +240,7 @@ class Worker {
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
+        'name': rawName,
         'jobId': jobId,
         'level': level,
         'look': look.toJson(),
@@ -225,65 +255,105 @@ class Worker {
 /// Extra monthly salary for a special character (intergalactic rates).
 const int specialSalary = 150000;
 
+/// Extra monthly salary for a famous name from the Milky Way (stars cost star money).
+const int famousSalary = 80000;
+
+/// Famous people of the camera world from the Milky Way Galaxy channel, with playful parody names
+/// (Thai, English), their job and a line about them.
+class FamousStaff {
+  const FamousStaff(this.th, this.en, this.jobId, this.blurbTh, this.blurbEn);
+  final String th;
+  final String en;
+  final String jobId;
+  final String blurbTh;
+  final String blurbEn;
+  String get name => tr(th, en);
+}
+
+/// The famous camera person this worker is, if they came from the Milky Way.
+FamousStaff? famousOf(Worker w) {
+  for (final f in famousStaff) {
+    if (f.th == w.rawName || f.en == w.rawName) return f;
+  }
+  return null;
+}
+
+const List<FamousStaff> famousStaff = [
+  FamousStaff('โยเซฟ เพ็ทซ์วาลล์', 'Joseph Petzwall', 'optic', 'ปู่ทวดแห่งสูตรเลนส์ โบเก้หมุนวน', 'Grandfather of lens formulas, swirly bokeh'),
+  FamousStaff('แม็กซ์ เบเร็คคิ', 'Max Berekky', 'optic', 'ออกแบบเลนส์ 50 มม. ในฝัน', 'Designs the dream 50mm'),
+  FamousStaff('ลุดวิก เบอร์เทลลี่', 'Ludwig Bertelly', 'optic', 'เลนส์คมจนหั่นกระดาษได้', 'Lenses so sharp they cut paper'),
+  FamousStaff('หลุยส์ ดาแกร์แกร่ง', 'Louis Daguerrgh', 'mech', 'บิดาแห่งการถ่ายภาพ (ภาคล้อเลียน)', 'Father of photography (parody edition)'),
+  FamousStaff('นีเซฟอร์ นีปซ์ปิ๊ป', 'Nicephore Niepsy', 'mech', 'เปิดชัตเตอร์รอได้ 8 ชั่วโมง', 'Happily waits 8 hours for an exposure'),
+  FamousStaff('สตีฟ แซสซั่นนี่', 'Steve Sassony', 'elec', 'สร้างกล้องดิจิทัลตัวแรกจากชิ้นส่วนเหลือ', 'Built the first digital camera from spare parts'),
+  FamousStaff('ไบรซ์ เบเยอร์เบิร์ก', 'Bryce Bayerburger', 'elec', 'จัดสีเขียวสองช่องให้ทุกพิกเซล', 'Gives every pixel two greens'),
+  FamousStaff('แอนนี่ ไลบ์โบแฟลช', 'Annie Lieboflash', 'design', 'ช่างภาพพอร์ตเทรตระดับตำนาน', 'Legendary portrait photographer'),
+  FamousStaff('สตีฟ แม็คเคอร์รี่พัฟ', 'Steve McCurry-Puff', 'design', 'สีสดจนตาค้าง', 'Colours that stop you in your tracks'),
+  FamousStaff('ฟาน โฮ่ฮิ้ว', 'Fan Hoo-Hoo', 'design', 'แสงเงาในตรอกฮ่องกง', 'Light and shadow in Hong Kong alleys'),
+  FamousStaff('ไดโดะ โมริยามามะ', 'Daido Moriyamama', 'design', 'เบลอ แตก หยาบ แต่เท่', 'Blurry, grainy, rough — and cool'),
+  FamousStaff('เซบาสเตียน ซัลกู๊ดโด้', 'Sebastian Salgoodo', 'optic', 'ขาวดำงดงามดั่งภาพวาด', 'Black and white as fine as a painting'),
+];
+
 /// Over-the-top staff from the Andromeda Galaxy recruiting channel. All original characters.
 class SpecialStaff {
-  const SpecialStaff(this.id, this.name, this.jobId, this.level, this.stats, {this.stamina = 0, this.blurb = ''});
+  const SpecialStaff(this.id, this.nameTh, this.jobId, this.level, this.stats, {this.stamina = 0, this.blurbTh = ''});
   final String id; // sprite assets/images/sp_<id>.png
-  final String name;
+  final String nameTh;
+  String get name => L(nameTh);
+  String get blurb => L(blurbTh);
   final String jobId;
   final int level;
   final Map<Stat, int> stats;
   final int stamina; // built-in pillows: energy lasts longer
-  final String blurb;
+  final String blurbTh;
 }
 
 const List<SpecialStaff> specialStaff = [
   SpecialStaff('monkey', 'ลิงจ๋อ จอมเซลฟี่', 'design', 12,
-      {Stat.optic: 30, Stat.usability: 55, Stat.design: 75, Stat.durability: 30}, blurb: 'กดชัตเตอร์ไวที่สุดในจักรวาล'),
+      {Stat.optic: 30, Stat.usability: 55, Stat.design: 75, Stat.durability: 30}, blurbTh: 'กดชัตเตอร์ไวที่สุดในจักรวาล'),
   SpecialStaff('robot', 'หุ่นยนต์ RB-35', 'mech', 15,
       {Stat.optic: 50, Stat.usability: 35, Stat.design: 20, Stat.durability: 90},
-      stamina: 3, blurb: 'ไม่ต้องนอน แค่ชาร์จแบต'),
+      stamina: 3, blurbTh: 'ไม่ต้องนอน แค่ชาร์จแบต'),
   SpecialStaff('wizard', 'พ่อมดแห่งแสงเงา', 'optic', 15,
-      {Stat.optic: 90, Stat.usability: 35, Stat.design: 55, Stat.durability: 30}, blurb: 'เสกเลนส์คมกริบด้วยไม้กายสิทธิ์'),
+      {Stat.optic: 90, Stat.usability: 35, Stat.design: 55, Stat.durability: 30}, blurbTh: 'เสกเลนส์คมกริบด้วยไม้กายสิทธิ์'),
   SpecialStaff('hero', 'กัปตันชัตเตอร์', 'optic', 18,
       {Stat.optic: 65, Stat.usability: 65, Stat.design: 65, Stat.durability: 65},
-      stamina: 1, blurb: 'เก่งทุกด้าน บินมาทำงานทุกเช้า'),
+      stamina: 1, blurbTh: 'เก่งทุกด้าน บินมาทำงานทุกเช้า'),
   SpecialStaff('alien', 'เอเลี่ยนจากแอนโดรเมด้า', 'elec', 16,
-      {Stat.optic: 55, Stat.usability: 90, Stat.design: 40, Stat.durability: 40}, blurb: 'ใช้เทคโนโลยีล้ำหน้าโลก 500 ปี'),
+      {Stat.optic: 55, Stat.usability: 90, Stat.design: 40, Stat.durability: 40}, blurbTh: 'ใช้เทคโนโลยีล้ำหน้าโลก 500 ปี'),
   SpecialStaff('ninja', 'นินจาชัตเตอร์เงียบ', 'mech', 14,
-      {Stat.optic: 35, Stat.usability: 60, Stat.design: 45, Stat.durability: 75}, blurb: 'ทำงานเงียบจนไม่มีใครเห็น'),
+      {Stat.optic: 35, Stat.usability: 60, Stat.design: 45, Stat.durability: 75}, blurbTh: 'ทำงานเงียบจนไม่มีใครเห็น'),
   SpecialStaff('cat', 'แมวส้ม นักรีวิว', 'design', 13,
       {Stat.optic: 40, Stat.usability: 45, Stat.design: 85, Stat.durability: 35},
-      stamina: 2, blurb: 'นอนวันละ 16 ชั่วโมง แต่ดีไซน์เทพ'),
+      stamina: 2, blurbTh: 'นอนวันละ 16 ชั่วโมง แต่ดีไซน์เทพ'),
   SpecialStaff('dino', 'ไดโนเสาร์ เร็กซ์ซี่', 'mech', 16,
-      {Stat.optic: 30, Stat.usability: 25, Stat.design: 40, Stat.durability: 95}, blurb: 'ตกพื้นกี่ครั้งกล้องก็ไม่พัง (แขนสั้นไปหน่อย)'),
+      {Stat.optic: 30, Stat.usability: 25, Stat.design: 40, Stat.durability: 95}, blurbTh: 'ตกพื้นกี่ครั้งกล้องก็ไม่พัง (แขนสั้นไปหน่อย)'),
   SpecialStaff('ghost', 'ผีน้อย บูบู้', 'design', 14,
       {Stat.optic: 45, Stat.usability: 40, Stat.design: 80, Stat.durability: 25},
-      stamina: 3, blurb: 'ไม่เคยกลับบ้าน เพราะไม่มีบ้านให้กลับ'),
+      stamina: 3, blurbTh: 'ไม่เคยกลับบ้าน เพราะไม่มีบ้านให้กลับ'),
   SpecialStaff('astronaut', 'นักบินอวกาศ ออร์บิท', 'optic', 17,
-      {Stat.optic: 85, Stat.usability: 60, Stat.design: 35, Stat.durability: 60}, blurb: 'เคยถ่ายรูปโลกจากดวงจันทร์มาแล้ว'),
+      {Stat.optic: 85, Stat.usability: 60, Stat.design: 35, Stat.durability: 60}, blurbTh: 'เคยถ่ายรูปโลกจากดวงจันทร์มาแล้ว'),
   SpecialStaff('panda', 'แพนด้า ป๋องแป๋ง', 'design', 13,
       {Stat.optic: 35, Stat.usability: 75, Stat.design: 70, Stat.durability: 40},
-      stamina: 1, blurb: 'ขึ้นกล้องทุกมุม ลูกค้ารักมาก'),
+      stamina: 1, blurbTh: 'ขึ้นกล้องทุกมุม ลูกค้ารักมาก'),
   SpecialStaff('vampire', 'เคานต์แสงจันทร์', 'optic', 16,
-      {Stat.optic: 90, Stat.usability: 30, Stat.design: 60, Stat.durability: 35}, blurb: 'ถ่ายกลางคืนเก่งที่สุดในโลก แต่เกลียดแฟลช'),
+      {Stat.optic: 90, Stat.usability: 30, Stat.design: 60, Stat.durability: 35}, blurbTh: 'ถ่ายกลางคืนเก่งที่สุดในโลก แต่เกลียดแฟลช'),
 ];
 
 List<Worker> startingStaff() => [
       Worker(
-          name: 'ออสการ์ บาร์แน็ก',
+          rawName: 'ออสการ์ บาร์แน็ก',
           jobId: 'optic',
           level: 3,
           look: OwnerLook(hair: 2, hairColor: 4, skin: 0, top: 2, topColor: 5, bottom: 0, bottomColor: 6),
           stats: {Stat.optic: 9, Stat.usability: 3, Stat.design: 2, Stat.durability: 4}),
       Worker(
-          name: 'วิเวียน ไมเยอร์',
+          rawName: 'วิเวียน ไมเยอร์',
           jobId: 'design',
           level: 3,
           look: OwnerLook(gender: Gender.female, hair: 4, hairColor: 1, skin: 1, top: 3, topColor: 0, bottom: 3, bottomColor: 8),
           stats: {Stat.optic: 2, Stat.usability: 4, Stat.design: 8, Stat.durability: 2}),
       Worker(
-          name: 'จอร์จ อีสต์มอน',
+          rawName: 'จอร์จ อีสต์มอน',
           jobId: 'mech',
           level: 2,
           look: OwnerLook(hair: 3, hairColor: 0, skin: 2, top: 1, topColor: 2, bottom: 0, bottomColor: 7, shoes: 1),
@@ -460,8 +530,12 @@ class Released {
     Map<String, List<String>>? specs,
     this.floor = 0,
     this.filmColor = -1,
+    Map<Stat, double>? ratings,
+    List<Medal>? medals,
   })  : history = history ?? [],
-        specs = specs ?? {};
+        specs = specs ?? {},
+        ratings = ratings ?? {},
+        medals = medals ?? [];
 
   factory Released.fromJson(Map<String, dynamic> j) => Released(
         name: j['name'] as String,
@@ -482,6 +556,12 @@ class Released {
         specs: specsFromJson(j['specs']),
         floor: (j['floor'] as num?)?.toDouble() ?? 0,
         filmColor: (j['filmColor'] as num?)?.toInt() ?? -1,
+        ratings: {
+          for (final e in (j['ratings'] as Map<String, dynamic>? ?? const {}).entries)
+            if (Stat.values.any((st) => st.name == e.key))
+              Stat.values.byName(e.key): (e.value as num).toDouble(),
+        },
+        medals: [for (final m in (j['medals'] as List<dynamic>? ?? const [])) Medal.fromJson(m as Map<String, dynamic>)],
       );
 
   final String name;
@@ -509,6 +589,17 @@ class Released {
   /// Film rolls: box colours (see `Project.filmColor`).
   final int filmColor;
 
+  /// How good this product is at each stat, 0–10 like one reviewer's score (for the yearly awards).
+  /// Older saves have none: then every stat counts as the average review.
+  final Map<Stat, double> ratings;
+  double rating(Stat st) => ratings[st] ?? score / 4;
+
+  /// Places won at the yearly awards (1st, 2nd, 3rd).
+  final List<Medal> medals;
+
+  /// Best place won (1 = gold, 2 = silver, 3 = bronze), 0 = none. Shown as a cup on the product icon.
+  int get bestMedal => medals.isEmpty ? 0 : medals.map((m) => m.place).reduce(min);
+
   int get lastMonthUnits => history.isEmpty ? 0 : history.last;
   bool get hallOfFame => score >= hallOfFameScore;
   bool get canMakeSequel => hallOfFame && !sequelMade;
@@ -532,21 +623,41 @@ class Released {
         'specs': specs,
         'floor': floor,
         'filmColor': filmColor,
+        if (ratings.isNotEmpty) 'ratings': {for (final e in ratings.entries) e.key.name: (e.value * 100).round() / 100},
+        if (medals.isNotEmpty) 'medals': [for (final m in medals) m.toJson()],
       };
 }
 
-/// A won award.
-class Trophy {
-  const Trophy(this.year, this.title, this.detail);
+/// A place won by a product at the yearly awards.
+class Medal {
+  const Medal(this.year, this.award, this.place);
+  factory Medal.fromJson(Map<String, dynamic> j) =>
+      Medal((j['year'] as num).toInt(), j['award'] as String, (j['place'] as num).toInt());
+  final int year;
+  final String award; // award id (see `awardDefs` in sim.dart)
+  final int place; // 1..3
+  Map<String, dynamic> toJson() => {'year': year, 'award': award, 'place': place};
+}
 
-  factory Trophy.fromJson(Map<String, dynamic> j) =>
-      Trophy((j['year'] as num).toInt(), j['title'] as String, j['detail'] as String? ?? '');
+/// A won award (a cup in the history): yearly awards (1st–3rd) and PhotoExpo wins.
+class Trophy {
+  const Trophy(this.year, this.title, this.detail, {this.kind = '', this.place = 1});
+
+  factory Trophy.fromJson(Map<String, dynamic> j) => Trophy(
+        (j['year'] as num).toInt(),
+        j['title'] as String,
+        j['detail'] as String? ?? '',
+        kind: j['kind'] as String? ?? ((j['title'] as String).contains('Expo') ? 'expo' : 'award'),
+        place: (j['place'] as num?)?.toInt() ?? 1,
+      );
 
   final int year;
   final String title;
   final String detail;
+  final String kind; // 'expo', or 'award:<award id>' ('award' in older saves)
+  final int place; // 1 gold, 2 silver, 3 bronze
 
-  Map<String, dynamic> toJson() => {'year': year, 'title': title, 'detail': detail};
+  Map<String, dynamic> toJson() => {'year': year, 'title': title, 'detail': detail, 'kind': kind, 'place': place};
 }
 
 // ---------------------------------------------------------------------------
@@ -605,7 +716,7 @@ class RepairJob {
 class GameState {
   GameState({
     required this.companyName,
-    this.ownerName = 'เจ้าของ',
+    this.ownerName = 'Owner',
     OwnerLook? owner,
     required this.money,
     required this.fans,
@@ -632,13 +743,15 @@ class GameState {
     this.yearProfit = 0,
     Set<String>? decor,
     this.cloudSavedAt = 0,
+    Map<String, int>? achievements,
   })  : decor = decor ?? <String>{},
+        achievements = achievements ?? <String, int>{},
         owner = owner ?? OwnerLook(),
         unlocked = unlocked ?? <String>{},
         comboUses = comboUses ?? <String, int>{},
         trophies = trophies ?? <Trophy>[];
 
-  factory GameState.newGame(String companyName, {String ownerName = 'เจ้าของ', OwnerLook? owner}) => GameState(
+  factory GameState.newGame(String companyName, {String ownerName = 'Owner', OwnerLook? owner}) => GameState(
         companyName: companyName,
         ownerName: ownerName,
         owner: owner,
@@ -693,6 +806,9 @@ class GameState {
         yearProfit: (j['yearProfit'] as num?)?.toInt() ?? 0,
         decor: {for (final d in (j['decor'] as List<dynamic>? ?? const [])) d as String},
         cloudSavedAt: (j['cloudSavedAt'] as num?)?.toInt() ?? 0,
+        achievements: {
+          for (final e in (j['achievements'] as Map<String, dynamic>? ?? const {}).entries) e.key: (e.value as num).toInt(),
+        },
       );
 
   String companyName;
@@ -734,6 +850,9 @@ class GameState {
 
   /// Milliseconds since epoch of the last save (local or cloud); used to pick the newer save.
   int cloudSavedAt;
+
+  /// Unlocked trophy badges: achievement id (see `achievements` in achievements.dart) → year.
+  Map<String, int> achievements;
 
   int get rankIndex => rankIndexForFans(fans);
   int get year => yearOf(day);
@@ -779,6 +898,7 @@ class GameState {
         'yearProfit': yearProfit,
         'decor': decor.toList(),
         'cloudSavedAt': cloudSavedAt,
+        'achievements': achievements,
       };
 }
 
@@ -794,7 +914,13 @@ int monthOf(int day) => (day % daysPerYear) ~/ daysPerMonth + 1;
 /// Day counter → "ค.ศ. 1960 · เดือน 1 · สัปดาห์ 1".
 String dateLabel(int day) {
   final w = (day % daysPerMonth) ~/ 7 + 1;
-  return 'ค.ศ. ${yearOf(day)} · เดือน ${monthOf(day)} · สัปดาห์ $w';
+  return tr('ค.ศ. ${yearOf(day)} · เดือน ${monthOf(day)} · สัปดาห์ $w', 'Year ${yearOf(day)} · Month ${monthOf(day)} · Week $w');
+}
+
+/// How long the company has been going: "เล่นมา 5 ปี 3 เดือน" / "Played 5 yr 3 mo".
+String playedLabel(int day) {
+  final y = day ~/ daysPerYear, m = (day % daysPerYear) ~/ daysPerMonth;
+  return tr('เล่นมา $y ปี $m เดือน', 'Played $y yr $m mo');
 }
 
 /// 1234567 → "1,234,567"
@@ -814,7 +940,7 @@ String baht(int n) => n < 0 ? '-฿${commas(-n)}' : '฿${commas(n)}';
 /// Months as Thai text: 6 → "6 เดือน", 18 → "1 ปี 6 เดือน", 24 → "2 ปี".
 String monthsLabel(int months) {
   final y = months ~/ 12, m = months % 12;
-  if (y == 0) return '$m เดือน';
-  if (m == 0) return '$y ปี';
-  return '$y ปี $m เดือน';
+  if (y == 0) return tr('$m เดือน', '$m mo');
+  if (m == 0) return tr('$y ปี', '$y yr');
+  return tr('$y ปี $m เดือน', '$y yr $m mo');
 }

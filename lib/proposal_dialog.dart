@@ -6,6 +6,7 @@ import 'catalog.dart';
 import 'game_state.dart';
 import 'owner.dart';
 import 'sim.dart';
+import 'lang.dart';
 import 'theme.dart';
 import 'worker_sprite.dart';
 
@@ -107,7 +108,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
               arrow('◀', -1),
               Expanded(
                 child: Column(children: [
-                  Text(p.phase == 0 ? 'เขียนข้อเสนอ · ขั้น${phase.name}' : 'ใครทำขั้น${phase.name}?',
+                  Text(p.phase == 0 ? tr('เขียนข้อเสนอ · ขั้น${phase.name}', 'Write the proposal · ${phase.name}') : tr('ใครทำขั้น${phase.name}?', 'Who does ${phase.name}?'),
                       style: thai(16, color: AppColors.cream, bold: true)),
                   Text('${_index + 1}/${_writers.length}', style: pixel(14, color: AppColors.yellow)),
                 ]),
@@ -123,7 +124,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 color: i == null ? AppColors.yellow : (s.workers[i].present ? AppColors.green : AppColors.creamDark),
-                child: Text(i == null ? 'คนนอก' : (s.workers[i].present ? 'อยู่' : 'ไม่อยู่'),
+                child: Text(i == null ? tr('คนนอก', 'Outsider') : (s.workers[i].present ? tr('อยู่', 'In') : tr('ไม่อยู่', 'Away')),
                     style: thai(12, color: i != null && s.workers[i].present ? AppColors.cream : AppColors.brown, bold: true)),
               ),
             ]),
@@ -165,7 +166,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
                     ),
                     const SizedBox(height: 4),
                     Row(children: [
-                      Text('พลัง', style: thai(11, color: AppColors.red, bold: true)),
+                      Text(tr('พลัง', 'Power'), style: thai(11, color: AppColors.red, bold: true)),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Container(
@@ -206,9 +207,9 @@ class _ProposalPickerState extends State<_ProposalPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: Row(children: [
-              Text('ค่าจ้าง', style: thai(14, color: AppColors.optic)),
+              Text(tr('ค่าจ้าง', 'Fee'), style: thai(14, color: AppColors.optic)),
               const Spacer(),
-              Text(w.cost == 0 ? 'ฟรี' : baht(w.cost), style: pixel(18, color: w.cost == 0 ? AppColors.durability : AppColors.brown)),
+              Text(w.cost == 0 ? tr('ฟรี', 'Free') : baht(w.cost), style: pixel(18, color: w.cost == 0 ? AppColors.durability : AppColors.brown)),
             ]),
           ),
           Padding(
@@ -216,11 +217,11 @@ class _ProposalPickerState extends State<_ProposalPicker> {
             child: Text(
               problem ??
                   (i == null
-                      ? 'คนนอกไม่เหนื่อย แต่ต้องจ่ายเงิน และไม่มีหัวหน้าขั้นจากทีมเรา'
+                      ? tr('คนนอกไม่เหนื่อย แต่ต้องจ่ายเงิน และไม่มีหัวหน้าขั้นจากทีมเรา', 'Outsiders don\'t get tired, but cost money, and nobody from our team leads the phase')
                       : (s.workers[i].present
-                              ? 'พลังงาน -${proposalEnergy.round()}% แล้วเป็นหัวหน้าขั้นนี้'
-                              : 'ทำจากบ้าน: พักนานขึ้นอีก $homePushDays วัน (กลับมาอีก ${s.workers[i].awayDays + homePushDays} วัน) แล้วเป็นหัวหน้าขั้นนี้') +
-                          (star ? ' · ★ ถนัดขั้นนี้ แต้มมากกว่า' : '')),
+                              ? tr('พลังงาน -${proposalEnergy.round()}% แล้วเป็นหัวหน้าขั้นนี้', 'Energy -${proposalEnergy.round()}%, then leads this phase')
+                              : tr('ทำจากบ้าน: พักนานขึ้นอีก $homePushDays วัน (กลับมาอีก ${s.workers[i].awayDays + homePushDays} วัน) แล้วเป็นหัวหน้าขั้นนี้', 'From home: rests $homePushDays days longer (back in ${s.workers[i].awayDays + homePushDays} days), then leads this phase')) +
+                          (star ? tr(' · ★ ถนัดขั้นนี้ แต้มมากกว่า', ' · ★ their speciality: more points') : '')),
               style: thai(12, color: problem == null ? AppColors.muted : AppColors.red),
               textAlign: TextAlign.center,
             ),
@@ -232,7 +233,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
                 child: PixelButton(
                   height: 46,
                   onTap: () => Navigator.of(context).pop(),
-                  child: Text('ไว้ทีหลัง', style: thai(15)),
+                  child: Text(tr('ไว้ทีหลัง', 'Later'), style: thai(15)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -243,7 +244,7 @@ class _ProposalPickerState extends State<_ProposalPicker> {
                   color: problem == null ? AppColors.yellow : AppColors.creamDark,
                   borderColor: AppColors.brown,
                   onTap: problem == null ? () => Navigator.of(context).pop(w) : null,
-                  child: Text(p.phase == 0 ? 'ให้คนนี้เขียน' : 'ให้คนนี้ทำ', style: thai(16, bold: true)),
+                  child: Text(p.phase == 0 ? tr('ให้คนนี้เขียน', 'This one writes it') : tr('ให้คนนี้ทำ', 'This one does it'), style: thai(16, bold: true)),
                 ),
               ),
             ]),
@@ -284,8 +285,8 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
     final p = s.project!;
     final type = productTypeById(p.typeId);
     final w = widget.writer;
-    final writerIndex = w.name == 'ที่ปรึกษาชื่อดัง' ? 1 : 0;
-    final doing = widget.first ? 'เขียนข้อเสนอ' : 'ทำขั้น${widget.phase.name}';
+    final writerIndex = w.name == tr('ที่ปรึกษาชื่อดัง', 'Star Consultant') ? 1 : 0;
+    final doing = widget.first ? tr('เขียนข้อเสนอ', 'writing the proposal') : tr('ทำขั้น${widget.phase.name}', 'working on ${widget.phase.name}');
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
@@ -304,7 +305,7 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                 child: Text(w.name, style: thai(17, color: AppColors.cream, bold: true), textAlign: TextAlign.center),
               ),
               const SizedBox(height: 8),
-              Text(done ? '$doingเสร็จแล้ว!' : 'กำลัง$doing${'.' * (1 + (t * 9).floor() % 3)}',
+              Text(done ? tr('$doingเสร็จแล้ว!', 'Finished ${widget.first ? 'the proposal' : widget.phase.name}!') : tr('กำลัง$doing${'.' * (1 + (t * 9).floor() % 3)}', '${doing[0].toUpperCase()}${doing.substring(1)}${'.' * (1 + (t * 9).floor() % 3)}'),
                   style: thai(17, color: AppColors.optic, bold: true), textAlign: TextAlign.center),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -334,7 +335,7 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                     ),
                     Expanded(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Text('$times ครั้ง', style: thai(18, color: AppColors.optic, bold: true)),
+                        Text(tr('$times ครั้ง', '$times times'), style: thai(18, color: AppColors.optic, bold: true)),
                         const SizedBox(height: 6),
                         Wrap(spacing: 10, runSpacing: 4, alignment: WrapAlignment.center, children: [
                           for (final e in widget.result.gains.entries)
@@ -356,10 +357,10 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
                   !widget.first
-                      ? (done ? 'ขั้น${widget.phase.name}คืบหน้าไปเยอะ! (กระแส +${widget.result.hype})' : 'ลุยขั้น${widget.phase.name}...')
+                      ? (done ? tr('ขั้น${widget.phase.name}คืบหน้าไปเยอะ! (กระแส +${widget.result.hype})', 'Big progress on ${widget.phase.name}! (hype +${widget.result.hype})') : tr('ลุยขั้น${widget.phase.name}...', 'Tackling ${widget.phase.name}...'))
                       : done
-                          ? 'งั้นทำ${type.name}สำหรับสาย${p.theme}กันเลย! (กระแส +${widget.result.hype})'
-                          : 'ถ้าเป็น${type.name}สำหรับสาย${p.theme}ล่ะก็...',
+                          ? tr('งั้นทำ${type.name}สำหรับสาย${p.theme}กันเลย! (กระแส +${widget.result.hype})', 'Let\'s make a ${type.name} for ${L(p.theme)}! (hype +${widget.result.hype})')
+                          : tr('ถ้าเป็น${type.name}สำหรับสาย${p.theme}ล่ะก็...', 'A ${type.name} for ${L(p.theme)}, you say...'),
                   style: thai(15),
                   textAlign: TextAlign.center,
                 ),
@@ -371,7 +372,7 @@ class _WritingDialogState extends State<_WritingDialog> with SingleTickerProvide
                   color: done ? AppColors.yellow : AppColors.creamDark,
                   borderColor: AppColors.brown,
                   onTap: done ? () => Navigator.of(context).pop() : () => _anim.value = 1,
-                  child: Text(done ? (widget.first ? 'เริ่มพัฒนา!' : 'ทำต่อ!') : 'ข้าม', style: thai(16, bold: true)),
+                  child: Text(done ? (widget.first ? tr('เริ่มพัฒนา!', 'Start developing!') : tr('ทำต่อ!', 'Carry on!')) : tr('ข้าม', 'Skip'), style: thai(16, bold: true)),
                 ),
               ),
             ]);

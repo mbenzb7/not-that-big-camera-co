@@ -1,8 +1,10 @@
+import 'lang.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import 'cloud.dart';
+import 'storage.dart';
 import 'title_screen.dart';
 import 'theme.dart';
 
@@ -52,6 +54,7 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
 
   /// Starts Firebase (if set up). The saves are picked on the title screen.
   Future<void> _boot() async {
+    await loadLanguage();
     await CloudSave.instance.init();
   }
 
@@ -135,19 +138,19 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
     return Column(
       children: [
         const Spacer(flex: 3),
-        const PixelImage('logo', width: 16 * 10, height: 12 * 10),
+        const PixelImage('title_camera', width: 64 * 3, height: 48 * 3),
         const SizedBox(height: 28),
         Text('NOT THAT BIG', style: pixel(34, color: AppColors.cream)),
-        Text('CAMERA COMPANY', style: pixel(30, color: AppColors.yellow)),
+        Text('CAMERA CO.', style: pixel(30, color: AppColors.yellow)),
         const SizedBox(height: 10),
-        Text('บริษัทกล้องเล็ก ๆ ที่ฝันใหญ่', style: thai(16, color: AppColors.light)),
+        Text(tr('บริษัทกล้องเล็ก ๆ ที่ฝันใหญ่', 'A small camera company with big dreams'), style: thai(16, color: AppColors.light)),
         const Spacer(flex: 2),
         Opacity(
           opacity: _open.isCompleted && blink ? 1 : 0,
-          child: Text('แตะเพื่อเริ่ม', style: thai(16, color: AppColors.cream, bold: true)),
+          child: Text(tr('แตะเพื่อเริ่ม', 'TAP TO START'), style: thai(16, color: AppColors.cream, bold: true)),
         ),
         const Spacer(),
-        Text('ค.ศ. 1960 – ปัจจุบัน', style: thai(12, color: AppColors.slateLine)),
+        Text(tr('ค.ศ. 1960 – ปัจจุบัน', '1960 – today'), style: thai(12, color: AppColors.slateLine)),
         const SizedBox(height: 24),
       ],
     );
@@ -195,11 +198,12 @@ class _ShutterPainter extends CustomPainter {
 
   static const int _blades = 6;
   static const double _curve = 1.1; // how much the blades bend
-  static const _base = Color(0xFF2B2D33);
-  static const _alt = Color(0xFF34373E);
-  static const _shine = Color(0xFF4A4E57);
-  static const _seam = Color(0xFF8A8F99);
-  static const _dark = Color(0xFF16181D);
+  // 25% darker than the menu metal
+  static const _base = Color(0xFF202226);
+  static const _alt = Color(0xFF27292E);
+  static const _shine = Color(0xFF383A41);
+  static const _seam = Color(0xFF686B73);
+  static const _dark = Color(0xFF101216);
 
   @override
   void paint(Canvas canvas, Size size) {

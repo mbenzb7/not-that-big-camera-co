@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
           children: [
             Text('PHOTO WEEKLY', style: pixel(14, color: AppColors.red)),
             const SizedBox(height: 4),
-            Text('รีวิว ${widget.productName}', style: thai(22, bold: true), textAlign: TextAlign.center),
+            Text(tr('รีวิว ${widget.productName}', '${widget.productName} reviews'), style: thai(22, bold: true), textAlign: TextAlign.center),
             const SizedBox(height: 12),
             for (var row = 0; row < 2; row++)
               Padding(
@@ -87,9 +88,9 @@ class _ReviewDialogState extends State<ReviewDialog> {
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                       color: AppColors.brown,
-                      child: Text('เข้า Hall of Fame!', style: thai(16, color: AppColors.yellow, bold: true)),
+                      child: Text(tr('เข้า Hall of Fame!', 'Hall of Fame!'), style: thai(16, color: AppColors.yellow, bold: true)),
                     ),
-                    Text('ทำภาคต่อ (Version ถัดไป) ได้จากหน้าพัฒนา',
+                    Text(tr('ทำภาคต่อ (Version ถัดไป) ได้จากหน้าพัฒนา', 'You can make a sequel (next version) from the Develop screen'),
                         style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
                   ],
                   const SizedBox(height: 12),
@@ -98,10 +99,10 @@ class _ReviewDialogState extends State<ReviewDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('แฟนใหม่ +${commas(widget.newFans)}', style: thai(15, color: AppColors.design, bold: true)),
-                        Text('แต้มวิจัย +${widget.researchPoints}', style: thai(15, color: AppColors.optic, bold: true)),
-                        Text('คาดว่าเดือนแรกจะขายได้ราว ${commas(widget.expectedUnits)} ชิ้น', style: thai(15)),
-                        Text('ยอดขายจะเข้ามาทุกเดือน จนกว่าความนิยมจะหมด', style: thai(13, color: AppColors.muted)),
+                        Text(tr('แฟนใหม่ +${commas(widget.newFans)}', 'New fans +${commas(widget.newFans)}'), style: thai(15, color: AppColors.design, bold: true)),
+                        Text(tr('แต้มวิจัย +${widget.researchPoints}', 'Research points +${widget.researchPoints}'), style: thai(15, color: AppColors.optic, bold: true)),
+                        Text(tr('คาดว่าเดือนแรกจะขายได้ราว ${commas(widget.expectedUnits)} ชิ้น', 'Expected first-month sales: about ${commas(widget.expectedUnits)} units'), style: thai(15)),
+                        Text(tr('ยอดขายจะเข้ามาทุกเดือน จนกว่าความนิยมจะหมด', 'Sales come in every month until interest fades'), style: thai(13, color: AppColors.muted)),
                       ],
                     ),
                   ),
@@ -119,7 +120,7 @@ class _ReviewDialogState extends State<ReviewDialog> {
                   foregroundColor: AppColors.brown,
                   shape: const RoundedRectangleBorder(side: BorderSide(color: AppColors.brown, width: 3)),
                 ),
-                child: Text('วางขาย!', style: thai(20, bold: true)),
+                child: Text(tr('วางขาย!', 'Launch!'), style: thai(20, bold: true)),
               ),
             ),
           ],

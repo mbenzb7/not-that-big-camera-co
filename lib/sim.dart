@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'catalog.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'specs.dart';
 
 // Pure Dart game rules. The office screen calls simulateDay() on every tick and turns the
@@ -45,8 +46,10 @@ const int filmMonthsOnSale = 36; // film rolls: exactly 3 years (their demand ne
 int monthsOnSaleFor(Released r) => r.evergreen ? filmMonthsOnSale : maxMonthsOnSale;
 const double sequelScoreBonus = 1.0;
 const double sequelDemandBonus = 1.3;
-const int awardFans = 1500;
-const double awardDemandBoost = 1.5;
+const int awardFans = 1500; // fans for 1st place in 1960 (2nd and 3rd get a share, see below)
+const List<double> awardPlaceFans = [1.0, 0.35, 0.15];
+const double statAwardFans = 0.6; // stat awards (design, durability …) are smaller than Camera of the Year
+const List<double> awardPlaceDemand = [1.5, 1.2, 1.1]; // sales boost by place
 const int repairOffers = 3; // jobs on the board each month
 // Repair job tiers (easy, fair, hard): spare time the job leaves (our weekly points × weeks ÷ work)
 // and how much more it pays.
@@ -134,7 +137,7 @@ DayEvents simulateDay(GameState s, Random r) {
   }
   if (s.day % daysPerYear == 0) {
     e.awardsYear = s.year - 1;
-    e.news = eraNews[s.year];
+    e.news = eraNews[s.year] == null ? null : L(eraNews[s.year]!);
   }
   if (s.day % daysPerYear == (expoMonth - 1) * daysPerMonth) e.expo = true;
   return e;
@@ -312,12 +315,12 @@ int repairDifficulty(GameState s, RepairJob job) {
   return 2;
 }
 
-const List<String> repairDifficultyLabel = ['ง่าย', 'พอไหว', 'ยาก'];
+List<String> get repairDifficultyLabel => isThai ? const ['ง่าย', 'พอไหว', 'ยาก'] : const ['Easy', 'Fair', 'Hard'];
 
 /// Takes a job from the board. Returns an error message instead when it can't start.
 String? startJob(GameState s, RepairJob job) {
-  if (s.project != null) return 'กำลังพัฒนาสินค้าอยู่ รับงานซ่อมไม่ได้';
-  if (s.job != null) return 'มีงานซ่อมค้างอยู่แล้ว';
+  if (s.project != null) return tr('กำลังพัฒนาสินค้าอยู่ รับงานซ่อมไม่ได้', 'A product is in development: no repair jobs now');
+  if (s.job != null) return tr('มีงานซ่อมค้างอยู่แล้ว', 'There is already a repair job in progress');
   s.job = job;
   return null;
 }
@@ -370,6 +373,17 @@ void _jobDay(GameState s, RepairJob job, Random r, DayEvents e) {
 // ---------------------------------------------------------------------------
 // Starting a product and choosing leads
 
+/// The model name to use so the product's full name is unique: "SR-1", then "SR-1 #2", "SR-1 #3"…
+String uniqueModelName(GameState s, String brand, String model) {
+  final taken = {for (final r in s.released) r.name.toLowerCase(), if (s.project != null) s.project!.fullName.toLowerCase()};
+  if (!taken.contains('$brand $model'.toLowerCase())) return model;
+  var n = 2;
+  while (taken.contains('$brand $model #$n'.toLowerCase())) {
+    n++;
+  }
+  return '$model #$n';
+}
+
 /// Box colours for a new film roll: random, never the same as the films we already made
 /// (once every colour has been used, only the last film's colours are avoided).
 int newFilmColor(GameState s, [Random? rnd]) {
@@ -384,10 +398,10 @@ int newFilmColor(GameState s, [Random? rnd]) {
 
 /// Pays for the product and starts it. Returns an error message instead when it can't start.
 String? startProject(GameState s, Project p) {
-  if (s.project != null) return 'กำลังพัฒนาสินค้าอื่นอยู่';
-  if (s.job != null) return 'มีงานซ่อมค้างอยู่ ทำให้เสร็จก่อน';
+  if (s.project != null) return tr('กำลังพัฒนาสินค้าอื่นอยู่', 'Another product is in development');
+  if (s.job != null) return tr('มีงานซ่อมค้างอยู่ ทำให้เสร็จก่อน', 'Finish the repair job first');
   final cost = projectCost(p.typeId, p.specs, year: s.year);
-  if (s.money < cost) return 'เงินทุนไม่พอ (ต้องใช้ ${baht(cost)})';
+  if (s.money < cost) return tr('เงินทุนไม่พอ (ต้องใช้ ${baht(cost)})', 'Not enough money (need ${baht(cost)})');
   s.money -= cost;
   s.project = p;
   if (p.typeId == 'film' && p.filmColor < 0) p.filmColor = newFilmColor(s); // a new box every time
@@ -478,6 +492,28 @@ class ReviewResult {
   bool get hallOfFame => total >= hallOfFameScore;
 }
 
+/// Points a reviewer expects in each stat for [p] this year.
+double expectedPerStat(GameState s, Project p) {
+  final type = productTypeById(p.typeId);
+  final n = productStats(p.typeId).length;
+  return min(maxExpectedPerStat,
+      type.days * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
+}
+
+/// How good [p] is at each of its stats, 0–10 (meeting expectations ≈ 6, bugs pull it down).
+Map<Stat, double> statRatings(GameState s, Project p) {
+  final per = expectedPerStat(s, p);
+  return {
+    for (final st in productStats(p.typeId))
+      st: () {
+        final ratio = p.points[st]! / per;
+        return (9.5 * ratio / (ratio + 0.6) + (comboFit(p.typeId, p.theme) - 2) * 0.5 - p.defects * bugPenalty)
+            .clamp(0.0, 10.0)
+            .toDouble();
+      }(),
+  };
+}
+
 ReviewResult reviewProject(GameState s, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
@@ -543,6 +579,7 @@ Released launchProduct(GameState s, ReviewResult review) {
     specs: {for (final e in p.specs.entries) e.key: List.of(e.value)},
     floor: type.category == catFilm ? review.demand * filmFloor : 0,
     filmColor: p.filmColor,
+    ratings: statRatings(s, p),
   );
   s.released.add(product);
   s.project = null;
@@ -563,11 +600,8 @@ String suggestedModelName(GameState s, ProductType type, String brand, {Specs sp
   final hint = specModelHint(type.id, specs);
   final last = s.released.lastWhere((r) => r.typeId == type.id, orElse: () => Released(name: '', score: 0));
   var model = hint ?? (last.name.isEmpty ? type.modelHint : nextModelName(last.model));
-  final taken = {for (final r in s.released) r.name};
-  while (taken.contains('$brand $model')) {
-    model = nextModelName(model);
-  }
-  return model;
+  // A name we already used keeps its name and gets " #2", " #3"… (Color 200 → Color 200 #2).
+  return uniqueModelName(s, brand, model);
 }
 
 // ---------------------------------------------------------------------------
@@ -652,11 +686,11 @@ MonthReport endMonth(GameState s, Random r) {
 
 /// Starts a research item. Returns an error message instead when it can't start.
 String? startResearch(GameState s, ResearchItem item) {
-  if (s.researching != null) return 'กำลังวิจัย ${researchById(s.researching!).name} อยู่';
-  if (s.unlocked.contains(item.id)) return 'วิจัยเสร็จไปแล้ว';
-  if (s.year < item.fromYear) return 'ยังเร็วเกินไป รอถึงปี ${item.fromYear}';
-  if (s.research < item.points) return 'แต้มวิจัยไม่พอ (มี ${s.research} ต้องใช้ ${item.points})';
-  if (s.money < item.cost) return 'เงินไม่พอ (ต้องใช้ ${baht(item.cost)})';
+  if (s.researching != null) return tr('กำลังวิจัย ${researchById(s.researching!).name} อยู่', 'Already researching ${researchById(s.researching!).name}');
+  if (s.unlocked.contains(item.id)) return tr('วิจัยเสร็จไปแล้ว', 'Already researched');
+  if (s.year < item.fromYear) return tr('ยังเร็วเกินไป รอถึงปี ${item.fromYear}', 'Too early: wait until ${item.fromYear}');
+  if (s.research < item.points) return tr('แต้มวิจัยไม่พอ (มี ${s.research} ต้องใช้ ${item.points})', 'Not enough research points (have ${s.research}, need ${item.points})');
+  if (s.money < item.cost) return tr('เงินไม่พอ (ต้องใช้ ${baht(item.cost)})', 'Not enough money (need ${baht(item.cost)})');
   s.research -= item.points;
   s.money -= item.cost;
   s.researching = item.id;
@@ -672,24 +706,35 @@ List<RecruitChannel> openChannels(GameState s) => recruitChannels.where((c) => c
 
 /// Pays for an ad and returns three applicants (or an error message when there isn't enough money).
 (List<Worker>, String?) placeAd(GameState s, RecruitChannel c, Random r) {
-  if (s.money < c.cost) return (const <Worker>[], 'เงินไม่พอลงประกาศ (ต้องใช้ ${baht(c.cost)})');
+  if (s.money < c.cost) return (const <Worker>[], tr('เงินไม่พอลงประกาศ (ต้องใช้ ${baht(c.cost)})', 'Not enough money for the ad (need ${baht(c.cost)})'));
   if (c.id == andromeda) {
     // Up to three special characters the company doesn't employ yet.
     final taken = {for (final w in s.workers) w.special};
     final pool = specialStaff.where((sp) => !taken.contains(sp.id)).toList()..shuffle(r);
-    if (pool.isEmpty) return (const <Worker>[], 'ตัวละครพิเศษทุกคนอยู่บริษัทเราแล้ว!');
+    if (pool.isEmpty) return (const <Worker>[], tr('ตัวละครพิเศษทุกคนอยู่บริษัทเราแล้ว!', 'Every special character already works for us!'));
     s.money -= c.cost;
     return ([for (final sp in pool.take(3)) Worker.special(sp)], null);
   }
+  if (c.id == milkyWay) {
+    // Famous camera people (parody names) not on the staff yet.
+    final taken = {for (final w in s.workers) w.rawName};
+    final pool = famousStaff.where((f) => !taken.contains(f.th) && !taken.contains(f.en)).toList()..shuffle(r);
+    if (pool.isEmpty) return (const <Worker>[], tr('คนดังทุกคนอยู่บริษัทเราแล้ว!', 'Every famous name already works for us!'));
+    s.money -= c.cost;
+    return ([for (final f in pool.take(3)) Worker.famous(f, c.minLevel + r.nextInt(c.maxLevel - c.minLevel + 1), r)], null);
+  }
   s.money -= c.cost;
   final openJobs = jobs.entries.where((e) => e.value.fromYear <= s.year).map((e) => e.key).toList();
+  final others = openJobs.where((j) => j != 'elec').toList();
+  String pickJob() =>
+      openJobs.contains('elec') && (others.isEmpty || r.nextDouble() < elecApplicantShare) ? 'elec' : others[r.nextInt(others.length)];
   final taken = s.workers.map((w) => w.name).toSet();
   final names = staffNames.where((n) => !taken.contains(n)).toList()..shuffle(r);
   final applicants = [
     for (var i = 0; i < 3; i++)
       Worker.random(
         r,
-        openJobs[r.nextInt(openJobs.length)],
+        pickJob(),
         c.minLevel + r.nextInt(c.maxLevel - c.minLevel + 1),
         name: names.isEmpty ? null : names[i % names.length],
       ),
@@ -699,9 +744,9 @@ List<RecruitChannel> openChannels(GameState s) => recruitChannels.where((c) => c
 
 /// Hires an applicant. Returns an error message instead when it isn't possible.
 String? hire(GameState s, Worker w) {
-  if (s.workers.length >= s.maxStaff) return 'โต๊ะเต็มแล้ว (${s.maxStaff} คน)';
+  if (s.workers.length >= s.maxStaff) return tr('โต๊ะเต็มแล้ว (${s.maxStaff} คน)', 'All desks are taken (${s.maxStaff})');
   final fee = s.pay(w.hireFee);
-  if (s.money < fee) return 'เงินไม่พอจ้าง ${w.name} (ค่าแรกเข้า ${baht(fee)})';
+  if (s.money < fee) return tr('เงินไม่พอจ้าง ${w.name} (ค่าแรกเข้า ${baht(fee)})', 'Not enough money to hire ${w.name} (signing fee ${baht(fee)})');
   s.money -= fee;
   s.workers.add(w);
   return null;
@@ -713,9 +758,9 @@ int severancePay(Worker w, [int year = startYear]) => (w.salary * severanceMonth
 
 /// Lets worker [i] go (pays severance). Returns an error message instead when it isn't possible.
 String? fireWorker(GameState s, int i) {
-  if (s.workers.length <= 1) return 'ต้องมีพนักงานเหลืออย่างน้อย 1 คน';
+  if (s.workers.length <= 1) return tr('ต้องมีพนักงานเหลืออย่างน้อย 1 คน', 'You need at least 1 staff member');
   final pay = severancePay(s.workers[i], s.year);
-  if (s.money < pay) return 'เงินไม่พอจ่ายค่าชดเชย (${baht(pay)})';
+  if (s.money < pay) return tr('เงินไม่พอจ่ายค่าชดเชย (${baht(pay)})', 'Not enough money for severance (${baht(pay)})');
   s.money -= pay;
   s.workers.removeAt(i);
   _forgetWorker(s, i, removed: true);
@@ -725,7 +770,7 @@ String? fireWorker(GameState s, int i) {
 /// Lets worker [i] go and gives their desk to [newcomer] (severance + hire fee).
 String? replaceWorker(GameState s, int i, Worker newcomer) {
   final cost = severancePay(s.workers[i], s.year) + s.pay(newcomer.hireFee);
-  if (s.money < cost) return 'เงินไม่พอ (ค่าชดเชย + ค่าแรกเข้า ${baht(cost)})';
+  if (s.money < cost) return tr('เงินไม่พอ (ค่าชดเชย + ค่าแรกเข้า ${baht(cost)})', 'Not enough money (severance + signing fee ${baht(cost)})');
   s.money -= cost;
   s.workers[i] = newcomer;
   _forgetWorker(s, i, removed: false);
@@ -758,30 +803,51 @@ void _forgetWorker(GameState s, int i, {required bool removed}) {
 }
 
 // ---------------------------------------------------------------------------
-// PhotoExpo: booth contest judged by votes
+// PhotoExpo: a camera show. Fans walk the hall; the booth that draws the most visitors wins.
+
+/// This year's show names for the three booth sizes (small local fair → big world show).
+/// They change every year (always the same for a given year).
+List<String> expoEventNames(int year) {
+  final r = Random(year * 7919);
+  String pick(List<(String, String)> pool) {
+    final e = pool[r.nextInt(pool.length)];
+    return tr(e.$1, e.$2);
+  }
+
+  return [
+    pick(expoSmallNames),
+    pick(expoMediumNames),
+    pick(expoLargeNames),
+  ].map((n) => '$n $year').toList();
+}
 
 class ExpoEntry {
   ExpoEntry(this.name, this.score, {this.ours = false});
   final String name;
-  final double score;
+  final double score; // how much the booth pulls people in
   final bool ours;
-  int votes = 0;
+  int visitors = 0;
 }
 
 class ExpoResult {
-  const ExpoResult(this.entries, this.judgeVotes, this.place, this.fansGained, this.trophy,
+  const ExpoResult(this.event, this.boothIndex, this.entries, this.place, this.fansGained, this.trophy,
       {this.orders = 0, this.hype = 0, this.salesBoost = false});
+  final String event; // the show's name this year
+  final int boothIndex; // 0 small, 1 medium, 2 large
   final List<ExpoEntry> entries; // in booth order (ours first)
-  final List<int> judgeVotes; // entry index each judge voted for
   final int place; // 0 = first
   final int fansGained;
   final Trophy? trophy;
   final int orders; // baht from shops that ordered at the show
   final int hype; // added to the product in development
   final bool salesBoost; // first place: products on sale sell more
+
+  int get totalVisitors => entries.fold(0, (a, e) => a + e.visitors);
+  List<ExpoEntry> get ranking => List.of(entries)
+    ..sort((a, b) => b.visitors != a.visitors ? b.visitors.compareTo(a.visitors) : (a.ours ? 1 : -1));
 }
 
-/// Popularity of our booth before the vote.
+/// How strongly our booth pulls people in.
 double ourBoothScore(GameState s, Booth booth, List<int> staff) {
   var score = booth.base.toDouble();
   for (final i in staff) {
@@ -794,8 +860,12 @@ double ourBoothScore(GameState s, Booth booth, List<int> staff) {
   return score;
 }
 
+/// People who come to the show (all booths together).
+int expoCrowd(int boothIndex, int year) => (expoCrowdBase * boothFansMult[boothIndex] * (1 + (year - startYear) * expoGrowthPerYear)).round();
+
 ExpoResult runExpo(GameState s, int boothIndex, List<int> staff, Random r) {
   final booth = booths[boothIndex];
+  final event = expoEventNames(s.year)[boothIndex];
   s.money -= booth.cost;
   final entries = <ExpoEntry>[ExpoEntry(s.companyName, ourBoothScore(s, booth, staff), ours: true)];
   final rivals = List.of(rivalBrands)..shuffle(r);
@@ -804,32 +874,23 @@ ExpoResult runExpo(GameState s, int boothIndex, List<int> staff, Random r) {
     entries.add(ExpoEntry('${rivals[i]} Camera', (35 + r.nextInt(60)) * eraBoost));
   }
 
-  // Each judge picks a booth, more likely the more popular it is (score squared).
-  final weights = entries.map((e) => e.score * e.score).toList();
+  // Visitors split by pull (score squared, with a little luck per booth).
+  final crowd = expoCrowd(boothIndex, s.year);
+  final weights = [for (final e in entries) e.score * e.score * (0.8 + r.nextDouble() * 0.4)];
   final sum = weights.fold(0.0, (a, b) => a + b);
-  final votes = <int>[];
-  for (var j = 0; j < expoJudges; j++) {
-    var roll = r.nextDouble() * sum;
-    var pick = 0;
-    for (var k = 0; k < weights.length; k++) {
-      roll -= weights[k];
-      if (roll <= 0) {
-        pick = k;
-        break;
-      }
-    }
-    entries[pick].votes += 1;
-    votes.add(pick);
+  for (var k = 0; k < entries.length; k++) {
+    entries[k].visitors = (crowd * weights[k] / sum).round();
   }
 
   final ranking = List.of(entries)
-    ..sort((a, b) => b.votes != a.votes ? b.votes.compareTo(a.votes) : b.score.compareTo(a.score));
+    ..sort((a, b) => b.visitors != a.visitors ? b.visitors.compareTo(a.visitors) : (a.ours ? 1 : -1));
   final place = ranking.indexWhere((e) => e.ours);
-  final ourVotes = entries[0].votes;
+  // Our share of the crowd, counted like the old 5 judge votes.
+  final share = entries[0].visitors / max(1, crowd) * expoJudges;
   final grow = 1 + (s.year - startYear) * expoGrowthPerYear;
   final luck = 0.75 + r.nextDouble() * 0.5;
-  final fans = ((expoFans[place] * boothFansMult[boothIndex] * grow + ourVotes * expoFansPerVote * grow +
-              s.fans * expoFansShare * ourVotes) *
+  final fans = ((expoFans[place] * boothFansMult[boothIndex] * grow + share * expoFansPerVote * grow +
+              s.fans * expoFansShare * share) *
           luck)
       .round();
   s.fans += fans;
@@ -854,70 +915,125 @@ ExpoResult runExpo(GameState s, int boothIndex, List<int> staff, Random r) {
   }
   Trophy? trophy;
   if (place == 0) {
-    trophy = Trophy(s.year, 'บูธยอดเยี่ยม PhotoExpo ${s.year}', '${booth.name} · ${entries[0].votes} โหวต');
+    trophy = Trophy(s.year, tr('บูธยอดนิยม $event', 'Most Popular Booth, $event'),
+        tr('ผู้เข้าชม ${commas(entries[0].visitors)} คน', '${commas(entries[0].visitors)} visitors'),
+        kind: 'expo');
     s.trophies.add(trophy);
   }
-  return ExpoResult(entries, votes, place, fans, trophy, orders: orders, hype: hype, salesBoost: boost);
+  return ExpoResult(event, boothIndex, entries, place, fans, trophy, orders: orders, hype: hype, salesBoost: boost);
 }
 
 // ---------------------------------------------------------------------------
-// Camera of the Year
+// Yearly awards: a ceremony with a category per product kind and per stat.
 
-const Map<String, String> awardTitles = {
-  catCamera: 'Camera of the Year',
-  catLens: 'Lens of the Year',
-  catAccessory: 'Accessory of the Year',
-  catFilm: 'Film of the Year',
-};
+class AwardDef {
+  const AwardDef(this.id, this.th, this.en, {this.category, this.stat});
+  final String id;
+  final String th;
+  final String en;
+  final String? category; // product kind award (judged on the whole review) ...
+  final Stat? stat; // ... or a stat award (judged on that stat, cameras / lenses / accessories)
+  String get title => tr(th, en);
+}
+
+const List<AwardDef> awardDefs = [
+  AwardDef('camera', 'กล้องเทพแห่งปี', 'Camera of the Year', category: catCamera),
+  AwardDef('lens', 'เลนส์เทพแห่งปี', 'Lens of the Year', category: catLens),
+  AwardDef('accessory', 'อุปกรณ์เสริมแห่งปี', 'Accessory of the Year', category: catAccessory),
+  AwardDef('film', 'ฟิล์มแห่งปี', 'Film of the Year', category: catFilm),
+  AwardDef('optic', 'ภาพคมชัดยอดเยี่ยม', 'Best Image Quality', stat: Stat.optic),
+  AwardDef('design', 'ดีไซน์สวยที่สุด', 'Best Design', stat: Stat.design),
+  AwardDef('usability', 'ใช้งานง่ายที่สุด', 'Easiest to Use', stat: Stat.usability),
+  AwardDef('durability', 'ทนทานที่สุด', 'Toughest Build', stat: Stat.durability),
+];
+
+AwardDef awardById(String id) => awardDefs.firstWhere((a) => a.id == id, orElse: () => awardDefs.first);
+
+const int awardJudges = 4; // each raises a 0–10 paddle for every entrant
 
 class AwardNominee {
-  const AwardNominee(this.name, this.score, {this.ours = false});
+  AwardNominee(this.name, this.typeId, this.scores, {this.ours = false, this.filmColor = -1, this.product});
   final String name;
-  final int score;
+  final String typeId; // for the icon
+  final List<int> scores; // one per judge, 0..10
   final bool ours;
+  final int filmColor;
+  final Released? product; // ours only
+  int get total => scores.fold(0, (a, b) => a + b);
 }
 
 class AwardCategory {
-  const AwardCategory(this.category, this.nominees, this.winner);
-  final String category;
-  final List<AwardNominee> nominees;
-  final int winner; // index into nominees
-  bool get weWon => nominees[winner].ours;
-  String get title => awardTitles[category]!;
+  AwardCategory(this.award, this.nominees, this.places, this.fans);
+  final AwardDef award;
+  final List<AwardNominee> nominees; // in stage order
+  final List<int> places; // places[i] = finishing place (1..4) of nominees[i]
+  final int fans; // fans we gained here
+  String get title => award.title;
+  int get winner => places.indexOf(1);
+  int get ourIndex => nominees.indexWhere((n) => n.ours);
+  int get ourPlace => places[ourIndex];
+  bool get weWon => ourPlace == 1;
 }
 
-/// Our best product of [year] in each category against three rivals. Categories we had
-/// nothing in are skipped. Winning gives a trophy, fans and a sales boost.
-List<AwardCategory> cameraOfTheYear(GameState s, int year, Random r) {
-  const suffixes = ['X', 'Pro ', 'S', 'Z', 'Max ', 'Neo '];
+/// Our best product of [year] for each award against three rivals; awards we had nothing for
+/// are skipped. 1st–3rd place give the product a medal (gold / silver / bronze), fans and sales;
+/// 1st also a cup in the trophy history.
+List<AwardCategory> yearAwards(GameState s, int year, Random r) {
+  const suffixes = ['X', 'Pro ', 'S', 'Z', 'Max ', 'Neo ', 'GT', 'Mk'];
+  final grow = 1 + (year - startYear) * expoGrowthPerYear;
   final result = <AwardCategory>[];
-  for (final cat in categories) {
-    final ours = s.released.where((p) => p.year == year && productTypeById(p.typeId).category == cat).toList()
-      ..sort((a, b) => b.score.compareTo(a.score));
-    if (ours.isEmpty) continue;
-    final best = ours.first;
+  for (final a in awardDefs) {
+    final eligible = s.released.where((p) {
+      if (p.year != year) return false;
+      final cat = productTypeById(p.typeId).category;
+      if (a.category != null) return cat == a.category;
+      return cat != catFilm && productStats(p.typeId).contains(a.stat);
+    }).toList();
+    if (eligible.isEmpty) continue;
+    double base(Released p) => a.stat == null ? p.score / 4 : p.rating(a.stat!);
+    eligible.sort((x, y) => base(y).compareTo(base(x)));
+    final best = eligible.first;
+    List<int> judge(double b) =>
+        [for (var j = 0; j < awardJudges; j++) (b + r.nextDouble() * 1.6 - 0.8).round().clamp(0, 10).toInt()];
     final rivals = List.of(rivalBrands)..shuffle(r);
     final nominees = <AwardNominee>[
-      AwardNominee(best.name, best.score, ours: true),
+      AwardNominee(best.name, best.typeId, judge(base(best)), ours: true, filmColor: best.filmColor, product: best),
       for (var i = 0; i < 3; i++)
-        AwardNominee('${rivals[i]} ${suffixes[r.nextInt(suffixes.length)]}${r.nextInt(9) + 1}',
-            min(39, 21 + r.nextInt(14) + (year - startYear) ~/ 6)), // rivals get better over the years
+        AwardNominee(
+          '${rivals[i]} ${suffixes[r.nextInt(suffixes.length)]}${r.nextInt(9) + 1}',
+          best.typeId,
+          // rivals get better over the years
+          judge(min(9.6, (23 + r.nextInt(13) + (year - startYear) ~/ 5) / 4)),
+          filmColor: best.typeId == 'film' ? r.nextInt(12) : -1,
+        ),
     ]..shuffle(r);
-    var winner = 0;
-    for (var i = 1; i < nominees.length; i++) {
-      final a = nominees[i], w = nominees[winner];
-      if (a.score > w.score || (a.score == w.score && !a.ours)) winner = i; // ties go to the rival
+    // Rank by total; ties go to the rival.
+    final order = List.generate(nominees.length, (i) => i)
+      ..sort((x, y) {
+        final d = nominees[y].total - nominees[x].total;
+        if (d != 0) return d;
+        return (nominees[x].ours ? 1 : 0) - (nominees[y].ours ? 1 : 0);
+      });
+    final places = List.filled(nominees.length, 0);
+    for (var k = 0; k < order.length; k++) {
+      places[order[k]] = k + 1;
     }
-    final category = AwardCategory(cat, nominees, winner);
-    if (category.weWon) {
-      s.trophies.add(Trophy(year, '${category.title} $year', best.name));
-      s.fans += awardFans;
-      if (best.onSale) best.demand *= awardDemandBoost;
+    final ourPlace = places[nominees.indexWhere((n) => n.ours)];
+    var fans = 0;
+    if (ourPlace <= 3) {
+      fans = (awardFans * awardPlaceFans[ourPlace - 1] * grow * (a.stat == null ? 1 : statAwardFans)).round();
+      s.fans += fans;
+      best.medals.add(Medal(year, a.id, ourPlace));
+      if (best.onSale) best.demand *= awardPlaceDemand[ourPlace - 1];
+      s.trophies.add(Trophy(year, '${a.th} $year', best.name, kind: 'award:${a.id}', place: ourPlace));
     }
-    result.add(category);
+    result.add(AwardCategory(a, nominees, places, fans));
   }
   return result;
 }
+
+/// Older name kept for the balance bot and tests.
+List<AwardCategory> cameraOfTheYear(GameState s, int year, Random r) => yearAwards(s, year, r);
 
 // ---------------------------------------------------------------------------
 // Items and offices
@@ -929,19 +1045,19 @@ int itemCost(GameState s, Item item) => item.money ? shopPrice(item.cost, s.year
 String? useItem(GameState s, Item item, int i) {
   final w = s.workers[i];
   final cost = itemCost(s, item);
-  if (item.money && s.money < cost) return 'เงินไม่พอ (ต้องใช้ ${baht(cost)})';
-  if (!item.money && s.ideaPoints < cost) return 'ไอเดียพอยต์ไม่พอ (มี ${s.ideaPoints} ต้องใช้ $cost)';
+  if (item.money && s.money < cost) return tr('เงินไม่พอ (ต้องใช้ ${baht(cost)})', 'Not enough money (need ${baht(cost)})');
+  if (!item.money && s.ideaPoints < cost) return tr('ไอเดียพอยต์ไม่พอ (มี ${s.ideaPoints} ต้องใช้ $cost)', 'Not enough idea points (have ${s.ideaPoints}, need $cost)');
   switch (item.kind) {
     case ItemKind.energy:
-      if (!w.present) return '${w.name} ไม่อยู่ออฟฟิศ';
-      if (w.energy >= 100) return '${w.name} พลังงานเต็มอยู่แล้ว';
+      if (!w.present) return tr('${w.name} ไม่อยู่ออฟฟิศ', '${w.name} is not in the office');
+      if (w.energy >= 100) return tr('${w.name} พลังงานเต็มอยู่แล้ว', '${w.name} already has full energy');
       w.energy = min(100, w.energy + item.amount);
     case ItemKind.wakeUp:
-      if (w.present && w.energy >= 100) return '${w.name} พลังงานเต็มอยู่แล้ว';
+      if (w.present && w.energy >= 100) return tr('${w.name} พลังงานเต็มอยู่แล้ว', '${w.name} already has full energy');
       w.energy = 100;
       w.awayDays = 0;
     case ItemKind.stamina:
-      if (w.stamina >= maxStamina) return '${w.name} มีหมอนครบ $maxStamina ใบแล้ว';
+      if (w.stamina >= maxStamina) return tr('${w.name} มีหมอนครบ $maxStamina ใบแล้ว', '${w.name} already has $maxStamina pillows');
       w.stamina += 1;
     case ItemKind.stats:
       for (final e in item.stats.entries) {
@@ -962,10 +1078,10 @@ List<Ad> openAds(GameState s) => ads.where((a) => a.fromYear <= s.year).toList()
 /// Buys an ad for the product in development. Returns an error message instead when it can't.
 String? buyAd(GameState s, Ad ad) {
   final p = s.project;
-  if (p == null) return 'ยังไม่มีสินค้าที่กำลังพัฒนา ลงโฆษณาไม่ได้';
-  if (p.hype >= maxHype) return 'กระแสเต็มแล้ว ($maxHype)';
+  if (p == null) return tr('ยังไม่มีสินค้าที่กำลังพัฒนา ลงโฆษณาไม่ได้', 'Nothing in development to advertise');
+  if (p.hype >= maxHype) return tr('กระแสเต็มแล้ว ($maxHype)', 'Hype is maxed out ($maxHype)');
   final cost = shopPrice(ad.cost, s.year);
-  if (s.money < cost) return 'เงินไม่พอ (ต้องใช้ ${baht(cost)})';
+  if (s.money < cost) return tr('เงินไม่พอ (ต้องใช้ ${baht(cost)})', 'Not enough money (need ${baht(cost)})');
   s.money -= cost;
   p.hype = min(maxHype, p.hype + ad.hype);
   return null;
@@ -973,9 +1089,9 @@ String? buyAd(GameState s, Ad ad) {
 
 /// Buys an office decoration (once). Returns an error message instead when it can't.
 String? buyDecor(GameState s, Decor d) {
-  if (s.decor.contains(d.id)) return 'มี${d.name}แล้ว';
+  if (s.decor.contains(d.id)) return tr('มี${d.name}แล้ว', 'Already have the ${d.name}');
   final cost = shopPrice(d.cost, s.year);
-  if (s.money < cost) return 'เงินไม่พอ (ต้องใช้ ${baht(cost)})';
+  if (s.money < cost) return tr('เงินไม่พอ (ต้องใช้ ${baht(cost)})', 'Not enough money (need ${baht(cost)})');
   s.money -= cost;
   s.decor.add(d.id);
   return null;
@@ -988,8 +1104,8 @@ String? buyDecor(GameState s, Decor d) {
 /// (if that empties them, they go home to rest). Returns an error message instead when it can't.
 String? trainWorker(GameState s, int i, Random r) {
   final w = s.workers[i];
-  if (!w.present) return '${w.name} ไม่อยู่ออฟฟิศ รอกลับมาก่อน';
-  if (s.money < s.pay(w.trainCost)) return 'เงินไม่พอส่ง ${w.name} ไปอบรม';
+  if (!w.present) return tr('${w.name} ไม่อยู่ออฟฟิศ รอกลับมาก่อน', '${w.name} is not in the office; wait until they are back');
+  if (s.money < s.pay(w.trainCost)) return tr('เงินไม่พอส่ง ${w.name} ไปอบรม', 'Not enough money to send ${w.name} to training');
   s.money -= s.pay(w.trainCost);
   w.train(r);
   w.energy -= trainEnergy;
@@ -1013,9 +1129,9 @@ List<ProposalWriter> proposalWriters(GameState s) {
   return [
     for (final i in staff)
       ProposalWriter(s.workers[i].name, s.workers[i].job.name, 0, s.workers[i].stats, s.workers[i].level, worker: i),
-    ProposalWriter('นักเขียนฟรีแลนซ์', 'ฟรีแลนซ์', price(freelancerCost),
+    ProposalWriter(tr('นักเขียนฟรีแลนซ์', 'Freelance Writer'), tr('ฟรีแลนซ์', 'Freelancer'), price(freelancerCost),
         {for (final st in Stat.values) st: 4 + years ~/ 3}, 2 + years ~/ 10),
-    ProposalWriter('ที่ปรึกษาชื่อดัง', 'ที่ปรึกษา', price(consultantCost),
+    ProposalWriter(tr('ที่ปรึกษาชื่อดัง', 'Star Consultant'), tr('ที่ปรึกษา', 'Consultant'), price(consultantCost),
         {for (final st in Stat.values) st: 10 + years ~/ 2}, 6 + years ~/ 8),
   ];
 }
@@ -1029,7 +1145,7 @@ class ProposalResult {
 
 /// Why [w] can't do the phase now, or null. (Staff resting at home can: they work from home.)
 String? proposalProblem(GameState s, ProposalWriter w) {
-  if (s.money < w.cost) return 'เงินไม่พอจ้าง${w.name} (${baht(w.cost)})';
+  if (s.money < w.cost) return tr('เงินไม่พอจ้าง${w.name} (${baht(w.cost)})', 'Not enough money to hire the ${w.name} (${baht(w.cost)})');
   return null;
 }
 
@@ -1105,8 +1221,8 @@ Office? nextOffice(GameState s) => s.officeLevel + 1 < offices.length ? offices[
 /// Moves to the next office. Returns an error message instead when it isn't possible.
 String? moveOffice(GameState s) {
   final next = nextOffice(s);
-  if (next == null) return 'อยู่ออฟฟิศที่ดีที่สุดแล้ว';
-  if (s.money < next.unlockMoney) return 'ต้องมีเงินถึง ${baht(next.unlockMoney)} ก่อน';
+  if (next == null) return tr('อยู่ออฟฟิศที่ดีที่สุดแล้ว', 'Already in the best office');
+  if (s.money < next.unlockMoney) return tr('ต้องมีเงินถึง ${baht(next.unlockMoney)} ก่อน', 'You need ${baht(next.unlockMoney)} first');
   s.money -= next.moveCost;
   s.officeLevel += 1;
   s.officeOffered = max(s.officeOffered, s.officeLevel);

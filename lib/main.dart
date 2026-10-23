@@ -16,7 +16,7 @@ class NotThatBigCameraApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Not That Big Camera Company',
+      title: 'Not That Big Camera Co.',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         fontFamily: 'Kanit',

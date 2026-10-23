@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -43,22 +44,22 @@ class CloudSave {
 
   /// Google sign-in, then Firebase sign-in with the Google token. Returns an error message, or null.
   Future<String?> signIn() async {
-    if (!available) return 'ยังไม่ได้ตั้งค่า Firebase (ดูวิธีตั้งค่าในหน้านี้)';
+    if (!available) return tr('ยังไม่ได้ตั้งค่า Firebase (ดูวิธีตั้งค่าในหน้านี้)', 'Firebase is not set up (see this screen for how)');
     try {
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
-      if (idToken == null) return 'ล็อกอินไม่สำเร็จ (ไม่ได้รับ token จาก Google)';
+      if (idToken == null) return tr('ล็อกอินไม่สำเร็จ (ไม่ได้รับ token จาก Google)', 'Sign-in failed (no token from Google)');
       await FirebaseAuth.instance
           .signInWithCredential(GoogleAuthProvider.credential(idToken: idToken))
           .timeout(_timeout);
       return null;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return 'ยกเลิกการล็อกอินแล้ว';
-      return 'ล็อกอินไม่สำเร็จ: ${e.description ?? e.code.name}';
+      if (e.code == GoogleSignInExceptionCode.canceled) return tr('ยกเลิกการล็อกอินแล้ว', 'Sign-in cancelled');
+      return tr('ล็อกอินไม่สำเร็จ: ${e.description ?? e.code.name}', 'Sign-in failed: ${e.description ?? e.code.name}');
     } on TimeoutException {
-      return 'เชื่อมต่อนานเกินไป ลองใหม่อีกครั้ง';
+      return tr('เชื่อมต่อนานเกินไป ลองใหม่อีกครั้ง', 'Connection timed out, try again');
     } catch (e) {
-      return 'ล็อกอินไม่สำเร็จ: $e';
+      return tr('ล็อกอินไม่สำเร็จ: $e', 'Sign-in failed: $e');
     }
   }
 
@@ -77,7 +78,7 @@ class CloudSave {
   /// Uploads the save into [slot]. Returns an error message, or null.
   Future<String?> upload(GameState s, int slot) async {
     final user = _user;
-    if (user == null) return 'ยังไม่ได้ล็อกอิน';
+    if (user == null) return tr('ยังไม่ได้ล็อกอิน', 'Not signed in');
     try {
       if (s.cloudSavedAt == 0) s.cloudSavedAt = DateTime.now().millisecondsSinceEpoch;
       await _slots(user.uid).doc('$slot').set({'data': jsonEncode(s.toJson()), 'savedAt': s.cloudSavedAt}).timeout(_timeout);
@@ -87,16 +88,16 @@ class CloudSave {
       }, SetOptions(merge: true)).timeout(_timeout);
       return null;
     } on TimeoutException {
-      return 'อัปโหลดไม่ทัน (เน็ตช้าหรือออฟไลน์) เซฟในเครื่องแล้ว';
+      return tr('อัปโหลดไม่ทัน (เน็ตช้าหรือออฟไลน์) เซฟในเครื่องแล้ว', 'Upload timed out (slow or offline); saved on this phone');
     } catch (e) {
-      return 'เซฟขึ้นคลาวด์ไม่สำเร็จ: $e';
+      return tr('เซฟขึ้นคลาวด์ไม่สำเร็จ: $e', 'Cloud save failed: $e');
     }
   }
 
   /// The save in [slot] on the cloud (null when there is none), or an error message.
   Future<(GameState?, String?)> download(int slot) async {
     final user = _user;
-    if (user == null) return (null, 'ยังไม่ได้ล็อกอิน');
+    if (user == null) return (null, tr('ยังไม่ได้ล็อกอิน', 'Not signed in'));
     try {
       final snap = await _slots(user.uid).doc('$slot').get().timeout(_timeout);
       var data = snap.data();
@@ -110,9 +111,9 @@ class CloudSave {
       if (at is num && state.cloudSavedAt == 0) state.cloudSavedAt = at.toInt();
       return (state, null);
     } on TimeoutException {
-      return (null, 'โหลดไม่ทัน (เน็ตช้าหรือออฟไลน์)');
+      return (null, tr('โหลดไม่ทัน (เน็ตช้าหรือออฟไลน์)', 'Load timed out (slow or offline)'));
     } catch (e) {
-      return (null, 'โหลดเซฟจากคลาวด์ไม่สำเร็จ: $e');
+      return (null, tr('โหลดเซฟจากคลาวด์ไม่สำเร็จ: $e', 'Loading the cloud save failed: $e'));
     }
   }
 

@@ -1,8 +1,10 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notthatbigcamera/achievements.dart';
 import 'package:notthatbigcamera/catalog.dart';
 import 'package:notthatbigcamera/game_state.dart';
+import 'package:notthatbigcamera/lang.dart';
 import 'package:notthatbigcamera/owner_look.dart';
 import 'package:notthatbigcamera/owner_parts.dart';
 import 'package:notthatbigcamera/sim.dart';
@@ -10,11 +12,72 @@ import 'package:notthatbigcamera/specs.dart';
 
 void main() {
   test('dateLabel counts weeks, months and calendar years from 1960', () {
+    lang = Lang.th;
     expect(dateLabel(0), 'ค.ศ. 1960 · เดือน 1 · สัปดาห์ 1');
     expect(dateLabel(7), 'ค.ศ. 1960 · เดือน 1 · สัปดาห์ 2');
     expect(dateLabel(28), 'ค.ศ. 1960 · เดือน 2 · สัปดาห์ 1');
     expect(dateLabel(28 * 12), 'ค.ศ. 1961 · เดือน 1 · สัปดาห์ 1');
     expect(yearOf(28 * 12 * 15), 1975);
+    lang = Lang.en;
+    expect(dateLabel(7), 'Year 1960 · Month 1 · Week 2');
+  });
+
+  test('newer products: unlocked by research, valid default specs, research-locked specs', () {
+    final s = GameState.newGame('T')..day = daysPerYear * 60; // 2020
+    for (final id in ['instant', 'medium', 'fisheye', 'macro', 'action', 'gimbal', 'drone']) {
+      final t = productTypeById(id);
+      expect(t.research, isNotNull);
+      expect(researchItems.any((r) => r.id == t.research), isTrue);
+      if (!s.unlocked.contains(t.research)) expect(isAvailable(s, t), isFalse);
+      s.unlocked.add(t.research!);
+      expect(isAvailable(s, t), isTrue);
+      final specs = defaultSpecs(s, t);
+      for (final g in specGroupsFor(t)) {
+        if (!g.optional) expect(specs[g.id]!.length, 1, reason: '$id ${g.id}');
+      }
+      expect(projectCost(id, specs, year: s.year), greaterThan(0));
+    }
+    for (final t in productTypes) {
+      expect(t.research == null || researchItems.any((r) => r.id == t.research), isTrue, reason: t.id);
+    }
+    // full frame and 8K wait for their research, not just the year
+    final ff = specGroupsFor(productTypeById('dslr')).firstWhere((g) => g.id == 'sensor').option('fullframe');
+    expect(ff.available(s), isFalse);
+    s.unlocked.add('fullframe');
+    expect(ff.available(s), isTrue);
+    final v8 = specGroupsFor(productTypeById('mirrorless')).firstWhere((g) => g.id == 'features').option('video8k');
+    expect(v8.available(s), isFalse);
+    s.unlocked.add('video8k');
+    expect(v8.available(s), isTrue);
+    expect(specModelHint('macro', {'focal': ['100']}), '100mm Macro');
+  });
+
+  test('every Thai data text has an English version', () {
+    lang = Lang.en;
+    for (final t in productTypes) {
+      expect(RegExp('[\u0E00-\u0E7F]').hasMatch(t.name), isFalse);
+    }
+    for (final x in [...researchItems.map((r) => r.name), ...researchItems.map((r) => r.description),
+        ...recruitChannels.map((c) => c.name), ...items.map((i) => i.name), ...items.map((i) => i.note),
+        ...ads.map((a) => a.name), ...decorations.map((d) => d.name), ...decorations.map((d) => d.note),
+        ...repairTemplates.map((r) => r.title), ...repairTemplates.map((r) => r.client),
+        ...offices.map((o) => o.name), ...jobs.values.map((j) => j.name), ...themes.map(L),
+        ...staffNames.map(L), ...specialStaff.map((sp) => sp.name), ...specialStaff.map((sp) => sp.blurb),
+        ...phases.map((p) => p.name), ...filmPhases.map((p) => p.name), ...eraNews.values.map(L)]) {
+      expect(RegExp('[\u0E00-\u0E7F]').hasMatch(x), isFalse);
+    }
+    for (final t in productTypes) {
+      for (final g in specGroupsFor(t)) {
+        expect(RegExp('[\u0E00-\u0E7F]').hasMatch(g.label), isFalse, reason: g.labelTh);
+        for (final o in g.options) {
+          expect(RegExp('[\u0E00-\u0E7F]').hasMatch(o.label), isFalse, reason: o.labelTh);
+        }
+      }
+    }
+    lang = Lang.th;
+    expect(productTypeById('flash').name, 'แฟลช');
+    lang = Lang.en;
+    expect(productTypeById('flash').name, 'Flash');
   });
 
   test('money formatting', () {
@@ -262,11 +325,25 @@ void main() {
       expect(w.level, inInclusiveRange(paper.minLevel, paper.maxLevel));
     }
     expect(s.money, 10000000 - paper.cost);
-    final best = recruitChannels.firstWhere((c) => c.id == 'silicon');
+    final best = recruitChannels.firstWhere((c) => c.id == 'institute');
     expect(best.cost, 1000000);
     expect(best.minLevel, greaterThan(paper.maxLevel));
     expect(hire(s, cheap.first), isNull);
     expect(s.workers.length, 4);
+    // every channel is open from the first year
+    expect(recruitChannels.every((c) => c.fromYear <= 1960), isTrue);
+  });
+
+  test('the Milky Way brings famous staff', () {
+    final s = GameState.newGame('Test Co.')..money = 50000000;
+    final mw = recruitChannels.firstWhere((c) => c.id == milkyWay);
+    final (stars, e) = placeAd(s, mw, Random(5));
+    expect(e, isNull);
+    expect(stars.length, 3);
+    final names = famousStaff.map((f) => f.name).toSet();
+    for (final w in stars) {
+      expect(names.contains(w.name), isTrue);
+    }
   });
 
   test('research takes months and finishes on its own', () {
@@ -468,14 +545,63 @@ void main() {
     }
   });
 
-  test('awards have a winner in every category', () {
+  test('awards: 4 entrants, judges score 0-10, top 3 get medals', () {
     final s = GameState.newGame('Test Co.');
-    s.released.add(Released(name: 'Saeng SR-1', score: 39, typeId: 'slr', year: startYear));
-    final cats = cameraOfTheYear(s, startYear, Random(4));
-    expect(cats, isNotEmpty);
+    s.released.add(Released(name: 'Saeng SR-1', score: 39, typeId: 'slr', year: startYear,
+        ratings: {Stat.optic: 9.5, Stat.design: 9.5, Stat.usability: 9.5, Stat.durability: 9.5}));
+    final cats = yearAwards(s, startYear, Random(4));
+    // camera of the year + the four stat awards
+    expect(cats.map((c) => c.award.id).toSet(), {'camera', 'optic', 'design', 'usability', 'durability'});
     for (final c in cats) {
-      expect(c.winner, inInclusiveRange(0, c.nominees.length - 1));
+      expect(c.nominees.length, 4);
+      expect(c.nominees.where((n) => n.ours).length, 1);
+      expect(c.places.toSet(), {1, 2, 3, 4});
+      for (final n in c.nominees) {
+        expect(n.scores.length, awardJudges);
+        for (final x in n.scores) {
+          expect(x, inInclusiveRange(0, 10));
+        }
+      }
+      // places follow the totals
+      final first = c.nominees[c.winner];
+      expect(c.nominees.every((n) => n.total <= first.total), isTrue);
     }
+    final p = s.released.single;
+    final top3 = cats.where((c) => c.ourPlace <= 3).length;
+    expect(p.medals.length, top3);
+    if (top3 > 0) expect(p.bestMedal, inInclusiveRange(1, 3));
+    final back = Released.fromJson(p.toJson());
+    expect(back.medals.length, p.medals.length);
+    expect((back.rating(Stat.design) - 9.5).abs() < 0.01, isTrue);
+    // older saves without ratings use the average review
+    expect(Released(name: 'Old', score: 28).rating(Stat.optic), 7);
+  });
+
+  test('expo: visitors decide the winner and show names change every year', () {
+    final s = GameState.newGame('Test Co.')..money = 10000000;
+    final res = runExpo(s, 1, [0], Random(9));
+    expect(res.entries.length, 5);
+    expect((res.totalVisitors - expoCrowd(1, s.year)).abs() <= 5, isTrue);
+    expect(res.ranking.first.visitors, greaterThanOrEqualTo(res.ranking.last.visitors));
+    expect(res.ranking[res.place].ours, isTrue);
+    expect(expoEventNames(1960), expoEventNames(1960));
+    expect(expoEventNames(1960).length, 3);
+    final names = {for (var y = 1960; y < 1970; y++) expoEventNames(y).first};
+    expect(names.length, greaterThan(3));
+  });
+
+  test('trophy badges unlock once and are saved', () {
+    final s = GameState.newGame('Test Co.');
+    expect(checkAchievements(s), isEmpty);
+    s.released.add(Released(name: 'Saeng SR-1', score: 40, typeId: 'slr'));
+    final fresh = checkAchievements(s).map((a) => a.id).toSet();
+    expect(fresh.containsAll(['first_product', 'hof_1', 'perfect']), isTrue);
+    expect(checkAchievements(s), isEmpty); // never twice
+    final back = GameState.fromJson(s.toJson());
+    expect(back.achievements.keys.toSet(), s.achievements.keys.toSet());
+    expect(badgeOrder(back).take(3).every((a) => back.achievements.containsKey(a.id)), isTrue);
+    expect(achievements.length, greaterThanOrEqualTo(18));
+    expect(achievements.map((a) => a.id).toSet().length, achievements.length);
   });
 
   test('products sell every month and fade off the market', () {
@@ -583,9 +709,27 @@ void main() {
 
   test('rank grows with fans', () {
     expect(rankIndexForFans(0), 0);
-    expect(rankIndexForFans(1000), 1);
-    expect(rankIndexForFans(5000), 2);
-    expect(rankIndexForFans(20000), 3);
+    expect(rankIndexForFans(1999), 0);
+    expect(rankIndexForFans(2000), 1);
+    expect(rankIndexForFans(30000), 3);
+    expect(rankIndexForFans(999999), ranks.length - 2);
+    expect(rankIndexForFans(1000000), ranks.length - 1); // Very Big needs a million fans
+    expect(ranks.last, 'Very Big');
+  });
+
+  test('a used product name gets #2, #3', () {
+    final s = GameState.newGame('T');
+    expect(uniqueModelName(s, 'Saeng', 'SR-1'), 'SR-1');
+    s.released.add(Released(name: 'Saeng SR-1', score: 30, brand: 'Saeng', model: 'SR-1'));
+    expect(uniqueModelName(s, 'Saeng', 'SR-1'), 'SR-1 #2');
+    s.released.add(Released(name: 'Saeng SR-1 #2', score: 30, brand: 'Saeng', model: 'SR-1 #2'));
+    expect(uniqueModelName(s, 'Saeng', 'SR-1'), 'SR-1 #3');
+    // the suggested name keeps a spec name and adds #2 instead of changing the number
+    s.released.add(Released(name: 'E Color 200', score: 30, typeId: 'film', brand: 'E', model: 'Color 200'));
+    final film = productTypeById('film');
+    final sug = suggestedModelName(s, film, 'E', specs: {'iso': ['200'], 'kind': ['color'], 'format': ['35']});
+    expect(sug.startsWith('Color 200') || !sug.contains('201'), isTrue);
+    expect(s.released.any((r) => r.name == 'E $sug'), isFalse);
   });
 
   test('a lead with half their energy or less never catches fire', () {
@@ -678,8 +822,11 @@ void main() {
       expect(ph.stats.toSet(), {Stat.optic, Stat.design});
     }
     expect(productStats('film'), [Stat.optic, Stat.design]);
+    lang = Lang.th;
     expect(statName('film', Stat.optic), 'โทนสี');
     expect(statName('film', Stat.design), 'เอกลักษณ์');
+    lang = Lang.en;
+    expect(statName('film', Stat.optic), 'Colour');
     final s = GameState.newGame('T')..project = p;
     p.phaseLeads[0] = 0;
     final r = Random(5);

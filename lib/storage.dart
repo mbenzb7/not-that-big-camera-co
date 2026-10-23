@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game_state.dart';
+import 'lang.dart';
 
 // v4: staff have full-body looks, energy and phase leads (older saves can't be converted).
 // Up to [saveSlots] games, one per slot; slot 0 keeps the old key so earlier saves still load.
@@ -50,5 +51,25 @@ Future<void> deleteSave([int? slot]) async {
   try {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key(slot ?? currentSlot));
+  } catch (_) {}
+}
+
+// ---------------------------------------------------------------------------
+// Language (chosen on the title screen; English by default)
+
+const String _langKey = 'ntbcc-lang';
+
+Future<void> loadLanguage() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    lang = prefs.getString(_langKey) == 'th' ? Lang.th : Lang.en;
+  } catch (_) {}
+}
+
+Future<void> saveLanguage(Lang l) async {
+  lang = l;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_langKey, l == Lang.th ? 'th' : 'en');
   } catch (_) {}
 }

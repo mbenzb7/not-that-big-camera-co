@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'account_screen.dart';
 import 'cloud.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'office_layouts.dart';
 import 'office_screen.dart';
 import 'owner_screen.dart';
@@ -70,7 +71,7 @@ class _TitleScreenState extends State<TitleScreen> {
         state = cloud;
         await storeGame(cloud, slot.index);
       } else if (state == null) {
-        setState(() => _message = error ?? 'โหลดเซฟจากคลาวด์ไม่สำเร็จ');
+        setState(() => _message = error ?? tr('โหลดเซฟจากคลาวด์ไม่สำเร็จ', 'Could not load the cloud save'));
         return;
       }
     }
@@ -83,8 +84,8 @@ class _TitleScreenState extends State<TitleScreen> {
     final slot = await _pick(newGame: true);
     if (slot == null || !mounted) return;
     if (!slot.empty) {
-      final ok = await confirmDialog(context, 'เขียนทับช่อง ${slot.index + 1}?',
-          '${slot.company} จะหายไป (ทั้งในเครื่องและบนคลาวด์)', 'เริ่มใหม่ทับ');
+      final ok = await confirmDialog(context, tr('เขียนทับช่อง ${slot.index + 1}?', 'Overwrite slot ${slot.index + 1}?'),
+          tr('${slot.company} จะหายไป (ทั้งในเครื่องและบนคลาวด์)', '${slot.company} will be gone (on this phone and in the cloud)'), tr('เริ่มใหม่ทับ', 'Overwrite'));
       if (!ok || !mounted) return;
       await deleteSave(slot.index);
       await CloudSave.instance.deleteSlot(slot.index);
@@ -102,7 +103,7 @@ class _TitleScreenState extends State<TitleScreen> {
   /// The save list. For a new game every slot can be picked; to continue only slots with a save.
   Future<_Slot?> _pick({required bool newGame}) => showDialog<_Slot>(
         context: context,
-        builder: (ctx) => Dialog(
+        builder: (ctx) => StatefulBuilder(builder: (ctx, setList) => Dialog(
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 60),
           child: Container(
@@ -115,7 +116,7 @@ class _TitleScreenState extends State<TitleScreen> {
               Container(
                 color: const Color(0xFFD9E3F7),
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(newGame ? 'เลือกช่องสำหรับเกมใหม่' : 'เลือกเซฟ',
+                child: Text(newGame ? tr('เลือกช่องสำหรับเกมใหม่', 'Pick a slot for the new game') : tr('เลือกเซฟ', 'Pick a save'),
                     style: thai(19, color: AppColors.navy, bold: true), textAlign: TextAlign.center),
               ),
               if (CloudSave.instance.signedIn)
@@ -134,6 +135,26 @@ class _TitleScreenState extends State<TitleScreen> {
                         slot: s,
                         enabled: newGame || !s.empty,
                         onTap: () => Navigator.of(ctx).pop(s),
+                        onDelete: newGame || s.empty
+                            ? null
+                            : () async {
+                                final ok = await confirmDialog(
+                                    ctx,
+                                    tr('ลบเซฟช่อง ${s.index + 1}?', 'Delete save ${s.index + 1}?'),
+                                    tr('${s.company} จะหายไปถาวร (ทั้งในเครื่องและบนคลาวด์)',
+                                        '${s.company} will be gone for good (on this phone and in the cloud)'),
+                                    tr('ลบเซฟ', 'Delete'));
+                                if (!ok) return;
+                                await deleteSave(s.index);
+                                await CloudSave.instance.deleteSlot(s.index);
+                                await _refresh();
+                                if (!ctx.mounted) return;
+                                if (!_anySave) {
+                                  Navigator.of(ctx).pop();
+                                } else {
+                                  setList(() {});
+                                }
+                              },
                       ),
                   ],
                 ),
@@ -145,12 +166,12 @@ class _TitleScreenState extends State<TitleScreen> {
                   color: Colors.white,
                   borderColor: AppColors.slate,
                   onTap: () => Navigator.of(ctx).pop(),
-                  child: Text('กลับ', style: thai(16, color: AppColors.navy)),
+                  child: Text(tr('กลับ', 'Back'), style: thai(16, color: AppColors.navy)),
                 ),
               ),
             ]),
           ),
-        ),
+        )),
       );
 
   @override
@@ -194,18 +215,28 @@ class _TitleScreenState extends State<TitleScreen> {
             ),
           ),
 
+          // Language: English (default) / Thai
+          Positioned(
+            right: 12,
+            top: 14,
+            child: _LangSwitch(onChanged: (l) async {
+              setState(() => lang = l);
+              await saveLanguage(l);
+            }),
+          ),
+
           // Title
           Positioned(
             left: 0,
             right: 0,
             top: 70,
             child: Column(children: [
-              const PixelImage('logo', width: 16 * 7, height: 12 * 7),
+              const PixelImage('title_camera', width: 64 * 2, height: 48 * 2),
               const SizedBox(height: 10),
               Text('NOT THAT BIG', style: pixel(40, color: AppColors.yellow).copyWith(shadows: _outline)),
-              Text('CAMERA COMPANY', style: pixel(32, color: AppColors.cream).copyWith(shadows: _outline)),
+              Text('CAMERA CO.', style: pixel(32, color: AppColors.cream).copyWith(shadows: _outline)),
               const SizedBox(height: 4),
-              Text('บริษัทกล้องเล็ก ๆ ที่ฝันใหญ่', style: thai(16, color: AppColors.cream, bold: true).copyWith(shadows: _outline)),
+              Text(tr('บริษัทกล้องเล็ก ๆ ที่ฝันใหญ่', 'A small camera company with big dreams'), style: thai(16, color: AppColors.cream, bold: true).copyWith(shadows: _outline)),
             ]),
           ),
 
@@ -215,11 +246,12 @@ class _TitleScreenState extends State<TitleScreen> {
             right: 70,
             top: 400,
             child: Column(children: [
-              _TitleButton('เริ่มเกมใหม่', onTap: _loading ? null : _newGame, highlight: !_anySave),
+              _TitleButton(tr('เริ่มเกมใหม่', 'New Game'), onTap: _loading ? null : _newGame, highlight: !_anySave),
               const SizedBox(height: 10),
-              _TitleButton('เล่นต่อ', onTap: _loading || !_anySave ? null : _continue, highlight: _anySave),
+              _TitleButton(tr('เล่นต่อ', 'Continue'), onTap: _loading || !_anySave ? null : _continue, highlight: _anySave),
               const SizedBox(height: 10),
-              _TitleButton('บัญชี / คลาวด์', onTap: _account),
+              _TitleButton(CloudSave.instance.signedIn ? tr('บัญชีของคุณ', 'Your account') : tr('เข้าสู่ระบบ', 'Sign in'),
+                  onTap: _account),
               if (_busy) ...[
                 const SizedBox(height: 14),
                 const CircularProgressIndicator(color: AppColors.yellow),
@@ -253,7 +285,7 @@ class _TitleScreenState extends State<TitleScreen> {
               ),
               child: Column(children: [
                 Row(children: [
-                  Text(CloudSave.instance.signedIn ? '☁ ${CloudSave.instance.who}' : 'ยังไม่ได้ล็อกอิน (เซฟในเครื่อง)',
+                  Text(CloudSave.instance.signedIn ? '☁ ${CloudSave.instance.who}' : tr('ยังไม่ได้ล็อกอิน (เซฟในเครื่อง)', 'Not signed in (saves on this phone)'),
                       style: thai(12, color: AppColors.light)),
                   const Spacer(),
                   SizedBox(
@@ -263,7 +295,7 @@ class _TitleScreenState extends State<TitleScreen> {
                       color: AppColors.cream,
                       borderColor: AppColors.ink,
                       onTap: () => SystemNavigator.pop(),
-                      child: Text('ออกจากเกม', style: thai(16, bold: true)),
+                      child: Text(tr('ออกจากเกม', 'Quit'), style: thai(16, bold: true)),
                     ),
                   ),
                 ]),
@@ -275,6 +307,39 @@ class _TitleScreenState extends State<TitleScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Two small buttons, EN | TH, for the game's language.
+class _LangSwitch extends StatelessWidget {
+  const _LangSwitch({required this.onChanged});
+  final ValueChanged<Lang> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(Lang l, String label) {
+      final on = lang == l;
+      return GestureDetector(
+        onTap: on ? null : () => onChanged(l),
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: l == Lang.en ? 'English' : 'ภาษาไทย',
+          child: Container(
+            width: 52,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: on ? AppColors.yellow : const Color(0xFF1C2140),
+              border: Border.all(color: AppColors.ink, width: 3),
+            ),
+            child: Text(label, style: pixel(16, color: on ? AppColors.ink : AppColors.light)),
+          ),
+        ),
+      );
+    }
+
+    return Row(mainAxisSize: MainAxisSize.min, children: [chip(Lang.en, 'EN'), const SizedBox(width: 4), chip(Lang.th, 'TH')]);
   }
 }
 
@@ -316,10 +381,11 @@ class _TitleButton extends StatelessWidget {
 }
 
 class _SlotCard extends StatelessWidget {
-  const _SlotCard({required this.slot, required this.enabled, required this.onTap});
+  const _SlotCard({required this.slot, required this.enabled, required this.onTap, this.onDelete});
   final _Slot slot;
   final bool enabled;
   final VoidCallback onTap;
+  final VoidCallback? onDelete; // shows a delete button (only when continuing a game)
 
   @override
   Widget build(BuildContext context) {
@@ -345,7 +411,7 @@ class _SlotCard extends StatelessWidget {
                       child: Row(children: [
                         Text('${slot.index + 1}', style: pixel(18, color: AppColors.slateLine)),
                         const SizedBox(width: 12),
-                        Text('— ช่องว่าง —', style: thai(16, color: AppColors.slateLine)),
+                        Text(tr('— ช่องว่าง —', '— empty —'), style: thai(16, color: AppColors.slateLine)),
                       ]),
                     )
                   : Column(children: [
@@ -362,12 +428,31 @@ class _SlotCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis),
                         ),
                         if (slot.cloudNewer) Text('☁', style: thai(16, color: AppColors.optic)),
+                        if (onDelete != null) ...[
+                          const SizedBox(width: 6),
+                          GestureDetector(
+                            onTap: onDelete,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFBE3E1),
+                                border: Border.all(color: AppColors.red, width: 2),
+                              ),
+                              child: Text(tr('ลบ', 'Delete'), style: thai(12, color: AppColors.red, bold: true)),
+                            ),
+                          ),
+                        ],
                       ]),
                       Row(children: [
-                        Text('ปี ${yearOf(slot.day)} ด.${monthOf(slot.day)} ส.$week', style: pixel(16, color: AppColors.navy)),
+                        Text('${tr('ปี', 'Y')} ${yearOf(slot.day)} ${tr('ด.', 'M')}${monthOf(slot.day)} ${tr('ส.', 'W')}$week',
+                            style: pixel(16, color: AppColors.navy)),
                         const Spacer(),
                         Text(baht(slot.money), style: pixel(16, color: AppColors.navy)),
                       ]),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(playedLabel(slot.day), style: thai(12, color: AppColors.slateLine)),
+                      ),
                     ]),
             ),
           ),

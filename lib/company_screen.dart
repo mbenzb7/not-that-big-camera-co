@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'cloud.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'owner.dart';
 import 'owner_screen.dart';
 import 'sim.dart';
 import 'storage.dart';
 import 'theme.dart';
+import 'trophy_screen.dart';
 
 /// Company overview: size, money in and out, results so far, and starting over.
 class CompanyScreen extends StatelessWidget {
@@ -18,9 +20,9 @@ class CompanyScreen extends StatelessWidget {
   Future<void> _move(BuildContext context, Office next) async {
     final ok = await confirmDialog(
       context,
-      'ย้ายไป${next.name}?',
-      'ค่าย้าย ${baht(next.moveCost)} · โต๊ะพนักงาน ${next.desks} ตัว · ค่าเช่า x${next.rentMult}',
-      'ย้ายเลย',
+      tr('ย้ายไป${next.name}?', 'Move to the ${next.name}?'),
+      tr('ค่าย้าย ${baht(next.moveCost)} · โต๊ะพนักงาน ${next.desks} ตัว · ค่าเช่า x${next.rentMult}', 'Moving costs ${baht(next.moveCost)} · ${next.desks} desks · rent x${next.rentMult}'),
+      tr('ย้ายเลย', 'Move now'),
     );
     if (!ok || !context.mounted) return;
     Navigator.of(context).pop();
@@ -30,9 +32,9 @@ class CompanyScreen extends StatelessWidget {
   Future<void> _startOver(BuildContext context) async {
     final ok = await confirmDialog(
       context,
-      'เริ่มบริษัทใหม่?',
-      'ข้อมูลของ ${state.companyName} จะหายทั้งหมด และย้อนกลับไม่ได้',
-      'เริ่มใหม่',
+      tr('เริ่มบริษัทใหม่?', 'Start a new company?'),
+      tr('ข้อมูลของ ${state.companyName} จะหายทั้งหมด และย้อนกลับไม่ได้', 'Everything about ${state.companyName} will be lost for good'),
+      tr('เริ่มใหม่', 'Start over'),
     );
     if (!ok || !context.mounted) return;
     await deleteSave();
@@ -51,7 +53,7 @@ class CompanyScreen extends StatelessWidget {
     final best = s.released.isEmpty ? null : s.released.reduce((a, b) => b.score > a.score ? b : a);
     final totalUnits = s.released.fold(0, (sum, r) => sum + r.unitsSold);
     final hallOfFame = s.released.where((r) => r.hallOfFame).length;
-    final nextRank = s.rankIndex < ranks.length - 1 ? const [1000, 5000, 20000][s.rankIndex] : null;
+    final nextRank = s.rankIndex < ranks.length - 1 ? rankFans[s.rankIndex + 1] : null;
 
     return GameBoard(
       child: Padding(
@@ -59,7 +61,7 @@ class CompanyScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ScreenHeader('บริษัท'),
+            ScreenHeader(tr('บริษัท', 'Company')),
             const SizedBox(height: 12),
             Expanded(
               child: ListView(
@@ -75,8 +77,9 @@ class CompanyScreen extends StatelessWidget {
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(s.companyName, style: pixel(22)),
-                      Text('เจ้าของ: ${s.ownerName}', style: thai(14, bold: true)),
+                      Text(tr('เจ้าของ: ${s.ownerName}', 'Owner: ${s.ownerName}'), style: thai(14, bold: true)),
                       Text(dateLabel(s.day), style: thai(13, color: AppColors.muted)),
+                      Text(playedLabel(s.day), style: thai(13, color: AppColors.optic, bold: true)),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -86,8 +89,8 @@ class CompanyScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         nextRank == null
-                            ? 'บริษัทใหญ่ที่สุดแล้ว!'
-                            : 'ขั้นถัดไป ${ranks[s.rankIndex + 1]} เมื่อมีแฟน ${commas(nextRank)} คน (ตอนนี้ ${commas(s.fans)})',
+                            ? tr('บริษัทใหญ่ที่สุดแล้ว!', 'As big as it gets!')
+                            : tr('ขั้นถัดไป ${ranks[s.rankIndex + 1]} เมื่อมีแฟน ${commas(nextRank)} คน (ตอนนี้ ${commas(s.fans)})', 'Next: ${ranks[s.rankIndex + 1]} at ${commas(nextRank)} fans (now ${commas(s.fans)})'),
                         style: thai(13, color: AppColors.muted),
                       ),
                         ]),
@@ -99,20 +102,20 @@ class CompanyScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   PixelPanel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('การเงินต่อเดือน', style: thai(16, bold: true)),
+                      Text(tr('การเงินต่อเดือน', 'Monthly money'), style: thai(16, bold: true)),
                       const SizedBox(height: 6),
-                      _line('เงินเดือนพนักงาน (${s.workers.length} คน)', baht(s.pay(s.salaries))),
-                      _line('ค่าเช่าออฟฟิศ (ตามขนาดบริษัท)', baht(s.pay(s.rent))),
-                      _line('รวมค่าใช้จ่ายต่อเดือน', baht(s.monthlyCosts), bold: true),
+                      _line(tr('เงินเดือนพนักงาน (${s.workers.length} คน)', 'Salaries (${s.workers.length} staff)'), baht(s.pay(s.salaries))),
+                      _line(tr('ค่าเช่าออฟฟิศ (ตามขนาดบริษัท)', 'Office rent (by company size)'), baht(s.pay(s.rent))),
+                      _line(tr('รวมค่าใช้จ่ายต่อเดือน', 'Total monthly costs'), baht(s.monthlyCosts), bold: true),
                       const Divider(color: AppColors.creamDark, thickness: 2),
-                      _line('เดือนที่แล้ว: รายได้จากการขาย', baht(s.lastMonthIncome)),
-                      _line('เดือนที่แล้ว: กำไร / ขาดทุน', net >= 0 ? '+${baht(net)}' : baht(net),
+                      _line(tr('เดือนที่แล้ว: รายได้จากการขาย', 'Last month: sales income'), baht(s.lastMonthIncome)),
+                      _line(tr('เดือนที่แล้ว: กำไร / ขาดทุน', 'Last month: profit / loss'), net >= 0 ? '+${baht(net)}' : baht(net),
                           color: net >= 0 ? AppColors.durability : AppColors.red, bold: true),
                       if (s.debtMonths > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
-                            'เงินติดลบมา ${s.debtMonths} เดือน! ถ้าครบ $bankruptAfterMonths เดือนติดกัน บริษัทจะล้มละลาย',
+                            tr('เงินติดลบมา ${s.debtMonths} เดือน! ถ้าครบ $bankruptAfterMonths เดือนติดกัน บริษัทจะล้มละลาย', 'In the red for ${s.debtMonths} months! $bankruptAfterMonths months in a row means bankruptcy'),
                             style: thai(13, color: AppColors.red, bold: true),
                           ),
                         ),
@@ -121,37 +124,18 @@ class CompanyScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   PixelPanel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('ผลงาน', style: thai(16, bold: true)),
+                      Text(tr('ผลงาน', 'Track record'), style: thai(16, bold: true)),
                       const SizedBox(height: 6),
-                      _line('สินค้าที่ออกแล้ว', '${s.released.length} ชิ้น'),
-                      _line('เข้า Hall of Fame', '$hallOfFame ชิ้น'),
-                      _line('ขายไปทั้งหมด', '${commas(totalUnits)} ชิ้น'),
-                      _line('งานซ่อมที่ทำเสร็จทันกำหนด', '${s.jobsDone} งาน'),
-                      _line('ยี่ห้อ', s.brands.isEmpty ? '-' : s.brands.map((b) => b.name).join(', ')),
-                      if (best != null) _line('ดีที่สุด', '${best.name} (${best.score}/40)'),
+                      _line(tr('สินค้าที่ออกแล้ว', 'Products launched'), tr('${s.released.length} ชิ้น', '${s.released.length}')),
+                      _line(tr('เข้า Hall of Fame', 'Hall of Fame'), tr('$hallOfFame ชิ้น', '$hallOfFame')),
+                      _line(tr('ขายไปทั้งหมด', 'Units sold'), tr('${commas(totalUnits)} ชิ้น', commas(totalUnits))),
+                      _line(tr('งานซ่อมที่ทำเสร็จทันกำหนด', 'Repair jobs done on time'), tr('${s.jobsDone} งาน', '${s.jobsDone}')),
+                      _line(tr('ยี่ห้อ', 'Brands'), s.brands.isEmpty ? '-' : s.brands.map((b) => b.name).join(', ')),
+                      if (best != null) _line(tr('ดีที่สุด', 'Best'), '${best.name} (${best.score}/40)'),
                     ]),
                   ),
                   const SizedBox(height: 10),
-                  PixelPanel(
-                    color: const Color(0xFFFBE7A8),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('ตู้ถ้วยรางวัล (${s.trophies.length})', style: thai(16, bold: true)),
-                      const SizedBox(height: 6),
-                      if (s.trophies.isEmpty)
-                        Text('ยังไม่มีรางวัล · ชนะ Camera of the Year ตอนสิ้นปี หรือเป็นที่ 1 ในงาน PhotoExpo (เดือน 9)',
-                            style: thai(13, color: AppColors.muted)),
-                      for (final t in s.trophies.reversed)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('🏆 ${t.year} ', style: pixel(14)),
-                            Expanded(
-                              child: Text(t.detail.isEmpty ? t.title : '${t.title} · ${t.detail}', style: thai(13)),
-                            ),
-                          ]),
-                        ),
-                    ]),
-                  ),
+                  TrophyGrid(state: s),
                 ],
               ),
             ),
@@ -161,7 +145,7 @@ class CompanyScreen extends StatelessWidget {
               color: AppColors.slate,
               borderColor: AppColors.red,
               onTap: () => _startOver(context),
-              child: Text('เริ่มบริษัทใหม่', style: thai(16, color: AppColors.cream, bold: true)),
+              child: Text(tr('เริ่มบริษัทใหม่', 'Start a new company'), style: thai(16, color: AppColors.cream, bold: true)),
             ),
           ],
         ),
@@ -175,15 +159,15 @@ class CompanyScreen extends StatelessWidget {
     final canMove = next != null && s.money >= next.unlockMoney;
     return PixelPanel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('ออฟฟิศ', style: thai(16, bold: true)),
+        Text(tr('ออฟฟิศ', 'Office'), style: thai(16, bold: true)),
         const SizedBox(height: 6),
-        _line('ตอนนี้', '${s.office.name} · โต๊ะ ${s.workers.length}/${s.maxStaff}'),
-        _line('ไอเดียพอยต์', '${s.ideaPoints}'),
+        _line(tr('ตอนนี้', 'Now'), tr('${s.office.name} · โต๊ะ ${s.workers.length}/${s.maxStaff}', '${s.office.name} · desks ${s.workers.length}/${s.maxStaff}')),
+        _line(tr('ไอเดียพอยต์', 'Idea points'), '${s.ideaPoints}'),
         if (next == null)
-          Text('ออฟฟิศที่ดีที่สุดแล้ว!', style: thai(13, color: AppColors.durability, bold: true))
+          Text(tr('ออฟฟิศที่ดีที่สุดแล้ว!', 'The best office already!'), style: thai(13, color: AppColors.durability, bold: true))
         else ...[
-          _line('ถัดไป', '${next.name} · ${next.desks} โต๊ะ'),
-          _line('ย้ายได้เมื่อมีเงิน', baht(next.unlockMoney), color: canMove ? AppColors.durability : AppColors.muted),
+          _line(tr('ถัดไป', 'Next'), tr('${next.name} · ${next.desks} โต๊ะ', '${next.name} · ${next.desks} desks')),
+          _line(tr('ย้ายได้เมื่อมีเงิน', 'Can move at'), baht(next.unlockMoney), color: canMove ? AppColors.durability : AppColors.muted),
           const SizedBox(height: 6),
           SizedBox(
             width: double.infinity,
@@ -192,7 +176,7 @@ class CompanyScreen extends StatelessWidget {
               color: canMove ? AppColors.yellow : AppColors.creamDark,
               borderColor: AppColors.brown,
               onTap: canMove && onMove != null ? () => _move(context, next) : null,
-              child: Text(canMove ? 'ย้ายไป${next.name} (${baht(next.moveCost)})' : 'ยังย้ายไม่ได้',
+              child: Text(canMove ? tr('ย้ายไป${next.name} (${baht(next.moveCost)})', 'Move to the ${next.name} (${baht(next.moveCost)})') : tr('ยังย้ายไม่ได้', 'Can\'t move yet'),
                   style: thai(15, bold: true)),
             ),
           ),

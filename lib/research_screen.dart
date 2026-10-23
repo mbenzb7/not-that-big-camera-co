@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'lang.dart';
 import 'catalog.dart';
 import 'game_state.dart';
 import 'sim.dart';
@@ -24,7 +25,7 @@ class _ResearchScreenState extends State<ResearchScreen> {
   void _research(ResearchItem r) {
     setState(() {
       final error = startResearch(_s, r);
-      _message = error ?? 'เริ่มวิจัย ${r.name} · ใช้เวลา ${monthsLabel(r.months)}';
+      _message = error ?? tr('เริ่มวิจัย ${r.name} · ใช้เวลา ${monthsLabel(r.months)}', 'Started researching ${r.name} · takes ${monthsLabel(r.months)}');
     });
   }
 
@@ -36,14 +37,14 @@ class _ResearchScreenState extends State<ResearchScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ScreenHeader('วิจัย', trailing: Text(baht(_s.money), style: pixel(17, color: AppColors.yellow))),
+            ScreenHeader(tr('วิจัย', 'Research'), trailing: Text(baht(_s.money), style: pixel(17, color: AppColors.yellow))),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(border: Border.all(color: AppColors.slateLine, width: 2)),
               child: Row(children: [
                 Expanded(
-                  child: Text('แต้มวิจัย (ได้จากคะแนนรีวิวทุกครั้งที่ออกสินค้า)',
+                  child: Text(tr('แต้มวิจัย (ได้จากคะแนนรีวิวทุกครั้งที่ออกสินค้า)', 'Research points (earned from reviews at every launch)'),
                       style: thai(13, color: AppColors.light)),
                 ),
                 Text('${_s.research}', style: pixel(24, color: AppColors.yellow)),
@@ -102,8 +103,8 @@ class _ResearchScreenState extends State<ResearchScreen> {
             Text(r.description, style: thai(12, color: AppColors.muted)),
             Text(
               tooEarly
-                  ? 'วิจัยได้ตั้งแต่ปี ${r.fromYear}'
-                  : '${r.points} แต้ม · ${baht(r.cost)} · ${monthsLabel(r.months)}',
+                  ? tr('วิจัยได้ตั้งแต่ปี ${r.fromYear}', 'Available from ${r.fromYear}')
+                  : tr('${r.points} แต้ม · ${baht(r.cost)} · ${monthsLabel(r.months)}', '${r.points} pts · ${baht(r.cost)} · ${monthsLabel(r.months)}'),
               style: thai(12, color: tooEarly ? AppColors.red : AppColors.optic, bold: true),
             ),
           ]),
@@ -112,16 +113,16 @@ class _ResearchScreenState extends State<ResearchScreen> {
         SizedBox(
           width: 76,
           child: done
-              ? Text('เสร็จแล้ว', style: thai(14, color: AppColors.durability, bold: true), textAlign: TextAlign.center)
+              ? Text(tr('เสร็จแล้ว', 'Done'), style: thai(14, color: AppColors.durability, bold: true), textAlign: TextAlign.center)
               : active
-                  ? Text('กำลังวิจัย', style: thai(14, color: AppColors.optic, bold: true), textAlign: TextAlign.center)
+                  ? Text(tr('กำลังวิจัย', 'In progress'), style: thai(14, color: AppColors.optic, bold: true), textAlign: TextAlign.center)
               : PixelButton(
                   height: 44,
                   color: tooEarly || busy ? AppColors.creamDark : AppColors.yellow,
                   borderColor: AppColors.brown,
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   onTap: () => _research(r),
-                  child: Text('วิจัย', style: thai(15, bold: true)),
+                  child: Text(tr('วิจัย', 'Research'), style: thai(15, bold: true)),
                 ),
         ),
       ]),
@@ -137,7 +138,7 @@ class _ResearchScreenState extends State<ResearchScreen> {
       color: const Color(0xFFDCEBF5),
       padding: const EdgeInsets.all(10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('กำลังวิจัย: ${r.name}', style: thai(15, bold: true)),
+        Text(tr('กำลังวิจัย: ${r.name}', 'Researching: ${r.name}'), style: thai(15, bold: true)),
         const SizedBox(height: 4),
         Container(
           height: 12,
@@ -149,7 +150,7 @@ class _ResearchScreenState extends State<ResearchScreen> {
           ),
         ),
         const SizedBox(height: 2),
-        Text('เหลืออีกราว ${monthsLabel(monthsLeft)} · วิจัยได้ทีละอย่าง', style: thai(12, color: AppColors.muted)),
+        Text(tr('เหลืออีกราว ${monthsLabel(monthsLeft)} · วิจัยได้ทีละอย่าง', 'About ${monthsLabel(monthsLeft)} left · one at a time'), style: thai(12, color: AppColors.muted)),
       ]),
     );
   }

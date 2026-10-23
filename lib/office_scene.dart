@@ -1,3 +1,4 @@
+import 'lang.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -369,7 +370,7 @@ class _OfficeSceneState extends State<OfficeScene> with SingleTickerProviderStat
             top: art.ownerFeet.dy - _charH + seatSink,
             child: Semantics(
               button: true,
-              label: 'เจ้าของ ${_s.ownerName} เปิดหน้าบริษัท',
+              label: tr('เจ้าของ ${_s.ownerName} เปิดหน้าบริษัท', 'Owner ${_s.ownerName}, open the company screen'),
               child: GestureDetector(onTap: widget.onOwnerTap, child: OwnerSprite(_s.owner, scale: charScale)),
             ),
           ),

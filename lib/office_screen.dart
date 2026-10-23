@@ -8,8 +8,12 @@ import 'catalog.dart';
 import 'cloud.dart';
 import 'company_screen.dart';
 import 'develop_screen.dart';
+import 'achievements.dart';
+import 'awards_screen.dart';
 import 'dialogs.dart';
+import 'expo_screen.dart';
 import 'game_state.dart';
+import 'lang.dart';
 import 'office_scene.dart';
 import 'product_icon.dart';
 import 'proposal_dialog.dart';
@@ -128,21 +132,21 @@ class _OfficeScreenState extends State<OfficeScreen> {
       // Fixing bugs: the fixed-bug icon with how many (each one is also an idea point).
       if (_random.nextDouble() < 0.5) _scene.bubble(i, '-$n', AppColors.cream, AppColors.cream, icon: 'bug_fix');
     }
-    if (e.fixingStarted) _showToast('ครบทุกขั้นแล้ว! ทุกคนช่วยกันแก้บั๊ก บั๊กที่แก้ได้กลายเป็นไอเดียพอยต์');
+    if (e.fixingStarted) _showToast(tr('ครบทุกขั้นแล้ว! ทุกคนช่วยกันแก้บั๊ก บั๊กที่แก้ได้กลายเป็นไอเดียพอยต์', 'All phases done! Everyone fixes bugs now; each fix becomes an idea point'));
     final boost = e.boostStart;
     if (boost != null) {
-      _scene.bubble(boost, 'ไฟลุก! แต้ม x1.5', AppColors.cream, AppColors.red);
-      _showToast('${_s.workers[boost].name} ไฟลุก! แต้ม x1.5 แต่ใช้พลังงาน x2 จนจบขั้นนี้');
+      _scene.bubble(boost, tr('ไฟลุก! แต้ม x1.5', 'On fire! Points x1.5'), AppColors.cream, AppColors.red);
+      _showToast(tr('${_s.workers[boost].name} ไฟลุก! แต้ม x1.5 แต่ใช้พลังงาน x2 จนจบขั้นนี้', '${_s.workers[boost].name} is on fire! Points x1.5 but energy x2 until this phase ends'));
     }
     final office = e.officeOffer;
     if (office != null) _enqueue(() => _offerMove(office));
     for (final i in e.wentHome) {
-      _scene.bubble(i, 'หมดแรง กลับบ้านก่อน', AppColors.cream, AppColors.muted);
+      _scene.bubble(i, tr('หมดแรง กลับบ้านก่อน', 'Worn out, going home'), AppColors.cream, AppColors.muted);
     }
 
     if (e.stalled && !_stallShown) {
       _stallShown = true;
-      _showToast('ไม่มีใครอยู่ออฟฟิศ งานหยุดรอ');
+      _showToast(tr('ไม่มีใครอยู่ออฟฟิศ งานหยุดรอ', 'Nobody is in the office; work is on hold'));
     } else if (!e.stalled) {
       _stallShown = false;
     }
@@ -153,19 +157,19 @@ class _OfficeScreenState extends State<OfficeScreen> {
     if (e.projectDone) _enqueue(_finishProject);
     final job = e.jobDone;
     if (job != null) {
-      _scene.bubbleOwner(job.paid > 0 ? '+${baht(job.paid)}' : 'ไม่ได้เงิน',
+      _scene.bubbleOwner(job.paid > 0 ? '+${baht(job.paid)}' : tr('ไม่ได้เงิน', 'No pay'),
           job.onTime ? AppColors.durability : AppColors.red, AppColors.cream);
       _enqueue(() => _message(
-            job.onTime ? 'ซ่อมเสร็จทันกำหนด!' : 'ซ่อมไม่ทันกำหนด',
+            job.onTime ? tr('ซ่อมเสร็จทันกำหนด!', 'Repair done on time!') : tr('ซ่อมไม่ทันกำหนด', 'Repair missed the deadline'),
             job.onTime
-                ? '${job.job.title}\n${job.job.client} จ่ายค่าซ่อม ${baht(job.paid)} และบอกต่อเพื่อน ๆ (แฟน +$repairFans)'
-                : '${job.job.title} ทำไปได้ ${(job.job.progress * 100).round()}%\n'
-                    '${job.job.client} จ่ายให้แค่ ${baht(job.paid)}',
+                ? tr('${job.job.title}\n${job.job.client} จ่ายค่าซ่อม ${baht(job.paid)} และบอกต่อเพื่อน ๆ (แฟน +$repairFans)', '${job.job.title}\n${job.job.client} paid ${baht(job.paid)} and told their friends (fans +$repairFans)')
+                : tr('${job.job.title} ทำไปได้ ${(job.job.progress * 100).round()}%\n${job.job.client} จ่ายให้แค่ ${baht(job.paid)}',
+                    '${job.job.title} got to ${(job.job.progress * 100).round()}%\n${job.job.client} paid only ${baht(job.paid)}'),
           ));
     }
     final research = e.researchDone;
     if (research != null) {
-      _enqueue(() => _message('วิจัยเสร็จแล้ว!', '${researchById(research).name}\n${researchById(research).description}'));
+      _enqueue(() => _message(tr('วิจัยเสร็จแล้ว!', 'Research complete!'), '${researchById(research).name}\n${researchById(research).description}'));
     }
 
     final month = e.month;
@@ -180,47 +184,66 @@ class _OfficeScreenState extends State<OfficeScreen> {
       // No auto save: the game is only saved when the player presses Save (like Game Dev Story).
       if (month.taxYear > 0) {
         final body = month.tax > 0
-            ? 'กำไรทั้งปี ${month.taxYear}: ${baht(month.yearProfit)}\nจ่ายภาษีนิติบุคคล ${(profitTax * 100).round()}% = ${baht(month.tax)}'
-            : 'ปี ${month.taxYear} ไม่มีกำไร (${baht(month.yearProfit)})\nไม่ต้องเสียภาษี';
-        _enqueue(() => _message('ภาษีสิ้นปี', body));
+            ? tr('กำไรทั้งปี ${month.taxYear}: ${baht(month.yearProfit)}\nจ่ายภาษีนิติบุคคล ${(profitTax * 100).round()}% = ${baht(month.tax)}', 'Profit for ${month.taxYear}: ${baht(month.yearProfit)}\nCorporate tax ${(profitTax * 100).round()}% = ${baht(month.tax)}')
+            : tr('ปี ${month.taxYear} ไม่มีกำไร (${baht(month.yearProfit)})\nไม่ต้องเสียภาษี', 'No profit in ${month.taxYear} (${baht(month.yearProfit)})\nNo tax to pay');
+        _enqueue(() => _message(tr('ภาษีสิ้นปี', 'Year-end tax'), body));
       }
       final ended = month.sales.where((m) => m.endedNow).map((m) => m.product.name).toList();
       if (_s.money < 0) {
-        _showToast('เงินติดลบ! อีก ${bankruptAfterMonths - _s.debtMonths} เดือนถ้ายังติดลบ บริษัทจะล้มละลาย');
+        _showToast(tr('เงินติดลบ! อีก ${bankruptAfterMonths - _s.debtMonths} เดือนถ้ายังติดลบ บริษัทจะล้มละลาย', 'In the red! ${bankruptAfterMonths - _s.debtMonths} more months below zero and the company goes bankrupt'));
       } else if (ended.isNotEmpty) {
-        _showToast('${ended.join(', ')} เลิกวางขายแล้ว');
+        _showToast(tr('${ended.join(', ')} เลิกวางขายแล้ว', '${ended.join(', ')} left the shops'));
       } else {
-        _showToast('สิ้นเดือน: ขาย +${baht(month.income)} · จ่าย -${baht(month.costs)}');
+        _showToast(tr('สิ้นเดือน: ขาย +${baht(month.income)} · จ่าย -${baht(month.costs)}', 'Month end: sales +${baht(month.income)} · costs -${baht(month.costs)}'));
       }
     }
 
     final awardsYear = e.awardsYear;
     if (awardsYear != null) {
-      final categories = cameraOfTheYear(_s, awardsYear, _random);
+      final categories = yearAwards(_s, awardsYear, _random);
       if (categories.isNotEmpty) {
-        _enqueue(() => showDialog<void>(
-              context: context,
-              barrierDismissible: false,
-              builder: (_) => AwardsDialog(year: awardsYear, categories: categories),
-            ));
+        _enqueue(() async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => AwardsCeremonyScreen(year: awardsYear, categories: categories),
+          ));
+          _badges();
+        });
       }
     }
     final news = e.news;
-    if (news != null) _enqueue(() => _message('ข่าววงการกล้อง · ค.ศ. ${_s.year}', news));
+    if (news != null) _enqueue(() => _message(tr('ข่าววงการกล้อง · ค.ศ. ${_s.year}', 'Camera news · ${_s.year}'), news));
     if (e.expo) {
-      _enqueue(() => showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => ExpoDialog(state: _s, random: _random),
-          ));
+      _enqueue(() async {
+        final run = await showDialog<ExpoRun>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => ExpoDialog(state: _s, random: _random),
+        );
+        if (run == null || !mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ExpoEventScreen(state: _s, result: run.result, staff: run.staff),
+        ));
+        _badges();
+      });
     }
+    if (month != null) _badges();
+  }
+
+  /// Unlocks trophy badges whose goals are met and says so.
+  void _badges() {
+    if (!mounted) return;
+    final fresh = checkAchievements(_s);
+    if (fresh.isEmpty) return;
+    setState(() {});
+    _showToast(tr('ปลดล็อกถ้วยรางวัล: ${fresh.map((a) => a.title).join(', ')}',
+        'Trophy unlocked: ${fresh.map((a) => a.title).join(', ')}'));
   }
 
   // ---------- dialogs ----------
 
   Future<void> _message(String title, String body) => showDialog<void>(
         context: context,
-        builder: (_) => MessageDialog(title: title, body: body, button: 'รับทราบ'),
+        builder: (_) => MessageDialog(title: title, body: body, button: tr('รับทราบ', 'OK')),
       );
 
   /// Who does the current phase (staff or an outsider): the card picker, then their big push.
@@ -259,8 +282,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final oldRank = _s.rankIndex;
     setState(() => launchProduct(_s, review));
     _showToast(_s.rankIndex > oldRank
-        ? 'บริษัทเติบโต! → ${ranks[_s.rankIndex]} (ค่าเช่าออฟฟิศเพิ่มขึ้น)'
-        : '${p.fullName} วางขายแล้ว! ยอดขายจะเข้าทุกเดือน');
+        ? tr('บริษัทเติบโต! → ${ranks[_s.rankIndex]} (ค่าเช่าออฟฟิศเพิ่มขึ้น)', 'The company grew! → ${ranks[_s.rankIndex]} (office rent goes up)')
+        : tr('${p.fullName} วางขายแล้ว! ยอดขายจะเข้าทุกเดือน', '${p.fullName} is on sale! Sales come in every month'));
   }
 
   Future<void> _bankrupt() async {
@@ -273,10 +296,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => MessageDialog(
-        title: 'บริษัทล้มละลาย',
-        body: '${_s.companyName} เงินติดลบ $bankruptAfterMonths เดือนติดต่อกัน\n'
-            'ออกสินค้าไปทั้งหมด ${_s.released.length} ชิ้น · แฟน ${commas(_s.fans)} คน',
-        button: 'เริ่มบริษัทใหม่',
+        title: tr('บริษัทล้มละลาย', 'Bankrupt'),
+        body: tr(
+            '${_s.companyName} เงินติดลบ $bankruptAfterMonths เดือนติดต่อกัน\nออกสินค้าไปทั้งหมด ${_s.released.length} ชิ้น · แฟน ${commas(_s.fans)} คน',
+            '${_s.companyName} was in the red for $bankruptAfterMonths months in a row\n${_s.released.length} products launched · ${commas(_s.fans)} fans'),
+        button: tr('เริ่มบริษัทใหม่', 'Start a new company'),
       ),
     );
     if (!mounted) return;
@@ -291,11 +315,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final o = offices[level];
     final ok = await confirmDialog(
       context,
-      'ย้ายไป${o.name}?',
-      'บริษัทมีเงินถึง ${baht(o.unlockMoney)} แล้ว!\n'
-          'ค่าย้าย ${baht(o.moveCost)} · มีโต๊ะให้พนักงาน ${o.desks} คน · ค่าเช่า x${o.rentMult}\n'
-          'ถ้ายังไม่ย้าย กดย้ายทีหลังได้ที่หน้าบริษัท',
-      'ย้ายเลย',
+      tr('ย้ายไป${o.name}?', 'Move to the ${o.name}?'),
+      tr(
+          'บริษัทมีเงินถึง ${baht(o.unlockMoney)} แล้ว!\nค่าย้าย ${baht(o.moveCost)} · มีโต๊ะให้พนักงาน ${o.desks} คน · ค่าเช่า x${o.rentMult}\nถ้ายังไม่ย้าย กดย้ายทีหลังได้ที่หน้าบริษัท',
+          'The company has reached ${baht(o.unlockMoney)}!\nMoving costs ${baht(o.moveCost)} · desks for ${o.desks} staff · rent x${o.rentMult}\nYou can also move later from the Company screen'),
+      tr('ย้ายเลย', 'Move now'),
     );
     if (!ok || !mounted) return;
     _move();
@@ -309,7 +333,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
-    _showToast('ย้ายมา${_s.office.name}แล้ว! รับพนักงานได้ ${_s.maxStaff} คน');
+    _showToast(tr('ย้ายมา${_s.office.name}แล้ว! รับพนักงานได้ ${_s.maxStaff} คน', 'Moved to the ${_s.office.name}! Room for ${_s.maxStaff} staff'));
   }
 
   // ---------- menus (the clock stops on every one) ----------
@@ -325,11 +349,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
 
   Future<void> _openDevelop() async {
     if (_s.project != null) {
-      _showToast('กำลังพัฒนาอยู่ รอให้เสร็จก่อน');
+      _showToast(tr('กำลังพัฒนาอยู่ รอให้เสร็จก่อน', 'Already developing; wait until it is done'));
       return;
     }
     if (_s.job != null) {
-      _showToast('กำลังทำงานซ่อมอยู่ ทำให้เสร็จก่อนค่อยพัฒนาสินค้า');
+      _showToast(tr('กำลังทำงานซ่อมอยู่ ทำให้เสร็จก่อนค่อยพัฒนาสินค้า', 'Finish the repair job before developing a product'));
       return;
     }
     final project = await _hold(() => Navigator.of(context).push<Project>(
@@ -346,12 +370,12 @@ class _OfficeScreenState extends State<OfficeScreen> {
     await _hold(() => runProposal(context, _s, _random)); // the first phase: writing the proposal
     if (!mounted) return;
     setState(() {});
-    _showToast('เริ่มพัฒนา ${project.fullName}!');
+    _showToast(tr('เริ่มพัฒนา ${project.fullName}!', 'Started developing ${project.fullName}!'));
   }
 
   Future<void> _openRepair() async {
     if (_s.project != null || _s.job != null) {
-      _showToast(_s.job != null ? 'มีงานซ่อมค้างอยู่แล้ว' : 'กำลังพัฒนาสินค้าอยู่ รับงานซ่อมไม่ได้');
+      _showToast(_s.job != null ? tr('มีงานซ่อมค้างอยู่แล้ว', 'There is already a repair job in progress') : tr('กำลังพัฒนาสินค้าอยู่ รับงานซ่อมไม่ได้', 'A product is in development: no repair jobs now'));
       return;
     }
     final job = await _hold(() => Navigator.of(context).push<RepairJob>(
@@ -365,7 +389,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
-    _showToast('รับงาน ${job.title} แล้ว! ต้องเสร็จใน ${job.weeks} สัปดาห์');
+    _showToast(tr('รับงาน ${job.title} แล้ว! ต้องเสร็จใน ${job.weeks} สัปดาห์', 'Took the job: ${job.title}! Due in ${job.weeks} weeks'));
   }
 
   void _showToast(String message) {
@@ -384,11 +408,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
     await saveGame(_s);
     final cloud = CloudSave.instance;
     if (!cloud.signedIn) {
-      _showToast('บันทึกลงช่อง ${currentSlot + 1} แล้ว (ล็อกอินที่ เมนู → ระบบ → บัญชี เพื่อเซฟขึ้นคลาวด์)');
+      _showToast(tr('บันทึกลงช่อง ${currentSlot + 1} แล้ว (ล็อกอินที่ เมนู → ระบบ → บัญชี เพื่อเซฟขึ้นคลาวด์)', 'Saved to slot ${currentSlot + 1} (sign in from Menu → System → Sign in to save to the cloud)'));
       return;
     }
     final error = await cloud.upload(_s, currentSlot);
-    if (mounted) _showToast(error ?? 'บันทึกลงช่อง ${currentSlot + 1} แล้ว ทั้งในเครื่องและบนคลาวด์ ☁');
+    if (mounted) _showToast(error ?? tr('บันทึกลงช่อง ${currentSlot + 1} แล้ว ทั้งในเครื่องและบนคลาวด์ ☁', 'Saved to slot ${currentSlot + 1} on this phone and in the cloud ☁'));
   }
 
   // ---------- layout ----------
@@ -432,7 +456,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 color: AppColors.ink,
-                child: Text('หยุดเวลา', style: thai(12, color: AppColors.yellow)),
+                child: Text(tr('หยุดเวลา', 'PAUSED'), style: thai(12, color: AppColors.yellow)),
               ),
             ),
 
@@ -475,9 +499,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
         border: Border(bottom: BorderSide(color: AppColors.ink, width: 3)),
       ),
       child: Row(children: [
-        Text('ปี ${s.year}', style: pixel(18, color: AppColors.navy)),
+        Text(tr('ปี ${s.year}', 'Y ${s.year}'), style: pixel(18, color: AppColors.navy)),
         const SizedBox(width: 6),
-        Text('ด.${s.month} ส.$week', style: thai(15, color: AppColors.navy, bold: true)),
+        Text(tr('ด.${s.month} ส.$week', 'M${s.month} W$week'), style: thai(15, color: AppColors.navy, bold: true)),
         const SizedBox(width: 4),
         // a blinking dot shows time is running
         Container(width: 5, height: 5, color: _paused || s.day.isEven ? AppColors.creamDark : AppColors.red),
@@ -533,9 +557,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
   Widget _skyStats(GameState s) => Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         _chip('heart', commas(s.fans), AppColors.design),
         _chip('idea', commas(s.ideaPoints), AppColors.optic,
-            onTap: () => _openMenu(ShopScreen(state: s)), label: 'ไอเดียพอยต์ ${s.ideaPoints} เปิดร้านค้า'),
+            onTap: () => _openMenu(ShopScreen(state: s)), label: tr('ไอเดียพอยต์ ${s.ideaPoints} เปิดร้านค้า', 'Idea points ${s.ideaPoints}, open the shop')),
         _chip('hud_research', commas(s.research), AppColors.durability,
-            onTap: () => _openMenu(ResearchScreen(state: s)), label: 'แต้มวิจัย ${s.research} เปิดหน้าวิจัย'),
+            onTap: () => _openMenu(ResearchScreen(state: s)), label: tr('แต้มวิจัย ${s.research} เปิดหน้าวิจัย', 'Research points ${s.research}, open research')),
       ]);
 
   // ---------- status bar ----------
@@ -555,7 +579,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     }
     return Semantics(
       button: true,
-      label: 'รายละเอียด',
+      label: tr('รายละเอียด', 'Details'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => p != null || job != null ? _showDetails() : _openMenu(SalesScreen(state: s)),
@@ -591,7 +615,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(p.fullName, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(noLead ? 'ขั้น${phase.name}: แตะเพื่อเลือกคนทำ' : 'ขั้น${phase.name} · ${p.progress.floor()}%',
+            Text(noLead ? tr('ขั้น${phase.name}: แตะเพื่อเลือกคนทำ', '${phase.name}: tap to pick who does it') : tr('ขั้น${phase.name} · ${p.progress.floor()}%', '${phase.name} · ${p.progress.floor()}%'),
                 style: thai(12, color: noLead ? AppColors.red : AppColors.muted, bold: noLead), maxLines: 1),
           ]),
         ),
@@ -624,7 +648,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       const SizedBox(width: 8),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text('${p.fullName} · แก้บั๊ก', style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(tr('${p.fullName} · แก้บั๊ก', '${p.fullName} · bug fixing'), style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
           Row(children: [
             _num('bug', '${p.defects}', p.defects == 0 ? AppColors.durability : AppColors.red),
             const SizedBox(width: 12),
@@ -641,8 +665,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         onTap: () => _enqueue(_finishProject),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('ออกขายเลย', style: thai(14, bold: true)),
-          Text('ไม่รอแก้บั๊ก', style: thai(10, color: AppColors.muted)),
+          Text(tr('ออกขายเลย', 'Launch now'), style: thai(14, bold: true)),
+          Text(tr('ไม่รอแก้บั๊ก', 'skip bug fixing'), style: thai(10, color: AppColors.muted)),
         ]),
       ),
     ]);
@@ -652,8 +676,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
         Row(children: [
           PixelImage('stat_${job.stat.name}', width: 20, height: 20),
           const SizedBox(width: 6),
-          Expanded(child: Text('งานซ่อม: ${job.title}', style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          Text('เหลือ ${job.weeksLeft} สัปดาห์', style: thai(12, color: AppColors.muted)),
+          Expanded(child: Text(tr('งานซ่อม: ${job.title}', 'Repair: ${job.title}'), style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Text(tr('เหลือ ${job.weeksLeft} สัปดาห์', '${job.weeksLeft} weeks left'), style: thai(12, color: AppColors.muted)),
         ]),
         const Spacer(),
         Row(children: [
@@ -678,8 +702,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
       return Row(children: [
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.released.isEmpty ? 'ยังไม่มีสินค้าวางขาย' : 'ไม่มีสินค้าที่ขายอยู่ตอนนี้', style: thai(15, bold: true)),
-            Text('กด เมนู → พัฒนาสินค้า หรือ รับงานซ่อม', style: thai(13, color: AppColors.muted)),
+            Text(s.released.isEmpty ? tr('ยังไม่มีสินค้าวางขาย', 'Nothing on sale yet') : tr('ไม่มีสินค้าที่ขายอยู่ตอนนี้', 'Nothing on sale right now'), style: thai(15, bold: true)),
+            Text(tr('กด เมนู → พัฒนาสินค้า หรือ รับงานซ่อม', 'Tap Menu → Develop a product, or take a repair job'), style: thai(13, color: AppColors.muted)),
           ]),
         ),
         PixelButton(
@@ -687,7 +711,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
           color: AppColors.yellow,
           borderColor: AppColors.brown,
           onTap: _openDevelop,
-          child: Text('พัฒนา!', style: thai(16, bold: true)),
+          child: Text(tr('พัฒนา!', 'Develop!'), style: thai(16, bold: true)),
         ),
       ]);
     }
@@ -696,13 +720,13 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final bars = best.history.length > 8 ? best.history.sublist(best.history.length - 8) : best.history;
     final top = bars.fold(1, max);
     return Row(children: [
-      productIcon(best.typeId, 28, filmColor: best.filmColor),
+      releasedIcon(best, 28),
       const SizedBox(width: 8),
       Expanded(
         flex: 5,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(best.name, style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('${commas(best.unitsSold)} ${type.category == catFilm ? 'ม้วน' : 'ชิ้น'}', style: pixel(16)),
+          Text('${commas(best.unitsSold)} ${type.category == catFilm ? tr('ม้วน', 'rolls') : tr('ชิ้น', 'units')}', style: pixel(16)),
         ]),
       ),
       Container(width: 2, height: 56, color: AppColors.creamDark),
@@ -710,7 +734,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       Expanded(
         flex: 3,
         child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('อันดับ', style: thai(12, color: AppColors.optic)),
+          Text(tr('อันดับ', 'Rank'), style: thai(12, color: AppColors.optic)),
           Text('#$rank', style: pixel(24, color: rank <= 3 ? AppColors.red : AppColors.optic)),
         ]),
       ),
@@ -759,26 +783,27 @@ class _OfficeScreenState extends State<OfficeScreen> {
   int? _menuGroup; // which main entry is open (shows its sub-menu)
 
   List<_MenuGroup> get _menuGroups => [
-        _MenuGroup('ic_slr', 'พัฒนา', [
-          _MenuItem('ic_slr', 'พัฒนาสินค้าใหม่', _openDevelop),
-          _MenuItem('stat_durability', 'รับงานซ่อม', _openRepair),
+        _MenuGroup('ic_slr', tr('พัฒนา', 'Develop'), [
+          _MenuItem('ic_slr', tr('พัฒนาสินค้าใหม่', 'New product'), _openDevelop),
+          _MenuItem('stat_durability', tr('รับงานซ่อม', 'Repair jobs'), _openRepair),
         ]),
-        _MenuGroup('av1', 'พนักงาน', [], action: () => _openMenu(StaffScreen(state: _s))),
-        _MenuGroup('hud_shop', 'กิจกรรม', [
-          _MenuItem('hud_shop', 'ร้านค้า', () => _openMenu(ShopScreen(state: _s))),
-          _MenuItem('shop_tv', 'ลงโฆษณา', () => _openMenu(ShopScreen(state: _s, tab: 2))),
-          _MenuItem('deco_plant', 'ของตกแต่ง', () => _openMenu(ShopScreen(state: _s, tab: 3))),
-          _MenuItem('hud_research', 'วิจัย', () => _openMenu(ResearchScreen(state: _s))),
+        _MenuGroup('av1', tr('พนักงาน', 'Staff'), [], action: () => _openMenu(StaffScreen(state: _s))),
+        _MenuGroup('hud_shop', tr('กิจกรรม', 'Activities'), [
+          _MenuItem('hud_shop', tr('ร้านค้า', 'Shop'), () => _openMenu(ShopScreen(state: _s))),
+          _MenuItem('shop_tv', tr('ลงโฆษณา', 'Advertise'), () => _openMenu(ShopScreen(state: _s, tab: 2))),
+          _MenuItem('deco_plant', tr('ของตกแต่ง', 'Decor'), () => _openMenu(ShopScreen(state: _s, tab: 3))),
+          _MenuItem('hud_research', tr('วิจัย', 'Research'), () => _openMenu(ResearchScreen(state: _s))),
         ]),
-        _MenuGroup('coin', 'ข้อมูล', [
-          _MenuItem('coin', 'ยอดขาย', () => _openMenu(SalesScreen(state: _s))),
-          _MenuItem('heart', 'บริษัท', () => _openMenu(CompanyScreen(state: _s, onMove: _move))),
+        _MenuGroup('coin', tr('ข้อมูล', 'Info'), [
+          _MenuItem('coin', tr('ยอดขาย', 'Sales'), () => _openMenu(SalesScreen(state: _s))),
+          _MenuItem('heart', tr('บริษัท', 'Company'), () => _openMenu(CompanyScreen(state: _s, onMove: _move))),
         ]),
-        _MenuGroup('hud_menu', 'ระบบ', [
-          _MenuItem('hud_save', 'บันทึกเกม', () => _save()),
-          _MenuItem('hud_save', 'บัญชี / คลาวด์', () => _openMenu(AccountScreen(state: _s))),
-          _MenuItem('logo', 'กลับหน้าแรก', _toTitle),
-          _MenuItem('hud_menu', 'ออกจากเกม', _quit),
+        _MenuGroup('hud_menu', tr('ระบบ', 'System'), [
+          _MenuItem('hud_save', tr('บันทึกเกม', 'Save game'), () => _save()),
+          _MenuItem('hud_save', CloudSave.instance.signedIn ? tr('บัญชีของคุณ', 'Your account') : tr('เข้าสู่ระบบ', 'Sign in'),
+              () => _openMenu(AccountScreen(state: _s))),
+          _MenuItem('logo', tr('กลับหน้าแรก', 'Title screen'), _toTitle),
+          _MenuItem('hud_menu', tr('ออกจากเกม', 'Quit'), _quit),
         ]),
       ];
 
@@ -827,13 +852,13 @@ class _OfficeScreenState extends State<OfficeScreen> {
   }
 
   Future<void> _toTitle() async {
-    if (!await _askSave('กลับหน้าแรก') || !mounted) return;
+    if (!await _askSave(tr('กลับหน้าแรก', 'Title screen')) || !mounted) return;
     _timer?.cancel();
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TitleScreen()), (_) => false);
   }
 
   Future<void> _quit() async {
-    if (!await _askSave('ออกจากเกม')) return;
+    if (!await _askSave(tr('ออกจากเกม', 'Quit'))) return;
     _timer?.cancel();
     await SystemNavigator.pop();
   }
@@ -948,9 +973,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
         ),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _menuOpen ? big('hud_menu', 'กลับ', _back) : big('hud_menu', 'เมนู', _toggleMenu, main: true),
+        _menuOpen ? big('hud_menu', tr('กลับ', 'Back'), _back) : big('hud_menu', tr('เมนู', 'Menu'), _toggleMenu, main: true),
         const Spacer(),
-        big('hud_save', 'บันทึก', _menuOpen ? null : () => _save()),
+        big('hud_save', tr('บันทึก', 'Save'), _menuOpen ? null : () => _save()),
       ]),
     );
   }
@@ -964,12 +989,12 @@ class _OfficeScreenState extends State<OfficeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('งานซ่อม · เหลือ ${job.daysLeft} วัน', style: thai(13, color: AppColors.muted)),
+          Text(tr('งานซ่อม · เหลือ ${job.daysLeft} วัน', 'Repair job · ${job.daysLeft} days left'), style: thai(13, color: AppColors.muted)),
           Text(job.title, style: thai(18, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('ลูกค้า: ${job.client}', style: thai(14, color: AppColors.muted)),
+          Text(tr('ลูกค้า: ${job.client}', 'Client: ${job.client}'), style: thai(14, color: AppColors.muted)),
           const SizedBox(height: 10),
           Row(children: [
-            Text('ทักษะ${statLabel[job.stat]}', style: thai(14, color: statColor[job.stat]!, bold: true)),
+            Text(tr('ทักษะ${statLabel[job.stat]}', 'Skill: ${statLabel[job.stat]}'), style: thai(14, color: statColor[job.stat]!, bold: true)),
             const Spacer(),
             Text('${min(job.done, job.work)}/${job.work}', style: pixel(15)),
           ]),
@@ -983,15 +1008,15 @@ class _OfficeScreenState extends State<OfficeScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(late ? 'ท่าทางจะไม่ทันกำหนด!' : 'น่าจะทันกำหนด',
+          Text(late ? tr('ท่าทางจะไม่ทันกำหนด!', 'Looks like it will be late!') : tr('น่าจะทันกำหนด', 'Should be on time'),
               style: thai(13, color: late ? AppColors.red : AppColors.durability, bold: true)),
           const Spacer(),
           Row(children: [
-            Text('ค่าจ้างเมื่อเสร็จ', style: thai(15)),
+            Text(tr('ค่าจ้างเมื่อเสร็จ', 'Pay when done'), style: thai(15)),
             const Spacer(),
             Text(baht(job.pay), style: pixel(20, color: AppColors.durability)),
           ]),
-          Text('ไม่ทันกำหนดได้แค่ส่วนหนึ่ง (${(repairLatePay * 100).round()}% × งานที่ทำไป)',
+          Text(tr('ไม่ทันกำหนดได้แค่ส่วนหนึ่ง (${(repairLatePay * 100).round()}% × งานที่ทำไป)', 'Late pays only part (${(repairLatePay * 100).round()}% × work done)'),
               style: thai(12, color: AppColors.muted)),
         ],
       ),
@@ -1011,14 +1036,14 @@ class _OfficeScreenState extends State<OfficeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('ครบทุกขั้นแล้ว · ทุกคนช่วยกันแก้บั๊ก', style: thai(13, color: AppColors.muted)),
+                Text(tr('ครบทุกขั้นแล้ว · ทุกคนช่วยกันแก้บั๊ก', 'All phases done · everyone is fixing bugs'), style: thai(13, color: AppColors.muted)),
                 Text(p.fullName, style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
               ]),
             ),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            Text('บั๊กที่เหลือ', style: thai(16)),
+            Text(tr('บั๊กที่เหลือ', 'Bugs left'), style: thai(16)),
             const Spacer(),
             Text('${p.defects}', style: pixel(28, color: p.defects == 0 ? AppColors.durability : AppColors.red)),
           ]),
@@ -1034,9 +1059,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          Text('แก้ไปแล้ว ${p.fixed} · ได้ไอเดียพอยต์ +${p.fixed} (รวม ${s.ideaPoints})',
+          Text(tr('แก้ไปแล้ว ${p.fixed} · ได้ไอเดียพอยต์ +${p.fixed} (รวม ${s.ideaPoints})', 'Fixed ${p.fixed} · idea points +${p.fixed} (total ${s.ideaPoints})'),
               style: thai(14, color: AppColors.optic, bold: true)),
-          Text('ไอเดียพอยต์ใช้ซื้อไอเท็มให้พนักงานได้ที่หน้าพนักงาน', style: thai(12, color: AppColors.muted)),
+          Text(tr('ไอเดียพอยต์ใช้ซื้อไอเท็มให้พนักงานได้ที่หน้าพนักงาน', 'Spend idea points on items for staff in the shop'), style: thai(12, color: AppColors.muted)),
           const Spacer(),
           SizedBox(
             width: double.infinity,
@@ -1049,8 +1074,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
                 _enqueue(_finishProject);
               },
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('ออกขายเลย ไม่รอแก้บั๊ก', style: thai(15, bold: true)),
-                Text('บั๊กที่เหลือทำให้คะแนนรีวิวลดราว ${penalty.toStringAsFixed(1)} ต่อคน',
+                Text(tr('ออกขายเลย ไม่รอแก้บั๊ก', 'Launch now, skip bug fixing'), style: thai(15, bold: true)),
+                Text(tr('บั๊กที่เหลือทำให้คะแนนรีวิวลดราว ${penalty.toStringAsFixed(1)} ต่อคน', 'Bugs left cost about ${penalty.toStringAsFixed(1)} per reviewer'),
                     style: thai(11, color: AppColors.red)),
               ]),
             ),
@@ -1093,9 +1118,9 @@ class _OfficeScreenState extends State<OfficeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.sequelOf == null ? 'กำลังพัฒนา · เหลือราว $monthsLeft เดือน' : 'ภาคต่อ · เหลือราว $monthsLeft เดือน',
+                    Text(p.sequelOf == null ? tr('กำลังพัฒนา · เหลือราว $monthsLeft เดือน', 'In development · about $monthsLeft months left') : tr('ภาคต่อ · เหลือราว $monthsLeft เดือน', 'Sequel · about $monthsLeft months left'),
                         style: thai(13, color: AppColors.muted)),
-                    Text('${p.fullName} · ${type.name} × ${p.theme}',
+                    Text('${p.fullName} · ${type.name} × ${L(p.theme)}',
                         style: thai(16, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (p.specs.isNotEmpty)
                       Text(specSummary(p.typeId, p.specs),
@@ -1135,11 +1160,11 @@ class _OfficeScreenState extends State<OfficeScreen> {
             Expanded(
               child: Text(
                 leader != null
-                    ? 'หัวหน้า: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
-                        '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : ' (พักอยู่ รอกลับมา)'}'
+                    ? '${tr('หัวหน้า', 'Lead')}: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
+                        '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : tr(' (พักอยู่ รอกลับมา)', ' (resting, back soon)')}'
                     : p.phasePicked
-                        ? 'ขั้นนี้ทำโดย ${p.phaseBy[p.phase] ?? 'คนนอก'} (จ้างคนนอก)'
-                        : 'ขั้น${steps[p.phase].name}: ยังไม่ได้เลือกคนทำ',
+                        ? tr('ขั้นนี้ทำโดย ${p.phaseBy[p.phase] ?? 'คนนอก'} (จ้างคนนอก)', 'Done by ${p.phaseBy[p.phase] ?? 'an outsider'} (hired)')
+                        : tr('ขั้น${steps[p.phase].name}: ยังไม่ได้เลือกคนทำ', '${steps[p.phase].name}: nobody picked yet'),
                 style: thai(13, color: p.phasePicked ? AppColors.muted : AppColors.red, bold: !p.phasePicked),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1156,7 +1181,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
                   close?.call();
                   _enqueue(_chooseLead);
                 },
-                child: Text('เลือก', style: thai(13, bold: true)),
+                child: Text(tr('เลือก', 'Pick'), style: thai(13, bold: true)),
               ),
           ]),
           const SizedBox(height: 6),
@@ -1180,17 +1205,17 @@ class _OfficeScreenState extends State<OfficeScreen> {
           Row(children: [
             const PixelImage('hud_hype', width: 14, height: 14),
             const SizedBox(width: 4),
-            Text('กระแส ${p.hype} (ยอดขายเดือนแรก x${hypeDemand(p.hype).toStringAsFixed(2)})',
+            Text(tr('กระแส ${p.hype} (ยอดขายเดือนแรก x${hypeDemand(p.hype).toStringAsFixed(2)})', 'Hype ${p.hype} (first-month sales x${hypeDemand(p.hype).toStringAsFixed(2)})'),
                 style: thai(13, color: AppColors.red)),
             if (p.proposal.isNotEmpty)
               Expanded(
-                child: Text(' · ข้อเสนอโดย ${p.proposal}',
+                child: Text(tr(' · ข้อเสนอโดย ${p.proposal}', ' · proposal by ${p.proposal}'),
                     style: thai(12, color: AppColors.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
           ]),
           const Spacer(),
           Row(children: [
-            Text('บั๊ก (แก้หลังครบทุกขั้น)', style: thai(14)),
+            Text(tr('บั๊ก (แก้หลังครบทุกขั้น)', 'Bugs (fixed after the last phase)'), style: thai(14)),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1251,12 +1276,12 @@ class _LeaveDialog extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('$title?', style: thai(19, color: AppColors.red, bold: true), textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          Text('บันทึกเกมลงช่อง ${slot + 1} ก่อนไหม?\nถ้าไม่บันทึก ความคืบหน้าหลังการบันทึกครั้งล่าสุดจะหายไป',
+          Text(tr('บันทึกเกมลงช่อง ${slot + 1} ก่อนไหม?\nถ้าไม่บันทึก ความคืบหน้าหลังการบันทึกครั้งล่าสุดจะหายไป', 'Save to slot ${slot + 1} first?\nIf you don\'t, progress since your last save is lost'),
               style: thai(15), textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          button('บันทึกแล้ว$title', _Leave.save, AppColors.yellow, bold: true),
-          button('$titleโดยไม่บันทึก', _Leave.discard, AppColors.creamDark),
-          button('ยกเลิก (เล่นต่อ)', _Leave.stay, AppColors.cream),
+          button(tr('บันทึกแล้ว$title', 'Save first'), _Leave.save, AppColors.yellow, bold: true),
+          button(tr('$titleโดยไม่บันทึก', 'Don\'t save'), _Leave.discard, AppColors.creamDark),
+          button(tr('ยกเลิก (เล่นต่อ)', 'Cancel (keep playing)'), _Leave.stay, AppColors.cream),
         ]),
       ),
     );

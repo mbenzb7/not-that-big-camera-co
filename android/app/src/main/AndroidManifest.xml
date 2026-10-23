@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="Not That Big Camera Company"
+        android:label="Not That Big Camera Co."
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
