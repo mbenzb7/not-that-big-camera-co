@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'catalog.dart';
 import 'cloud.dart';
@@ -31,8 +32,7 @@ const Duration dayLength = Duration(microseconds: monthMs * 1000 ~/ daysPerMonth
 const double topBarH = 34; // date and money bar
 const double officeY = topBarH; // where the office picture starts on the board
 const double infoY = officeY + sceneH; // status bar under the office (646)
-const double cloudEvery = 120; // seconds between automatic cloud saves
-const double helperBubbleChance = 0.35; // how often non-lead staff show their points
+const double helperBubbleChance = 1.0; // how often non-lead staff show their points (points are rare now: show them all)
 
 class OfficeScreen extends StatefulWidget {
   const OfficeScreen({super.key, required this.state});
@@ -67,7 +67,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     _timer = Timer.periodic(dayLength, (_) => _tick());
     // A game saved mid-phase without a lead asks again.
     final p = _s.project;
-    if (p != null && p.lead == null) _enqueue(_chooseLead);
+    if (p != null && !p.fixing && !p.phasePicked) _enqueue(_chooseLead);
   }
 
   @override
@@ -125,7 +125,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final found = e.defectBy;
     if (found != null) _scene.bubble(found, '', AppColors.red, AppColors.red, icon: 'bug');
     for (final (i, n) in e.fixes) {
-      if (_random.nextDouble() < 0.5) _scene.bubble(i, 'แก้บั๊ก $n · ไอเดีย +$n', AppColors.ink, AppColors.green);
+      // Fixing bugs: the fixed-bug icon with how many (each one is also an idea point).
+      if (_random.nextDouble() < 0.5) _scene.bubble(i, '-$n', AppColors.cream, AppColors.cream, icon: 'bug_fix');
     }
     if (e.fixingStarted) _showToast('ครบทุกขั้นแล้ว! ทุกคนช่วยกันแก้บั๊ก บั๊กที่แก้ได้กลายเป็นไอเดียพอยต์');
     final boost = e.boostStart;
@@ -173,10 +174,16 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _scene.bubbleOwner(net >= 0 ? '+${baht(net)}' : baht(net),
           net >= 0 ? AppColors.durability : AppColors.red, AppColors.cream);
       if (_s.debtMonths >= bankruptAfterMonths) {
-        _bankrupt(); // deletes the save, so don't save this month
+        _bankrupt(); // deletes the save
         return;
       }
-      _save(auto: true);
+      // No auto save: the game is only saved when the player presses Save (like Game Dev Story).
+      if (month.taxYear > 0) {
+        final body = month.tax > 0
+            ? 'กำไรทั้งปี ${month.taxYear}: ${baht(month.yearProfit)}\nจ่ายภาษีนิติบุคคล ${(profitTax * 100).round()}% = ${baht(month.tax)}'
+            : 'ปี ${month.taxYear} ไม่มีกำไร (${baht(month.yearProfit)})\nไม่ต้องเสียภาษี';
+        _enqueue(() => _message('ภาษีสิ้นปี', body));
+      }
       final ended = month.sales.where((m) => m.endedNow).map((m) => m.product.name).toList();
       if (_s.money < 0) {
         _showToast('เงินติดลบ! อีก ${bankruptAfterMonths - _s.debtMonths} เดือนถ้ายังติดลบ บริษัทจะล้มละลาย');
@@ -216,11 +223,12 @@ class _OfficeScreenState extends State<OfficeScreen> {
         builder: (_) => MessageDialog(title: title, body: body, button: 'รับทราบ'),
       );
 
+  /// Who does the current phase (staff or an outsider): the card picker, then their big push.
   Future<void> _chooseLead() async {
     final p = _s.project;
-    if (p == null || p.fixing) return;
-    final pick = await pickPhaseLead(context, _s);
-    if (pick != null && mounted) setState(() => p.phaseLeads[p.phase] = pick);
+    if (p == null || p.fixing || p.phasePicked) return;
+    await runProposal(context, _s, _random);
+    if (mounted) setState(() {});
   }
 
   Future<void> _challenge(int worker) async {
@@ -244,13 +252,12 @@ class _OfficeScreenState extends State<OfficeScreen> {
         scores: review.scores,
         expectedUnits: review.demand.round(),
         newFans: review.newFans,
-        researchPoints: review.total,
+        researchPoints: researchGain(review),
       ),
     );
     if (!mounted) return;
     final oldRank = _s.rankIndex;
     setState(() => launchProduct(_s, review));
-    saveGame(_s);
     _showToast(_s.rankIndex > oldRank
         ? 'บริษัทเติบโต! → ${ranks[_s.rankIndex]} (ค่าเช่าออฟฟิศเพิ่มขึ้น)'
         : '${p.fullName} วางขายแล้ว! ยอดขายจะเข้าทุกเดือน');
@@ -302,20 +309,18 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
-    saveGame(_s);
     _showToast('ย้ายมา${_s.office.name}แล้ว! รับพนักงานได้ ${_s.maxStaff} คน');
   }
 
   // ---------- menus (the clock stops on every one) ----------
 
   Future<void> _openMenu(Widget screen) async {
-    final hadLead = _s.project?.lead != null;
+    final hadPick = _s.project?.phasePicked ?? false;
     await _hold(() => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => screen)));
     if (!mounted) return;
-    saveGame(_s);
     setState(() {});
     final p = _s.project;
-    if (hadLead && p != null && !p.fixing && p.lead == null) _enqueue(_chooseLead); // their lead was let go
+    if (hadPick && p != null && !p.fixing && !p.phasePicked) _enqueue(_chooseLead); // their lead was let go
   }
 
   Future<void> _openDevelop() async {
@@ -338,12 +343,10 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
-    await _hold(() => runProposal(context, _s, _random));
+    await _hold(() => runProposal(context, _s, _random)); // the first phase: writing the proposal
     if (!mounted) return;
     setState(() {});
-    saveGame(_s);
     _showToast('เริ่มพัฒนา ${project.fullName}!');
-    _enqueue(_chooseLead);
   }
 
   Future<void> _openRepair() async {
@@ -362,7 +365,6 @@ class _OfficeScreenState extends State<OfficeScreen> {
       _showToast(problem);
       return;
     }
-    saveGame(_s);
     _showToast('รับงาน ${job.title} แล้ว! ต้องเสร็จใน ${job.weeks} สัปดาห์');
   }
 
@@ -376,21 +378,17 @@ class _OfficeScreenState extends State<OfficeScreen> {
 
   // ---------- saving ----------
 
-  DateTime _lastCloud = DateTime.fromMillisecondsSinceEpoch(0);
-
-  /// Saves on the phone, and to the cloud when signed in ([auto] saves go up at most every 2 minutes).
-  Future<void> _save({bool auto = false}) async {
+  /// Saves on the phone, and to the cloud when signed in. This is the only way the game is saved:
+  /// quitting without saving goes back to the last save.
+  Future<void> _save() async {
     await saveGame(_s);
     final cloud = CloudSave.instance;
     if (!cloud.signedIn) {
-      if (!auto) _showToast('บันทึกลงช่อง ${currentSlot + 1} แล้ว (ล็อกอินที่ เมนู → ระบบ → บัญชี เพื่อเซฟขึ้นคลาวด์)');
+      _showToast('บันทึกลงช่อง ${currentSlot + 1} แล้ว (ล็อกอินที่ เมนู → ระบบ → บัญชี เพื่อเซฟขึ้นคลาวด์)');
       return;
     }
-    final now = DateTime.now();
-    if (auto && now.difference(_lastCloud).inSeconds < cloudEvery) return;
-    _lastCloud = now;
     final error = await cloud.upload(_s, currentSlot);
-    if (!auto && mounted) _showToast(error ?? 'บันทึกลงช่อง ${currentSlot + 1} แล้ว ทั้งในเครื่องและบนคลาวด์ ☁');
+    if (mounted) _showToast(error ?? 'บันทึกลงช่อง ${currentSlot + 1} แล้ว ทั้งในเครื่องและบนคลาวด์ ☁');
   }
 
   // ---------- layout ----------
@@ -398,6 +396,16 @@ class _OfficeScreenState extends State<OfficeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _s;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: _board(s),
+    );
+  }
+
+  Widget _board(GameState s) {
     return GameBoard(
       child: Stack(
         clipBehavior: Clip.hardEdge,
@@ -575,7 +583,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
   /// While developing: phase and %, hype, fans; points in each stat and bugs.
   Widget _projectInfo(GameState s, Project p) {
     final phase = phasesFor(p.typeId)[p.phase];
-    final noLead = p.lead == null;
+    final noLead = !p.phasePicked;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         productIcon(p.typeId, 24, filmColor: p.filmColor),
@@ -583,7 +591,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(p.fullName, style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(noLead ? 'ขั้น${phase.name}: แตะเพื่อเลือกหัวหน้า' : 'ขั้น${phase.name} · ${p.progress.floor()}%',
+            Text(noLead ? 'ขั้น${phase.name}: แตะเพื่อเลือกคนทำ' : 'ขั้น${phase.name} · ${p.progress.floor()}%',
                 style: thai(12, color: noLead ? AppColors.red : AppColors.muted, bold: noLead), maxLines: 1),
           ]),
         ),
@@ -770,6 +778,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
           _MenuItem('hud_save', 'บันทึกเกม', () => _save()),
           _MenuItem('hud_save', 'บัญชี / คลาวด์', () => _openMenu(AccountScreen(state: _s))),
           _MenuItem('logo', 'กลับหน้าแรก', _toTitle),
+          _MenuItem('hud_menu', 'ออกจากเกม', _quit),
         ]),
       ];
 
@@ -806,13 +815,36 @@ class _OfficeScreenState extends State<OfficeScreen> {
     await action();
   }
 
+  /// Before leaving the game: save, leave without saving, or stay. Returns true to leave.
+  Future<bool> _askSave(String title) async {
+    final choice = await _hold(() => showDialog<_Leave>(
+          context: context,
+          builder: (_) => _LeaveDialog(title: title, slot: currentSlot),
+        ));
+    if (choice == null || choice == _Leave.stay || !mounted) return false;
+    if (choice == _Leave.save) await _save();
+    return mounted;
+  }
+
   Future<void> _toTitle() async {
-    final ok = await _hold(() => confirmDialog(context, 'กลับหน้าแรก?', 'บันทึกเกมก่อนแล้วกลับไปหน้าเลือกเซฟ', 'กลับหน้าแรก'));
-    if (!ok || !mounted) return;
-    await _save(auto: true);
-    if (!mounted) return;
+    if (!await _askSave('กลับหน้าแรก') || !mounted) return;
     _timer?.cancel();
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const TitleScreen()), (_) => false);
+  }
+
+  Future<void> _quit() async {
+    if (!await _askSave('ออกจากเกม')) return;
+    _timer?.cancel();
+    await SystemNavigator.pop();
+  }
+
+  /// The phone's back button: closes the menu first, otherwise asks before quitting.
+  void _onBack() {
+    if (_menuOpen) {
+      _back();
+    } else {
+      _quit();
+    }
   }
 
   Widget _menuButton(String icon, String label, VoidCallback onTap, {bool selected = false, double height = 52}) => Padding(
@@ -1093,7 +1125,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
                               : AppColors.creamDark,
                       border: Border.all(color: AppColors.brown, width: i == p.phase ? 2 : 1),
                     ),
-                    child: Text(steps[i].name, style: thai(12, bold: i == p.phase)),
+                    child: Text(steps[i].short, style: thai(12, bold: i == p.phase), maxLines: 1),
                   ),
                 ),
             ],
@@ -1102,17 +1134,19 @@ class _OfficeScreenState extends State<OfficeScreen> {
           Row(children: [
             Expanded(
               child: Text(
-                leader == null
-                    ? 'ขั้น${steps[p.phase].name}: ยังไม่มีหัวหน้า'
-                    : 'หัวหน้า: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
-                        '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : ' (พักอยู่ รอกลับมา)'}',
-                style: thai(13, color: leader == null ? AppColors.red : AppColors.muted, bold: leader == null),
+                leader != null
+                    ? 'หัวหน้า: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
+                        '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : ' (พักอยู่ รอกลับมา)'}'
+                    : p.phasePicked
+                        ? 'ขั้นนี้ทำโดย ${p.phaseBy[p.phase] ?? 'คนนอก'} (จ้างคนนอก)'
+                        : 'ขั้น${steps[p.phase].name}: ยังไม่ได้เลือกคนทำ',
+                style: thai(13, color: p.phasePicked ? AppColors.muted : AppColors.red, bold: !p.phasePicked),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             // Once picked, a phase lead stays until the phase ends; the button is only for an empty slot.
-            if (leader == null)
+            if (!p.phasePicked)
               PixelButton(
                 height: 30,
                 color: AppColors.yellow,
@@ -1184,4 +1218,47 @@ class _MenuGroup {
   final String label;
   final List<_MenuItem> items;
   final Future<void> Function()? action; // opens a screen straight away (no sub-menu)
+}
+
+enum _Leave { save, discard, stay }
+
+/// "Save before leaving?": save and leave, leave without saving, or stay.
+class _LeaveDialog extends StatelessWidget {
+  const _LeaveDialog({required this.title, required this.slot});
+  final String title;
+  final int slot;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(String label, _Leave value, Color color, {bool bold = false}) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: PixelButton(
+              height: 50,
+              color: color,
+              borderColor: AppColors.brown,
+              onTap: () => Navigator.of(context).pop(value),
+              child: Text(label, style: thai(17, bold: bold)),
+            ),
+          ),
+        );
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      child: PixelPanel(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('$title?', style: thai(19, color: AppColors.red, bold: true), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text('บันทึกเกมลงช่อง ${slot + 1} ก่อนไหม?\nถ้าไม่บันทึก ความคืบหน้าหลังการบันทึกครั้งล่าสุดจะหายไป',
+              style: thai(15), textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          button('บันทึกแล้ว$title', _Leave.save, AppColors.yellow, bold: true),
+          button('$titleโดยไม่บันทึก', _Leave.discard, AppColors.creamDark),
+          button('ยกเลิก (เล่นต่อ)', _Leave.stay, AppColors.cream),
+        ]),
+      ),
+    );
+  }
 }

@@ -186,7 +186,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                 children: [
                   Text(_theme == null ? 'เลือกธีมก่อน' : 'ถัดไป: เลือกสเปก',
                       style: thai(19, color: _theme == null ? AppColors.light : AppColors.ink, bold: true)),
-                  Text('งบเริ่มต้น ${baht(_type.cost)} · ใช้เวลา ${monthsLabel(_type.months)}',
+                  Text('งบเริ่มต้น ${baht((_type.cost * costInflation(_s.year) / 1000).round() * 1000)} · ใช้เวลา ${monthsLabel(_type.months)}',
                       style: thai(13, color: _theme == null ? AppColors.light : AppColors.ink)),
                 ],
               ),

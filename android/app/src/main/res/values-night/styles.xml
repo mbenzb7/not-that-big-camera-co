@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Shown while the app starts: dark background + pixel camera (drawable/launch_background.xml) -->
+    <!-- Shown while the app starts: yellow background + pixel aperture (drawable/launch_background.xml) -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>

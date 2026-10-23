@@ -57,9 +57,12 @@ class _AccountScreenState extends State<AccountScreen> {
           return;
         }
         if (cloud == null) {
-          await saveGame(s);
-          final up = await _cloud.upload(s, currentSlot);
-          if (mounted) setState(() => _message = up ?? 'ล็อกอินแล้ว! เซฟเกมนี้ขึ้นคลาวด์เรียบร้อย');
+          // Put the last save of this slot up there (not the unsaved game in progress).
+          final saved = await loadGame(currentSlot);
+          final up = saved == null ? null : await _cloud.upload(saved, currentSlot);
+          if (mounted) {
+            setState(() => _message = up ?? (saved == null ? 'ล็อกอินแล้ว! กด "บันทึก" เพื่อเซฟขึ้นคลาวด์' : 'ล็อกอินแล้ว! เซฟล่าสุดของช่องนี้ขึ้นคลาวด์แล้ว'));
+          }
           return;
         }
         final useCloud = await showDialog<bool>(
@@ -71,8 +74,8 @@ class _AccountScreenState extends State<AccountScreen> {
         if (useCloud == true) {
           await _open(cloud);
         } else {
-          await saveGame(s);
-          final up = await _cloud.upload(s, currentSlot);
+          final saved = await loadGame(currentSlot);
+          final up = saved == null ? null : await _cloud.upload(saved, currentSlot);
           if (mounted) setState(() => _message = up ?? 'ใช้เซฟในเครื่อง และเซฟทับบนคลาวด์แล้ว');
         }
       });
@@ -98,10 +101,8 @@ class _AccountScreenState extends State<AccountScreen> {
       });
 
   Future<void> _signOut() => _run(() async {
-        final s = _s;
-        if (s != null) await saveGame(s);
         await _cloud.signOut();
-        if (mounted) setState(() => _message = 'ออกจากระบบแล้ว เกมยังเซฟอยู่ในเครื่อง');
+        if (mounted) setState(() => _message = 'ออกจากระบบแล้ว เซฟในเครื่องยังอยู่');
       });
 
   /// Replaces the running game with [g] and goes back to the office.
@@ -142,7 +143,7 @@ class _AccountScreenState extends State<AccountScreen> {
               const SizedBox(height: 8),
               Text(
                 cloud.signedIn
-                    ? 'เกมจะเซฟขึ้นคลาวด์เองทุก ๆ 2 นาที และทุกครั้งที่กดปุ่ม "บันทึก"\nเปลี่ยนเครื่องเมื่อไหร่ แค่ล็อกอินบัญชีเดิม เกมก็กลับมา'
+                    ? 'เกมจะเซฟขึ้นคลาวด์ทุกครั้งที่กดปุ่ม "บันทึก"\nเปลี่ยนเครื่องเมื่อไหร่ แค่ล็อกอินบัญชีเดิม เกมก็กลับมา'
                     : 'ล็อกอินด้วยบัญชี Google เพื่อเก็บเซฟไว้บนคลาวด์ เปลี่ยนเครื่องเล่นต่อได้ ไม่หาย',
                 style: thai(14, color: AppColors.muted),
               ),

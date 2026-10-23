@@ -69,7 +69,7 @@ class _NameProductScreenState extends State<NameProductScreen> {
   }
 
   String get _brandName => (_brand ?? _newBrand.text).trim();
-  int get _cost => projectCost(widget.type.id, widget.specs);
+  int get _cost => projectCost(widget.type.id, widget.specs, year: widget.state.year);
 
   void _start() {
     final s = widget.state;

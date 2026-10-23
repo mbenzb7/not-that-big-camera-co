@@ -21,7 +21,12 @@ void main(List<String> args) {
   print('year  money        staff fans    made  avgScore  HoF  trophies  office research');
   while (s.year < startYear + years) {
     // Start something when idle: cheap accessories until there's money for a big project.
-    if (s.project == null) {
+    // Short of money: take the easiest repair job instead of risking a product (like a careful player).
+    if (s.project == null && s.job == null && s.money < s.monthlyCosts * 6) {
+      final offers = repairOffersFor(s);
+      startJob(s, offers.firstWhere((o) => repairDifficulty(s, o) == 1, orElse: () => offers.first));
+    }
+    if (s.project == null && s.job == null) {
       final open = productTypes.where((t) => isAvailable(s, t)).toList();
       final big = open.where((t) => t.category != catAccessory).toList();
       final runway = s.monthlyCosts * 20;
@@ -47,9 +52,10 @@ void main(List<String> args) {
               specs: defaultSpecs(s, pick)));
     }
     final p = s.project;
-    if (p != null && !p.fixing && p.lead == null) {
-      final c = leadCandidates(s);
-      if (c.isNotEmpty) p.phaseLeads[p.phase] = c.first;
+    if (p != null && !p.fixing && !p.phasePicked) {
+      // The phase push: the best staff member who is in (they come first), or the cheapest outsider.
+      final ok = proposalWriters(s).where((w) => proposalProblem(s, w) == null).toList();
+      if (ok.isNotEmpty) writeProposal(s, ok.first, r);
     }
 
     final e = simulateDay(s, r);

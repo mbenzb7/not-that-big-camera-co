@@ -11,10 +11,16 @@ import 'specs.dart';
 // ---------------------------------------------------------------------------
 // Balance numbers: placeholders, tune freely.
 
-const double leadAptitudeMult = 1.6; // phase lead working in their speciality
-const double leadMult = 1.0; // phase lead outside their speciality
-const double helperMult = 0.4; // everyone else in the office pitches in a little
-const int fullHelpers = 3; // beyond this many helpers, the extra hands share the same total
+const double leadAptitudeMult = 1.6; // working in their speciality (the phase push, and a boost)
+const double leadMult = 1.0; // outside their speciality
+const int dailyPoints = 1; // everyday work adds this to one stat…
+const double dailyPointChance = 0.125; // …on about one day in 8 for an average worker (more often for skilled ones)
+
+/// How often (chance a day) someone with this skill shows progress: skilled people more often, so
+/// everyone's numbers pop up at their own pace instead of all together.
+double skillChance(int stat) => (0.05 + stat * 0.012).clamp(0.05, 0.6).toDouble();
+const double pointScale = 1 / 8; // product points are on a 0-999 scale per stat (maxStatPoints)
+const double maxExpectedPerStat = 700; // what reviewers expect never passes this (so 999 is always great)
 const double autofocusMult = 1.15;
 const double leadEnergyDrain = 2.0; // energy % per working day (lasts ~50 days ≈ 1.8 months)
 const double helperEnergyDrain = 1.25; // lasts ~80 days ≈ 2.9 months
@@ -27,12 +33,16 @@ const double bugPenalty = 0.1; // review points lost per bug left in at release
 const double boostChancePerDay = 1 / 150; // a phase lead catches fire (once per project at most)
 const double boostPointsMult = 1.5;
 const double boostEnergyMult = 2.0;
-const int challengeMinPoints = 50, challengeMaxPoints = 300;
+const int challengeMinPoints = 10, challengeMaxPoints = 40;
 const int challengeMinBugs = 10, challengeMaxBugs = 80;
 const double staminaPerLevel = 0.15; // each pillow makes energy last 15% longer
-const double launchDemandPerScore2 = 0.35; // first-month units ≈ score² × this × fan boost
+const double launchDemandPerScore3 = 0.008; // first-month units ≈ score³ × this × fan boost (so so-so products barely sell)
 const int minMonthlyUnits = 30; // below this a product is taken off the market
-const int maxMonthsOnSale = 36;
+const int maxMonthsOnSale = 24; // cameras, lenses and accessories: 2 years at most
+const int filmMonthsOnSale = 36; // film rolls: exactly 3 years (their demand never drops below the floor)
+
+/// How many months [r] stays on the market at most.
+int monthsOnSaleFor(Released r) => r.evergreen ? filmMonthsOnSale : maxMonthsOnSale;
 const double sequelScoreBonus = 1.0;
 const double sequelDemandBonus = 1.3;
 const int awardFans = 1500;
@@ -41,7 +51,7 @@ const int repairOffers = 3; // jobs on the board each month
 // Repair job tiers (easy, fair, hard): spare time the job leaves (our weekly points × weeks ÷ work)
 // and how much more it pays.
 const List<(double, double)> repairTierRatio = [(1.5, 1.9), (1.15, 1.35), (0.9, 1.05)];
-const List<double> repairTierPay = [0.5, 0.7, 1.4];
+const List<double> repairTierPay = [0.6, 0.85, 1.6];
 const double repairPayGrowthPerYear = 0.03;
 const double repairLatePay = 0.3; // share of the pay (times progress) when the deadline is missed
 const int repairFans = 20; // happy customers tell their friends
@@ -167,11 +177,6 @@ void _work(GameState s, Project p, Random r, DayEvents e) {
   final phase = phasesFor(p.typeId)[p.phase];
   final lead = p.lead;
   final working = <int>[];
-  final helpers = [
-    for (var i = 0; i < s.workers.length; i++)
-      if (i != lead && _canWork(s, i)) i,
-  ].length;
-  final crowd = helpers > fullHelpers ? fullHelpers / helpers : 1.0; // too many cooks
 
   for (var i = 0; i < s.workers.length; i++) {
     final w = s.workers[i];
@@ -182,16 +187,18 @@ void _work(GameState s, Project p, Random r, DayEvents e) {
     final a = phase.stats[0], b = phase.stats[1];
     final wa = max(1, w.stats[a]!), wb = max(1, w.stats[b]!);
     final stat = r.nextInt(wa + wb) < wa ? a : b;
-    var mult = isLead ? (hasAptitude(w, phase) ? leadAptitudeMult : leadMult) : helperMult * crowd;
-    if (hasAutofocusBonus(s, type)) mult *= autofocusMult;
-    if (boosted) mult *= boostPointsMult;
-    if (s.decor.contains('studio')) mult *= studioPoints;
-    mult *= specStatMult(p.typeId, p.specs, stat);
-    final amount = (w.stats[stat]! * mult * (0.8 + r.nextDouble() * 0.4)).round();
-    if (amount > 0) {
-      p.points[stat] = p.points[stat]! + amount;
-      e.gains.add(PointGain(i, stat, amount));
+    // Everyday work adds just a point now and then (more often the better they are at the phase's
+    // stats); the big gains come from the phase push and a boost.
+    var amount = r.nextDouble() < skillChance((wa + wb) ~/ 2) ? dailyPoints : 0;
+    if (boosted) {
+      var mult = (hasAptitude(w, phase) ? leadAptitudeMult : leadMult) * boostPointsMult;
+      if (hasAutofocusBonus(s, type)) mult *= autofocusMult;
+      if (s.decor.contains('studio')) mult *= studioPoints;
+      mult *= specStatMult(p.typeId, p.specs, stat);
+      amount = max(1, (w.stats[stat]! * mult * pointScale * (0.8 + r.nextDouble() * 0.4)).round());
     }
+    amount = addPoints(p, stat, amount);
+    if (amount > 0) e.gains.add(PointGain(i, stat, amount));
     _drain(s, i, (isLead ? leadEnergyDrain : helperEnergyDrain) * (boosted ? boostEnergyMult : 1), r, e);
     if (boosted && !w.present) p.boostWorker = null; // burnt out: the boost is over
   }
@@ -317,8 +324,7 @@ String? startJob(GameState s, RepairJob job) {
 
 void _workJob(GameState s, RepairJob job, Random r, DayEvents e) {
   job.daysLeft -= 1;
-  // The staff put their skill into the job once a week (a day at the bench each week).
-  if (job.daysLeft % 7 == 0) _jobWeek(s, job, r, e);
+  _jobDay(s, job, r, e);
 
   if (job.done >= job.work) {
     s.money += job.pay;
@@ -334,18 +340,25 @@ void _workJob(GameState s, RepairJob job, Random r, DayEvents e) {
   }
 }
 
-void _jobWeek(GameState s, RepairJob job, Random r, DayEvents e) {
+/// One day at the repair bench. Each worker puts in about their skill a week, but in their own
+/// rhythm: skilled people finish a piece more often ([skillChance]), so their numbers don't all
+/// pop up at once.
+void _jobDay(GameState s, RepairJob job, Random r, DayEvents e) {
   var anyone = false;
   for (var i = 0; i < s.workers.length; i++) {
     final w = s.workers[i];
     if (!_canWork(s, i)) continue;
     anyone = true;
-    final amount = (w.stats[job.stat]! * (0.8 + r.nextDouble() * 0.4)).round();
-    if (amount > 0) {
-      job.done += amount;
-      e.gains.add(PointGain(i, job.stat, amount));
+    final skill = w.stats[job.stat]!;
+    final chance = skillChance(skill);
+    if (r.nextDouble() < chance) {
+      final amount = (skill / 7 / chance * (0.8 + r.nextDouble() * 0.4)).round();
+      if (amount > 0) {
+        job.done += amount;
+        e.gains.add(PointGain(i, job.stat, amount));
+      }
     }
-    w.energy -= helperEnergyDrain * (s.decor.contains('vending') ? vendingDrain : 1.0) * (0.75 + r.nextDouble() * 0.5);
+    w.energy -= helperEnergyDrain / 7 * (s.decor.contains('vending') ? vendingDrain : 1.0) * (0.75 + r.nextDouble() * 0.5);
     if (w.energy <= 0) {
       _sendHome(s, w);
       e.wentHome.add(i);
@@ -373,7 +386,7 @@ int newFilmColor(GameState s, [Random? rnd]) {
 String? startProject(GameState s, Project p) {
   if (s.project != null) return 'กำลังพัฒนาสินค้าอื่นอยู่';
   if (s.job != null) return 'มีงานซ่อมค้างอยู่ ทำให้เสร็จก่อน';
-  final cost = projectCost(p.typeId, p.specs);
+  final cost = projectCost(p.typeId, p.specs, year: s.year);
   if (s.money < cost) return 'เงินทุนไม่พอ (ต้องใช้ ${baht(cost)})';
   s.money -= cost;
   s.project = p;
@@ -429,15 +442,23 @@ ChallengeOffer challengeFor(GameState s, int worker) {
   return ChallengeOffer(worker, stat, chance);
 }
 
-/// Once per project. Success: that stat +50-300 points. Failure: +10-80 bugs.
+/// Adds [n] points to [st], up to [maxStatPoints] (nothing once bug fixing has started). Returns how many were really added.
+int addPoints(Project p, Stat st, int n) {
+  if (p.fixing) return 0; // bug fixing before the review: the stats are final
+  final before = p.points[st]!;
+  p.points[st] = min(maxStatPoints, before + n);
+  return p.points[st]! - before;
+}
+
+/// Once per project. Success: that stat +10-40 points. Failure: +10-80 bugs.
 ChallengeResult resolveChallenge(GameState s, ChallengeOffer o, Random r) {
   final p = s.project!;
   p.challengeUsed = true;
   if (r.nextInt(100) < o.chance) {
     final gain = challengeMinPoints + r.nextInt(challengeMaxPoints - challengeMinPoints + 1);
-    p.points[o.stat] = p.points[o.stat]! + gain;
+    final added = addPoints(p, o.stat, gain);
     p.hype = min(maxHype, p.hype + challengeHype);
-    return ChallengeResult(true, gain);
+    return ChallengeResult(true, added);
   }
   final added = challengeMinBugs + r.nextInt(challengeMaxBugs - challengeMinBugs + 1);
   p.defects += added;
@@ -460,7 +481,9 @@ class ReviewResult {
 ReviewResult reviewProject(GameState s, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
-  final expected = type.days * expectedPointsPerDay * (1 + (s.year - startYear) * expectedGrowthPerYear);
+  final n = productStats(p.typeId).length;
+  final perStat = type.days * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n;
+  final expected = n * min(maxExpectedPerStat, perStat);
   final ratio = p.totalPoints / expected;
   final fit = comboFit(p.typeId, p.theme);
   final level = s.comboLevel(p.typeId, p.theme);
@@ -486,6 +509,12 @@ ReviewResult reviewProject(GameState s, Random r) {
   return ReviewResult(scores, demand, total * 40);
 }
 
+/// Research points from a launch: better products teach us more (score 25 → 5, 30 → 6,
+/// 40 → 10, at least 2), a Hall of Fame product +3 more.
+int researchGain(ReviewResult review) =>
+    max(2, (review.total - 10) ~/ 3) + (review.hallOfFame ? researchHallOfFameBonus : 0);
+const int researchHallOfFameBonus = 3;
+
 /// First-month sales multiplier from hype.
 double hypeDemand(int hype) => 1 + hype / 100 * hypeDemandPer100;
 
@@ -497,7 +526,7 @@ Released launchProduct(GameState s, ReviewResult review) {
   for (final b in s.brands) {
     if (b.name == p.brand) b.fans += review.newFans;
   }
-  s.research += review.total;
+  s.research += researchGain(review);
   final key = '${p.typeId}|${p.theme}';
   s.comboUses[key] = (s.comboUses[key] ?? 0) + 1;
   final product = Released(
@@ -508,7 +537,7 @@ Released launchProduct(GameState s, ReviewResult review) {
     brand: p.brand,
     model: p.model,
     year: s.year,
-    profitPerUnit: max(1, type.profitPerUnit + specProfit(p.typeId, p.specs)),
+    profitPerUnit: max(1, ((type.profitPerUnit + specProfit(p.typeId, p.specs)) * priceInflation(s.year)).round()),
     demand: review.demand,
     onSale: true,
     specs: {for (final e in p.specs.entries) e.key: List.of(e.value)},
@@ -553,16 +582,19 @@ class MonthSale {
 }
 
 class MonthReport {
-  const MonthReport(this.sales, this.income, this.costs);
+  const MonthReport(this.sales, this.income, this.costs, {this.tax = 0, this.taxYear = 0, this.yearProfit = 0});
   final List<MonthSale> sales;
   final int income;
   final int costs;
+  final int tax; // company tax paid this month (end of the year), 0 otherwise
+  final int taxYear; // the year it was for
+  final int yearProfit; // that year's profit
   int get net => income - costs;
 }
 
 /// Expected first-month units for a product that scored [score]/40. Fans help, with diminishing returns.
 double launchDemand(int score, int companyFans, int brandFans) =>
-    score * score * launchDemandPerScore2 * (1 + sqrt(companyFans) / 100 + sqrt(brandFans) / 80);
+    score * score * score * launchDemandPerScore3 * (1 + sqrt(companyFans) / 100 + sqrt(brandFans) / 80);
 
 /// How much demand is kept from one month to the next: better reviews sell for longer.
 double monthlyKeep(int score) => 0.78 + (score / 40) * 0.14; // 0.78 .. 0.92
@@ -585,8 +617,8 @@ List<MonthSale> sellOneMonth(
       ..revenue += money
       ..demand = max(r.floor, r.demand * monthlyKeep(r.score));
     r.history.add(units);
-    if (r.history.length > maxMonthsOnSale) r.history.removeAt(0);
-    final ended = !r.evergreen && (r.demand * factor < minMonthlyUnits || r.months >= maxMonthsOnSale);
+    if (r.history.length > filmMonthsOnSale) r.history.removeAt(0);
+    final ended = r.months >= monthsOnSaleFor(r) || (!r.evergreen && r.demand * factor < minMonthlyUnits);
     if (ended) r.onSale = false;
     results.add(MonthSale(r, units, money, ended));
   }
@@ -601,8 +633,18 @@ MonthReport endMonth(GameState s, Random r) {
   s.money += income - costs;
   s.lastMonthIncome = income;
   s.lastMonthCosts = costs;
+  s.yearProfit += income - costs;
+  var tax = 0, taxYear = 0, profit = 0;
+  if (s.day % daysPerYear == 0) {
+    // End of the year: company tax on the year's profit.
+    taxYear = s.year - 1;
+    profit = s.yearProfit;
+    if (profit > 0) tax = (profit * profitTax / 1000).round() * 1000;
+    s.money -= tax;
+    s.yearProfit = 0;
+  }
   s.debtMonths = s.money < 0 ? s.debtMonths + 1 : 0;
-  return MonthReport(sales, income, costs);
+  return MonthReport(sales, income, costs, tax: tax, taxYear: taxYear, yearProfit: profit);
 }
 
 // ---------------------------------------------------------------------------
@@ -658,20 +700,21 @@ List<RecruitChannel> openChannels(GameState s) => recruitChannels.where((c) => c
 /// Hires an applicant. Returns an error message instead when it isn't possible.
 String? hire(GameState s, Worker w) {
   if (s.workers.length >= s.maxStaff) return 'โต๊ะเต็มแล้ว (${s.maxStaff} คน)';
-  if (s.money < w.hireFee) return 'เงินไม่พอจ้าง ${w.name} (ค่าแรกเข้า ${baht(w.hireFee)})';
-  s.money -= w.hireFee;
+  final fee = s.pay(w.hireFee);
+  if (s.money < fee) return 'เงินไม่พอจ้าง ${w.name} (ค่าแรกเข้า ${baht(fee)})';
+  s.money -= fee;
   s.workers.add(w);
   return null;
 }
 
 const int severanceMonths = 1; // salary paid to someone who is let go
 
-int severancePay(Worker w) => w.salary * severanceMonths;
+int severancePay(Worker w, [int year = startYear]) => (w.salary * severanceMonths * costInflation(year) / 100).round() * 100;
 
 /// Lets worker [i] go (pays severance). Returns an error message instead when it isn't possible.
 String? fireWorker(GameState s, int i) {
   if (s.workers.length <= 1) return 'ต้องมีพนักงานเหลืออย่างน้อย 1 คน';
-  final pay = severancePay(s.workers[i]);
+  final pay = severancePay(s.workers[i], s.year);
   if (s.money < pay) return 'เงินไม่พอจ่ายค่าชดเชย (${baht(pay)})';
   s.money -= pay;
   s.workers.removeAt(i);
@@ -681,7 +724,7 @@ String? fireWorker(GameState s, int i) {
 
 /// Lets worker [i] go and gives their desk to [newcomer] (severance + hire fee).
 String? replaceWorker(GameState s, int i, Worker newcomer) {
-  final cost = severancePay(s.workers[i]) + newcomer.hireFee;
+  final cost = severancePay(s.workers[i], s.year) + s.pay(newcomer.hireFee);
   if (s.money < cost) return 'เงินไม่พอ (ค่าชดเชย + ค่าแรกเข้า ${baht(cost)})';
   s.money -= cost;
   s.workers[i] = newcomer;
@@ -698,7 +741,8 @@ void _forgetWorker(GameState s, int i, {required bool removed}) {
       final l = p.phaseLeads[k];
       if (l == null || l < 0) continue;
       if (l == i) {
-        p.phaseLeads[k] = k < p.phase ? -1 : null;
+        // Earlier phases (and this one if their push is done) stay used; otherwise pick again.
+        p.phaseLeads[k] = k < p.phase || p.phaseBy[k] != null ? -1 : null;
       } else if (removed && l > i) {
         p.phaseLeads[k] = l - 1;
       }
@@ -945,8 +989,8 @@ String? buyDecor(GameState s, Decor d) {
 String? trainWorker(GameState s, int i, Random r) {
   final w = s.workers[i];
   if (!w.present) return '${w.name} ไม่อยู่ออฟฟิศ รอกลับมาก่อน';
-  if (s.money < w.trainCost) return 'เงินไม่พอส่ง ${w.name} ไปอบรม';
-  s.money -= w.trainCost;
+  if (s.money < s.pay(w.trainCost)) return 'เงินไม่พอส่ง ${w.name} ไปอบรม';
+  s.money -= s.pay(w.trainCost);
   w.train(r);
   w.energy -= trainEnergy;
   if (w.energy <= 0) _sendHome(s, w);
@@ -954,60 +998,75 @@ String? trainWorker(GameState s, int i, Random r) {
 }
 
 // ---------------------------------------------------------------------------
-// Proposals
+// Phase work: who does the big push of each phase (the first one is the proposal)
 
-/// Who can write the proposal: every staff member in the office (free, costs energy), then two
-/// outsiders who get better (and pricier) with the years.
+/// Who can do the current phase: the staff who haven't led an earlier phase of this product (best
+/// first, see [leadCandidates]), then two outsiders who get better (and pricier) with the years.
+/// Outsiders cost more for long phases.
 List<ProposalWriter> proposalWriters(GameState s) {
   final years = s.year - startYear;
+  final p = s.project;
+  final phaseDays = p == null ? daysPerMonth * 3 : productTypeById(p.typeId).days / p.phaseCount;
+  final length = max(1.0, phaseDays / (daysPerMonth * 3));
+  int price(int base) => (shopPrice(base, s.year) * length / 1000).round() * 1000;
+  final staff = p == null ? [for (var i = 0; i < s.workers.length; i++) i] : leadCandidates(s);
   return [
-    for (var i = 0; i < s.workers.length; i++)
+    for (final i in staff)
       ProposalWriter(s.workers[i].name, s.workers[i].job.name, 0, s.workers[i].stats, s.workers[i].level, worker: i),
-    ProposalWriter('นักเขียนฟรีแลนซ์', 'ฟรีแลนซ์', shopPrice(20000, s.year),
+    ProposalWriter('นักเขียนฟรีแลนซ์', 'ฟรีแลนซ์', price(freelancerCost),
         {for (final st in Stat.values) st: 4 + years ~/ 3}, 2 + years ~/ 10),
-    ProposalWriter('ที่ปรึกษาชื่อดัง', 'ที่ปรึกษา', shopPrice(150000, s.year),
+    ProposalWriter('ที่ปรึกษาชื่อดัง', 'ที่ปรึกษา', price(consultantCost),
         {for (final st in Stat.values) st: 10 + years ~/ 2}, 6 + years ~/ 8),
   ];
 }
 
 class ProposalResult {
   const ProposalResult(this.times, this.gains, this.hype);
-  final int times; // how many drafts they wrote
-  final Map<Stat, int> gains; // head start in each stat
+  final int times; // how many drafts / work sessions (more for experienced people)
+  final Map<Stat, int> gains; // points in each of the phase's stats
   final int hype;
 }
 
-/// Why [w] can't write the proposal now, or null.
+/// Why [w] can't do the phase now, or null. (Staff resting at home can: they work from home.)
 String? proposalProblem(GameState s, ProposalWriter w) {
-  final i = w.worker;
-  if (i != null && !s.workers[i].present) return '${w.name} ไม่อยู่ออฟฟิศ';
   if (s.money < w.cost) return 'เงินไม่พอจ้าง${w.name} (${baht(w.cost)})';
   return null;
 }
 
-/// Writes the proposal for the project that just started: points in its stats, some hype, and
-/// the writer's energy (or money for an outsider). Call right after [startProject].
+/// [writer] does the big push of the current phase: most of its points in the phase's two stats,
+/// some hype, and the writer's energy (or money for an outsider). Staff also lead the phase.
 ProposalResult writeProposal(GameState s, ProposalWriter writer, Random r) {
   final p = s.project!;
+  final type = productTypeById(p.typeId);
+  final phase = phasesFor(p.typeId)[p.phase];
+  final phaseDays = type.days / p.phaseCount;
+  final i = writer.worker;
+  final apt = i == null ? outsiderPushMult : (hasAptitude(s.workers[i], phase) ? leadAptitudeMult : leadMult);
   final times = 1 + min(3, writer.level ~/ 4).toInt();
   final gains = <Stat, int>{};
-  for (final st in productStats(p.typeId)) {
-    var total = 0;
-    for (var k = 0; k < times; k++) {
-      total += (writer.stats[st]! * proposalPointsMult * (0.6 + r.nextDouble() * 0.8)).round();
-    }
-    gains[st] = total;
-    p.points[st] = p.points[st]! + total;
+  for (final st in phase.stats.toSet()) {
+    var mult = apt * phasePushShare * (1 + 0.1 * (times - 1));
+    if (hasAutofocusBonus(s, type)) mult *= autofocusMult;
+    if (s.decor.contains('studio')) mult *= studioPoints;
+    mult *= specStatMult(p.typeId, p.specs, st);
+    final total = (max(1, writer.stats[st]!) * phaseDays * mult * (0.7 + r.nextDouble() * 0.6)).round();
+    gains[st] = addPoints(p, st, total);
   }
-  final hype = ((writer.stats[Stat.design]! + writer.stats[Stat.usability]!) / 3 * (0.8 + r.nextDouble() * 0.4)).round();
+  final hypeShare = p.phase == 0 ? 1.0 : 0.5; // the proposal makes the most noise
+  final hype = ((writer.stats[Stat.design]! + writer.stats[Stat.usability]!) / 3 * hypeShare * (0.8 + r.nextDouble() * 0.4)).round();
   p.hype = min(maxHype, p.hype + hype);
-  p.proposal = writer.name;
+  if (p.phase == 0) p.proposal = writer.name;
+  p.phaseBy[p.phase] = writer.name;
+  p.phaseLeads[p.phase] = i ?? -1; // an outsider: nobody from our staff leads this phase
   s.money -= writer.cost;
-  final i = writer.worker;
   if (i != null) {
     final w = s.workers[i];
-    w.energy -= proposalEnergy;
-    if (w.energy <= 0) _sendHome(s, w);
+    if (!w.present) {
+      w.awayDays += homePushDays; // done from home: they rest a bit longer (and lead once back)
+    } else {
+      w.energy -= proposalEnergy;
+      if (w.energy <= 0) _sendHome(s, w);
+    }
   }
   return ProposalResult(times, gains, hype);
 }

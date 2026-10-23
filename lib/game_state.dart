@@ -15,6 +15,12 @@ const Map<Stat, String> statLabel = {
   Stat.durability: 'ทนทาน',
 };
 
+/// The most points a product can have in one stat (optic, usability, design, durability).
+const int maxStatPoints = 999;
+
+/// Saves from before the 999 cap stored about 8 times more points per stat.
+const int _oldPointScale = 8;
+
 /// How many box colour pairs a film roll can get (`filmBoxColors` in product_icon.dart).
 const int filmColorCount = 10;
 
@@ -70,12 +76,23 @@ class Office {
 const List<Office> offices = [
   Office('ออฟฟิศห้องแถว', 4, 0, 0, 1),
   Office('ออฟฟิศโมเดิร์น', 6, 3000000, 10000000, 4),
-  Office('ออฟฟิศหรู', 8, 10000000, 30000000, 10),
+  Office('ออฟฟิศหรู', 8, 10000000, 50000000, 8),
 ];
 const int bankruptAfterMonths = 3; // months in a row below zero
 const int hallOfFameScore = 35; // review total (out of 40) for the Hall of Fame
 
 int rentForRank(int rank) => 15000 * (rank + 1);
+
+/// Salaries, rent and product budgets grow with the years (linear, from 1960).
+const double costGrowthPerYear = 0.04;
+double costInflation(int year) => 1 + max(0, year - startYear) * costGrowthPerYear;
+
+/// What each unit sold earns grows too, a bit slower than costs.
+const double priceGrowthPerYear = 0.03;
+double priceInflation(int year) => 1 + max(0, year - startYear) * priceGrowthPerYear;
+
+/// Company tax at the end of every year: this share of the year's profit (nothing in a losing year).
+const double profitTax = 0.30;
 
 // ---------------------------------------------------------------------------
 // Staff
@@ -177,7 +194,9 @@ class Worker {
 
   bool get present => awayDays == 0;
   Job get job => jobs[jobId]!;
-  int get salary => 4000 + level * 2500 + (jobId == 'elec' ? 2000 : 0) + (special != null ? specialSalary : 0);
+  /// Base monthly salary (before [costInflation]); experienced people cost a lot more.
+  int get salary =>
+      4000 + level * 2500 + level * level * 150 + (jobId == 'elec' ? 2000 : 0) + (special != null ? specialSalary : 0);
   int get trainCost => 15000 * level;
   int get hireFee => salary;
 
@@ -286,6 +305,7 @@ class Project {
     this.defects = 0,
     this.fixed = 0,
     List<int?>? phaseLeads,
+    List<String?>? phaseBy,
     this.boostUsed = false,
     this.boostWorker,
     this.challengeUsed = false,
@@ -295,7 +315,8 @@ class Project {
     Map<String, List<String>>? specs,
   })  : specs = specs ?? {},
         points = points ?? {for (final s in Stat.values) s: 0},
-        phaseLeads = phaseLeads ?? List<int?>.filled(4, null);
+        phaseLeads = phaseLeads ?? List<int?>.filled(4, null),
+        phaseBy = phaseBy ?? List<String?>.filled(4, null);
 
   factory Project.fromJson(Map<String, dynamic> j) {
     final pts = j['points'] as Map<String, dynamic>;
@@ -306,10 +327,18 @@ class Project {
       model: j['model'] as String,
       sequelOf: j['sequelOf'] as String?,
       progress: (j['progress'] as num).toDouble(),
-      points: {for (final s in Stat.values) s: (pts[s.name] as num?)?.toInt() ?? 0},
+      points: {
+        for (final s in Stat.values)
+          s: () {
+            final v = (pts[s.name] as num?)?.toInt() ?? 0;
+            // older saves: points were on a bigger scale
+            return min(maxStatPoints, j['pv'] == null ? (v / _oldPointScale).round() : v);
+          }(),
+      },
       defects: (j['defects'] as num).toInt(),
       fixed: (j['fixed'] as num?)?.toInt() ?? 0,
       phaseLeads: [for (final w in (j['phaseLeads'] as List<dynamic>)) (w as num?)?.toInt()],
+      phaseBy: j['phaseBy'] is List ? [for (final n in j['phaseBy'] as List<dynamic>) n as String?] : null,
       boostUsed: j['boostUsed'] as bool? ?? false,
       boostWorker: (j['boostWorker'] as num?)?.toInt(),
       challengeUsed: j['challengeUsed'] as bool? ?? false,
@@ -335,6 +364,8 @@ class Project {
   int fixed; // bugs fixed so far (each one became an idea point)
 
   /// Staff index leading each of the four phases, chosen by the player during that phase.
+  /// Who did each phase's big push (a staff member's or an outsider's name), shown on the card.
+  final List<String?> phaseBy;
   final List<int?> phaseLeads;
 
   /// Once per project a phase lead may catch fire: double energy use, +50% points, until the phase ends.
@@ -353,15 +384,22 @@ class Project {
   /// Film rolls: which box colours (index into `filmBoxColors`), picked at random when started; -1 = none.
   int filmColor;
 
-  /// How many phases this product goes through (4; film rolls 1), see `phasesFor` in catalog.dart.
-  int get phaseCount => typeId == 'film' ? 1 : 4;
+  /// How many phases this product goes through (4; film rolls 2), see `phasesFor` in catalog.dart.
+  int get phaseCount => typeId == 'film' ? 2 : 4;
 
   /// Which phase is being worked on (the phases split the progress evenly).
   int get phase => min(phaseCount - 1, (progress * phaseCount / 100).floor());
 
   /// All phases are done and everyone is fixing the remaining bugs.
   bool get fixing => progress >= 100;
-  int? get lead => phaseLeads[phase];
+  /// The staff member leading the current phase (null: none, or it was done by an outsider).
+  int? get lead {
+    final l = phaseLeads[phase];
+    return l != null && l >= 0 ? l : null;
+  }
+
+  /// Someone (staff or an outsider) has already been picked for the current phase.
+  bool get phasePicked => phaseLeads[phase] != null;
 
   String get fullName => '$brand $model';
   int get totalPoints => points.values.fold(0, (a, b) => a + b);
@@ -377,6 +415,8 @@ class Project {
         'defects': defects,
         'fixed': fixed,
         'phaseLeads': phaseLeads,
+        'phaseBy': phaseBy,
+        'pv': 2, // points on the 0-999 scale
         'boostUsed': boostUsed,
         'boostWorker': boostWorker,
         'challengeUsed': challengeUsed,
@@ -589,6 +629,7 @@ class GameState {
     this.debtMonths = 0,
     this.lastMonthIncome = 0,
     this.lastMonthCosts = 0,
+    this.yearProfit = 0,
     Set<String>? decor,
     this.cloudSavedAt = 0,
   })  : decor = decor ?? <String>{},
@@ -633,7 +674,8 @@ class GameState {
         workers: [
           for (final w in (j['workers'] as List<dynamic>)) Worker.fromJson(w as Map<String, dynamic>),
         ],
-        research: (j['research'] as num?)?.toInt() ?? 0,
+        // saves from before the smaller research gains (no 'rv') had about 5 times more points
+        research: (((j['research'] as num?)?.toInt() ?? 0) / (j['rv'] == null ? 5 : 1)).round(),
         unlocked: {for (final u in (j['unlocked'] as List<dynamic>? ?? const [])) u as String},
         researching: j['researching'] as String?,
         researchDaysLeft: (j['researchDaysLeft'] as num?)?.toInt() ?? 0,
@@ -648,6 +690,7 @@ class GameState {
         debtMonths: (j['debtMonths'] as num?)?.toInt() ?? 0,
         lastMonthIncome: (j['lastMonthIncome'] as num?)?.toInt() ?? 0,
         lastMonthCosts: (j['lastMonthCosts'] as num?)?.toInt() ?? 0,
+        yearProfit: (j['yearProfit'] as num?)?.toInt() ?? 0,
         decor: {for (final d in (j['decor'] as List<dynamic>? ?? const [])) d as String},
         cloudSavedAt: (j['cloudSavedAt'] as num?)?.toInt() ?? 0,
       );
@@ -683,6 +726,9 @@ class GameState {
   int lastMonthIncome;
   int lastMonthCosts;
 
+  /// Profit so far this year (sales − monthly costs), taxed at the end of the year.
+  int yearProfit;
+
   /// Office decorations bought in the shop (ids from `decorations` in catalog.dart); each has a lasting effect.
   Set<String> decor;
 
@@ -696,7 +742,10 @@ class GameState {
   int get rent => rentForRank(rankIndex) * office.rentMult;
   Office get office => offices[officeLevel];
   int get maxStaff => office.desks;
-  int get monthlyCosts => salaries + rent;
+  int get monthlyCosts => ((salaries + rent) * costInflation(year)).round();
+
+  /// A base amount (salary, hire fee, training) in this year's money.
+  int pay(int base) => (base * costInflation(year) / 100).round() * 100;
 
   int comboLevel(String typeId, String theme) => min(5, 1 + (comboUses['$typeId|$theme'] ?? 0));
 
@@ -717,6 +766,7 @@ class GameState {
         'brands': [for (final b in brands) {'name': b.name, 'fans': b.fans}],
         'workers': [for (final w in workers) w.toJson()],
         'research': research,
+        'rv': 2,
         'unlocked': unlocked.toList(),
         'researching': researching,
         'researchDaysLeft': researchDaysLeft,
@@ -726,6 +776,7 @@ class GameState {
         'debtMonths': debtMonths,
         'lastMonthIncome': lastMonthIncome,
         'lastMonthCosts': lastMonthCosts,
+        'yearProfit': yearProfit,
         'decor': decor.toList(),
         'cloudSavedAt': cloudSavedAt,
       };

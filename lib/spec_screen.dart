@@ -74,7 +74,7 @@ class _SpecScreenState extends State<SpecScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cost = projectCost(_type.id, _picks);
+    final cost = projectCost(_type.id, _picks, year: _s.year);
     final profit = _type.profitPerUnit + specProfit(_type.id, _picks);
     final review = specReview(_type.id, _picks, widget.theme);
 

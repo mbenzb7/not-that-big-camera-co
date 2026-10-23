@@ -6,10 +6,10 @@ import 'cloud.dart';
 import 'title_screen.dart';
 import 'theme.dart';
 
-/// Preload / title screen, like a camera's focal-plane shutter, in pixels:
-/// 1. a closed curtain of metal blades with a loading bar while the save loads,
-/// 2. the blades fly up one after another ("click") with a white exposure flash, revealing the title,
-/// 3. tap (or wait) → a second curtain drops shut and the game opens behind it.
+/// Preload / title screen, like a lens's iris (leaf) shutter, in pixels:
+/// 1. the iris is shut (six metal blades) with a loading bar while the save loads,
+/// 2. the blades swing open ("click") with a white exposure flash, revealing the title,
+/// 3. tap (or wait) → the iris snaps shut again and the game opens behind it.
 class StartGate extends StatefulWidget {
   const StartGate({super.key});
 
@@ -107,7 +107,7 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
               children: [
                 // The title behind the curtain
                 Positioned.fill(child: _title()),
-                // Shutter blades: first curtain flies up, second curtain drops at the end
+                // Iris shutter: opens to show the title, snaps shut at the end
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _ShutterPainter(open: open, close: _close.value),
@@ -184,58 +184,67 @@ class _StartGateState extends State<StartGate> with TickerProviderStateMixin {
 /// Pixel size of one shutter "pixel" on the 390 × 844 board.
 const double _u = 6;
 
-double _snap(double v) => (v / _u).roundToDouble() * _u;
-
-/// Metal shutter blades in chunky pixels. [open] 0→1 flies them up (bottom blade first);
-/// [close] 0→1 drops them back down from the top.
+/// A big iris (leaf) shutter in chunky pixels, filling the screen: six curved metal blades around
+/// a hexagonal hole. [open] 0→1 opens the hole until it clears the screen while the blades turn;
+/// [close] 0→1 snaps it shut again, like pressing the shutter.
 class _ShutterPainter extends CustomPainter {
   _ShutterPainter({required this.open, required this.close});
 
   final double open;
   final double close;
 
-  static const int _blades = 10;
+  static const int _blades = 6;
+  static const double _curve = 1.1; // how much the blades bend
   static const _base = Color(0xFF2B2D33);
-  static const _light = Color(0xFF4A4E57);
-  static const _shine = Color(0xFF6C717C);
+  static const _alt = Color(0xFF34373E);
+  static const _shine = Color(0xFF4A4E57);
+  static const _seam = Color(0xFF8A8F99);
   static const _dark = Color(0xFF16181D);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final h = _snap(size.height / _blades);
+    // How far open the iris is: opens with [open], shuts again with [close].
+    final o = close > 0 ? 1 - Curves.easeIn.transform(close) : Curves.easeOutCubic.transform(open);
+    if (o >= 1) return;
+    final cx = size.width / 2, cy = size.height / 2;
+    final reach = sqrt(cx * cx + cy * cy) + _u * 2; // the hole's apothem must pass the corners
+    final apothem = o * reach;
+    final h = apothem / cos(pi / 6); // hexagon corner radius
+    final theta = o * pi / 3 + pi / 12; // the blades turn as they open
+    const sector = 2 * pi / _blades;
     final paint = Paint()..isAntiAlias = false;
-    final showing = close > 0 ? close : 1 - open; // how shut the curtain is
-    if (showing <= 0) return;
-    for (var i = 0; i < _blades; i++) {
-      final rest = i * h; // closed position
-      double y;
-      if (close > 0) {
-        // second curtain: top blade arrives first, the rest follow
-        final t = Curves.easeIn.transform(((close - (_blades - 1 - i) * 0.04) / 0.64).clamp(0.0, 1.0));
-        y = -h * (i + 1.5) + t * (rest + h * (i + 1.5));
-      } else {
-        // first curtain: bottom blade leaves first and travels furthest
-        final t = Curves.easeInCubic.transform(((open - (_blades - 1 - i) * 0.035) / 0.68).clamp(0.0, 1.0));
-        y = rest - t * (rest + h * 1.5);
+    for (var y = 0.0; y < size.height; y += _u) {
+      for (var x = 0.0; x < size.width; x += _u) {
+        final dx = x + _u / 2 - cx, dy = y + _u / 2 - cy;
+        final r = sqrt(dx * dx + dy * dy);
+        final ang = atan2(dy, dx);
+        // inside the hexagonal hole: leave it see-through
+        if (h > 0) {
+          final a = ((ang - theta) % sector + sector) % sector - sector / 2;
+          if (r * cos(a) < apothem) continue;
+        }
+        // Which blade: each blade edge is a hexagon side carried on outward (a straight line that
+        // swings round as it leaves the hole).
+        // (bent a little further the further out it goes, so the blades curve like a real iris)
+        final swing = (apothem <= 0 ? pi / 2 : acos(min(1.0, apothem / max(r, 1e-6)))) - _curve * max(0.0, r - h) / reach;
+        final rel = ((ang - theta - sector / 2 - swing) % (2 * pi) + 2 * pi) % (2 * pi);
+        final k = (rel / sector).floor();
+        final into = rel - k * sector; // angle past this blade's leading edge
+        final edgePx = into * r; // distance from that edge, in board px (roughly)
+        final backPx = (sector - into) * r;
+        Color c;
+        if (edgePx < _u * 0.9) {
+          c = _seam; // the thin light gap between blades
+        } else if (backPx < _u * 1.5) {
+          c = _dark; // shadow where the next blade overlaps
+        } else if (edgePx < _u * 3) {
+          c = _shine; // light catching the blade's edge
+        } else {
+          c = k.isEven ? _base : _alt;
+        }
+        paint.color = c;
+        canvas.drawRect(Rect.fromLTWH(x, y, _u, _u), paint);
       }
-      _blade(canvas, paint, _snap(y), h, size.width, i);
-    }
-  }
-
-  void _blade(Canvas canvas, Paint paint, double y, double h, double w, int i) {
-    void rect(double x, double yy, double ww, double hh, Color c) {
-      paint.color = c;
-      canvas.drawRect(Rect.fromLTWH(x, yy, ww, hh), paint);
-    }
-
-    rect(0, y, w, h, _base);
-    rect(0, y, w, _u, _light); // top lip
-    rect(0, y + _u, w, _u / 2, _shine);
-    rect(0, y + h - _u, w, _u, _dark); // shadow under the blade
-    // ribs pressed into the metal, offset on alternate blades
-    for (var x = (i.isEven ? 4 : 9) * _u; x < w - _u; x += 10 * _u) {
-      rect(x, y + 2 * _u, _u, h - 4 * _u, _light);
-      rect(x + _u, y + 2 * _u, _u / 2, h - 4 * _u, _dark);
     }
   }
 

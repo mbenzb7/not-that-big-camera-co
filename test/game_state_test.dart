@@ -132,8 +132,8 @@ void main() {
     final other = jobs.keys.firstWhere((j) => !concept.stats.contains(jobs[j]!.main));
     s2.workers[0] = Worker.random(Random(1), other, 3, name: 'x')..stats.addAll(s1.workers[0].stats);
     for (final s in [s1, s2]) {
-      startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M', phaseLeads: [0, null, null, null]));
-      simulateDay(s, Random(2));
+      startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+      writeProposal(s, proposalWriters(s).first, Random(2)); // the phase push
     }
     expect(s1.project!.totalPoints, greaterThan(s2.project!.totalPoints));
   });
@@ -233,7 +233,7 @@ void main() {
     expect(useItem(s, items.first, 1), isNotNull);
   });
 
-  test('bigger offices open at 10 and 30 million with 6 and 8 desks', () {
+  test('bigger offices open at 10 and 50 million with 6 and 8 desks', () {
     final s = GameState.newGame('Test Co.');
     expect(s.maxStaff, 4);
     expect(moveOffice(s), isNotNull);
@@ -244,7 +244,7 @@ void main() {
     expect(moveOffice(s), isNull);
     expect(s.maxStaff, 6);
     expect(s.money, lessThan(8000000));
-    s.money = 30000000;
+    s.money = 50000000;
     expect(moveOffice(s), isNull);
     expect(s.maxStaff, 8);
     expect(moveOffice(s), isNotNull);
@@ -315,7 +315,6 @@ void main() {
     final r = Random(2);
     RepairResult? done;
     for (var d = 0; d < 14 && done == null; d++) {
-      if (d == 6) expect(s.job!.done, 0); // nothing until the end of the first week
       done = simulateDay(s, r).jobDone;
     }
     expect(done!.onTime, isTrue);
@@ -349,9 +348,11 @@ void main() {
     expect(e.stalled, isFalse); // they are in the office, just not seated yet
     expect(s.workers[0].energy, 100);
     s.notAtDesk = {1};
-    final e2 = simulateDay(s, Random(1));
-    expect(e2.gains.map((g) => g.worker).toSet().contains(1), isFalse);
-    expect(e2.gains, isNotEmpty);
+    final r = Random(1);
+    final gains = [for (var d = 0; d < 40; d++) ...simulateDay(s, r).gains]; // a point now and then
+    expect(gains.map((g) => g.worker).toSet().contains(1), isFalse);
+    expect(gains, isNotEmpty);
+    expect(gains.every((g) => g.amount == dailyPoints), isTrue);
   });
 
   test('letting staff go and replacing them keeps the project leads right', () {
@@ -382,15 +383,17 @@ void main() {
     expect(fireWorker(s, 0), isNotNull); // can't let the last person go
   });
 
-  test('film rolls sell forever and never leave the market', () {
+  test('film rolls sell for exactly 3 years', () {
     final r = Released(name: 'Color 200', score: 30, typeId: 'film', profitPerUnit: 40, demand: 5000, onSale: true, floor: 1500);
     final random = Random(3);
-    for (var m = 0; m < 120; m++) {
+    for (var m = 0; m < 35; m++) {
       sellOneMonth([r], random);
     }
-    expect(r.onSale, isTrue);
+    expect(r.onSale, isTrue); // never drops off early
     expect(r.demand, 1500);
-    expect(r.months, 120);
+    expect(sellOneMonth([r], random).single.endedNow, isTrue);
+    expect(r.onSale, isFalse);
+    expect(r.months, filmMonthsOnSale);
     expect(r.evergreen, isTrue);
   });
 
@@ -421,7 +424,8 @@ void main() {
     final p = Project(typeId: 'tele', theme: 'กีฬา', brand: 'B', model: 'M', specs: specs);
     final money = s.money;
     expect(startProject(s, p), isNull);
-    expect(s.money, money - projectCost('tele', specs));
+    expect(s.money, money - projectCost('tele', specs, year: s.year));
+    expect(projectCost('tele', specs, year: s.year), greaterThan(projectCost('tele', specs))); // budgets grow with the years
     // camera-only features never show up on film cameras
     final slr = productTypeById('slr');
     final wifi = specGroupsFor(slr).firstWhere((g) => g.id == 'features').option('wifi');
@@ -487,6 +491,14 @@ void main() {
     expect(r.months, months);
     expect(r.unitsSold, r.history.fold(0, (a, b) => a + b));
     expect(months, lessThanOrEqualTo(maxMonthsOnSale));
+
+    // A hit still leaves after 2 years.
+    final hit = Released(name: 'B', score: 40, profitPerUnit: 100, demand: 1e9, onSale: true);
+    for (var m = 0; m < maxMonthsOnSale; m++) {
+      sellOneMonth([hit], random);
+    }
+    expect(hit.onSale, isFalse);
+    expect(hit.months, 24);
   });
 
   test('better reviews keep selling for longer', () {
@@ -589,6 +601,61 @@ void main() {
     }
   });
 
+  test('progress pops up at each worker\'s own pace: skilled people more often', () {
+    expect(skillChance(20), greaterThan(skillChance(5)));
+    final s = GameState.newGame('T');
+    s.workers[0].stats[Stat.optic] = 30;
+    s.workers[1].stats[Stat.optic] = 2;
+    s.job = RepairJob(title: 'A', client: 'B', stat: Stat.optic, work: 100000, weeks: 30, pay: 1);
+    final r = Random(9);
+    final hits = <int, int>{};
+    final sameDay = <bool>[];
+    for (var d = 0; d < 140; d++) {
+      for (final w in s.workers) {
+        w.energy = 100;
+      }
+      final g = simulateDay(s, r).gains;
+      for (final x in g) {
+        hits[x.worker] = (hits[x.worker] ?? 0) + 1;
+      }
+      if (g.isNotEmpty) sameDay.add(g.length == s.workers.length);
+    }
+    expect(hits[0]!, greaterThan(hits[1] ?? 0)); // the skilled one shows up more often
+    expect(sameDay.where((b) => b).length, lessThan(sameDay.length)); // not everyone at once
+  });
+
+  test('product points stop at 999 per stat; old saves are scaled down', () {
+    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    expect(addPoints(p, Stat.optic, 990), 990);
+    expect(addPoints(p, Stat.optic, 50), maxStatPoints - 990);
+    expect(p.points[Stat.optic], maxStatPoints);
+    final old = p.toJson()..remove('pv');
+    (old['points'] as Map)['design'] = 4000;
+    final back = Project.fromJson(old);
+    expect(back.points[Stat.design], 500);
+    expect(Project.fromJson(p.toJson()).points[Stat.optic], maxStatPoints);
+    p.progress = 100; // bug fixing: the stats are final
+    expect(addPoints(p, Stat.design, 50), 0);
+  });
+
+  test('costs grow with the years and yearly profit is taxed', () {
+    final s = GameState.newGame('T');
+    final c0 = s.monthlyCosts;
+    s.day = daysPerYear * 10;
+    expect(s.monthlyCosts, greaterThan(c0));
+    expect(costInflation(1970), 1 + 10 * costGrowthPerYear);
+    // a year's profit is taxed at the year end
+    final t = GameState.newGame('T')..day = daysPerYear - 1;
+    t.yearProfit = 1000000;
+    final m = t.money;
+    final e = simulateDay(t, Random(1));
+    final rep = e.month!;
+    expect(rep.taxYear, 1960);
+    expect(rep.tax, ((1000000 + rep.net) * profitTax / 1000).round() * 1000);
+    expect(t.money, m + rep.net - rep.tax);
+    expect(t.yearProfit, 0);
+  });
+
   test('training costs 30 energy and sends an exhausted worker home', () {
     final s = GameState.newGame('T')..money = 10000000;
     final w = s.workers[0];
@@ -601,11 +668,15 @@ void main() {
     expect(trainWorker(s, 0, Random(1)), isNotNull); // can't train someone at home
   });
 
-  test('film rolls are a 3-month, one-phase project scored on tone and character', () {
+  test('film rolls are a 3-month, two-phase project scored on tone and character', () {
     expect(productTypeById('film').months, 3);
     final p = Project(typeId: 'film', theme: 'ท่องเที่ยว', brand: 'B', model: 'Color 200');
-    expect(p.phaseCount, 1);
-    expect(phasesFor('film').single.stats.toSet(), {Stat.optic, Stat.design});
+    expect(p.phaseCount, 2);
+    expect(phasesFor('film').length, p.phaseCount);
+    expect(phasesFor('film').map((ph) => ph.main).toList(), [Stat.optic, Stat.design]);
+    for (final ph in phasesFor('film')) {
+      expect(ph.stats.toSet(), {Stat.optic, Stat.design});
+    }
     expect(productStats('film'), [Stat.optic, Stat.design]);
     expect(statName('film', Stat.optic), 'โทนสี');
     expect(statName('film', Stat.design), 'เอกลักษณ์');
@@ -622,22 +693,55 @@ void main() {
     expect(s.day, lessThanOrEqualTo(3 * daysPerMonth + 1));
   });
 
-  test('a proposal gives a head start and some hype; outsiders cost money', () {
+  test('each phase starts with a big push by staff or an outsider; everyday work adds 1 point', () {
     final s = GameState.newGame('T');
     expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
     final writers = proposalWriters(s);
     expect(writers.length, s.workers.length + 2);
-    final before = s.workers[0].energy;
-    final res = writeProposal(s, writers[0], Random(2));
+    final staff = writers.first;
+    final i = staff.worker!;
+    final before = s.workers[i].energy;
+    final p = s.project!;
+    final res = writeProposal(s, staff, Random(2));
+    expect(res.gains.keys.toSet(), phases[0].stats.toSet()); // only the phase's stats
     expect(res.gains.values.every((v) => v > 0), isTrue);
-    expect(s.project!.totalPoints, res.gains.values.reduce((a, b) => a + b));
-    expect(s.project!.hype, res.hype);
-    expect(s.workers[0].energy, before - proposalEnergy);
+    expect(p.totalPoints, res.gains.values.reduce((a, b) => a + b));
+    expect(p.hype, res.hype);
+    expect(s.workers[i].energy, before - proposalEnergy);
+    expect(p.lead, i); // staff who do the push lead the phase
+    expect(p.phaseBy[0], staff.name);
+    expect(p.proposal, staff.name);
+
+    // Next phase: an outsider, for money, and no staff lead.
+    p.progress = 30;
+    expect(p.phasePicked, isFalse);
+    expect(proposalWriters(s).where((w) => w.worker == i), isEmpty); // led an earlier phase
     final money = s.money;
-    final outsider = writers.last;
+    final outsider = proposalWriters(s).last;
     expect(outsider.cost, greaterThan(0));
     writeProposal(s, outsider, Random(2));
     expect(s.money, money - outsider.cost);
+    expect(p.phasePicked, isTrue);
+    expect(p.lead, isNull);
+    expect(p.phaseBy[1], outsider.name);
+
+    // Someone resting at home can do a phase from home: no energy, a longer rest.
+    p.progress = 55;
+    final home = proposalWriters(s).firstWhere((w) => w.worker != null);
+    s.workers[home.worker!]
+      ..energy = 0
+      ..awayDays = 10;
+    expect(proposalProblem(s, home), isNull);
+    writeProposal(s, home, Random(4));
+    expect(s.workers[home.worker!].awayDays, 10 + homePushDays);
+    expect(s.workers[home.worker!].energy, 0);
+    expect(p.lead, home.worker);
+
+    // Everyday work only adds a point per worker a day (no boost).
+    final pts = p.totalPoints;
+    final e = simulateDay(s, Random(3));
+    expect(e.gains.every((g) => g.amount == dailyPoints), isTrue);
+    expect(p.totalPoints, pts + e.gains.length * dailyPoints);
   });
 
   test('hype raises first-month sales; ads and decorations cost money', () {

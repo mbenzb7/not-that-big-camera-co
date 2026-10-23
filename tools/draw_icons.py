@@ -384,6 +384,19 @@ ICONS = {
 }
 
 SMALL = {
+    # a fixed bug: a grey bug crossed out with a red X (floats over staff fixing bugs at the end)
+    'bug_fix': [
+        "Rr.GG..GRr",
+        ".RrGG.GRr.",
+        "..RrGGRr..",
+        "GGgRrRrGG.",
+        ".GgwRrgG..",
+        "GGgRrRrGG.",
+        ".GRrGgRr..",
+        "GRrgGggRr.",
+        "RrGgGgG.Rr",
+        "...GGG....",
+    ],
     # film stats (10 x 10)
     'stat_tone': [
         "...KKKK...",

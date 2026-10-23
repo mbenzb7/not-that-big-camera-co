@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'game_state.dart';
 import 'specs.dart';
 import 'product_icon.dart';
+import 'sim.dart';
 import 'theme.dart';
 
 /// Every launched product with its monthly sales. Time is paused while this is open;
@@ -104,7 +105,7 @@ class _ProductRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               color: r.onSale ? AppColors.green : AppColors.muted,
-              child: Text(r.evergreen ? 'ขายตลอด' : (r.onSale ? 'วางขาย' : 'เลิกขายแล้ว'),
+              child: Text(r.onSale ? 'วางขาย · เหลือ ${max(0, monthsOnSaleFor(r) - r.months)} เดือน' : 'เลิกขายแล้ว',
                   style: thai(12, color: r.onSale ? AppColors.ink : AppColors.cream, bold: true)),
             ),
           ]),

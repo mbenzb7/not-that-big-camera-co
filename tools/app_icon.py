@@ -1,4 +1,5 @@
-"""App icon and launch screen logo (a retro pixel SLR, `camera()`) and the small title logo.
+"""App icon (a pixel iris shutter, `iris()`, on a yellow tile), launch screen logo (a retro pixel SLR,
+`camera()`) and the small title logo.
 
 Run from the project folder:  python tools/app_icon.py
 Writes:
@@ -126,24 +127,91 @@ def camera():
     return im
 
 
+IRIS_BG = C('#f2c14e')      # yellow tile, the game's highlight colour (= @color/ic_launcher_background)
+IRIS_BG_D = C('#c9952b')
+IRIS_FG = C('#f5ecd2')      # the symbol is drawn light (cream) on the dark tile
+BLADE, BLADE_ALT = C('#17181d'), C('#22242b')
+SEAM = C('#f5ecd2')         # the light gaps between blades (cream)
+
+
+def iris(size, radius, blades=8, opening=0.42, curve=0.0, turn=0.2, ring=True, solid=IRIS_FG, light=None):
+    """An iris shutter, [size] x [size] pixels — our own pixel take on the classic aperture symbol:
+    [blades] straight blades ([solid]) with thin seams round a polygon hole ([light]; None = see-through), inside a ring with a gap. Each pixel is sampled 4 x 4 times so the thin
+    seams stay unbroken."""
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    c = (size - 1) / 2
+    sec = 2 * math.pi / blades
+    ring_w, gap_w = (radius * 0.13, radius * 0.08) if ring else (0, 0)
+    inner = radius - ring_w - gap_w  # the blades end here
+    ap = opening * inner
+    h = ap / math.cos(sec / 2)
+    seam_w = 0.5  # half width of a seam, in pixels
+
+    def kind(px, py):
+        dx, dy = px - c, py - c
+        r = math.hypot(dx, dy)
+        if r > radius:
+            return None, 0
+        if r > radius - ring_w:
+            return 'ring', 0
+        if r > inner:
+            return 'gap', 0
+        ang = math.atan2(dy, dx)
+        a = (ang - turn) % sec - sec / 2
+        if r * math.cos(a) < ap:
+            return 'hole', 0
+        sw = math.acos(min(1, ap / max(r, 1e-6))) - curve * max(0, r - h) / inner
+        rel = (ang - turn - sec / 2 - sw) % (2 * math.pi)
+        k = int(rel // sec)
+        into = rel - k * sec
+        if into * r < seam_w or (sec - into) * r < seam_w:
+            return 'seam', k
+        return 'blade', k
+
+    n = 4
+    for y in range(size):
+        for x in range(size):
+            counts = {}
+            blade_k = 0
+            for j in range(n):
+                for i in range(n):
+                    t, k = kind(x - 0.5 + (i + 0.5) / n, y - 0.5 + (j + 0.5) / n)
+                    counts[t] = counts.get(t, 0) + 1
+                    if t == 'blade':
+                        blade_k = k
+            if counts.get(None, 0) >= n * n / 2:
+                continue
+            if counts.get('hole', 0) >= n * n / 2:
+                col = light  # the hole, the same as the seams
+            elif counts.get('seam', 0) + counts.get('gap', 0) >= 7 and counts.get('ring', 0) < n * n / 2:
+                col = light
+            else:
+                col = solid  # ring and blades
+            if col is not None:  # None = see-through (the tile shows)
+                img.putpixel((x, y), col)
+    return img
+
+
 def legacy_icon():
-    """48 x 48 (1 px per dp): navy rounded tile with the camera."""
+    """48 x 48 (1 px per dp): yellow rounded tile with the iris."""
     img = Image.new('RGBA', (48, 48), (0, 0, 0, 0))
     for y in range(48):
         for x in range(48):
             corner = min(x, 47 - x) + min(y, 47 - y)
             if corner >= 4:
-                img.putpixel((x, y), NAVY if y < 44 else NAVY_D)
-    cam = camera()
-    img.paste(cam, (4, 7), cam)
+                img.putpixel((x, y), IRIS_BG if y < 44 else IRIS_BG_D)
+    ir = iris(40, 19.4, solid=BLADE, light=SEAM)
+    img.paste(ir, (4, 3), ir)
     return img
 
 
 def adaptive_foreground():
-    """54 x 54 (108 dp at 0.5 px/dp): the camera centred, transparent around it (navy background colour)."""
-    img = Image.new('RGBA', (54, 54), (0, 0, 0, 0))
-    cam = camera()
-    img.paste(cam, (7, 11), cam)
+    """54 x 54 (108 dp at 0.5 px/dp): the iris centred in the safe zone on a solid yellow square. The
+    yellow is painted into the foreground too (not only @color/ic_launcher_background), because some
+    launchers swap in their own light background behind adaptive icons."""
+    img = Image.new('RGBA', (54, 54), IRIS_BG)
+    ir = iris(36, 17.4, solid=BLADE, light=SEAM)
+    img.paste(ir, (9, 9), ir)
     return img
 
 
@@ -161,11 +229,12 @@ if __name__ == '__main__':
         big(fg, 2 * d).save(os.path.join(folder, 'ic_launcher_foreground.png'))  # 108 dp
 
     os.makedirs(os.path.join(RES, 'drawable-nodpi'), exist_ok=True)
-    big(camera(), 5).save(os.path.join(RES, 'drawable-nodpi', 'launch_logo.png'))
+    # launch screen logo (before Android 12): the same aperture as the icon, on the yellow @color/launch_bg
+    big(iris(40, 19.4, solid=BLADE, light=SEAM), 5).save(os.path.join(RES, 'drawable-nodpi', 'launch_logo.png'))
 
     prev = Image.new('RGBA', (48 * 4 + 54 * 4 + 30, 54 * 4 + 20), INK)
     prev.paste(big(icon, 4), (10, 10), big(icon, 4))
-    tile = Image.new('RGBA', (54, 54), NAVY)
+    tile = Image.new('RGBA', (54, 54), IRIS_BG)
     tile.paste(fg, (0, 0), fg)
     prev.paste(big(tile, 4), (48 * 4 + 20, 10))
     prev.save('tools/app_icon_preview.png')

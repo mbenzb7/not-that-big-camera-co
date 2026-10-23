@@ -47,73 +47,6 @@ Widget _bigButton(String label, VoidCallback? onTap, {Color color = AppColors.ye
     );
 
 // ---------------------------------------------------------------------------
-// Choosing who leads a phase
-
-/// Asks who leads the current phase. Pops with a staff index, or null to decide later.
-Future<int?> pickPhaseLead(BuildContext context, GameState s) {
-  final p = s.project!;
-  final phase = phasesFor(p.typeId)[p.phase];
-  final candidates = leadCandidates(s);
-  return showDialog<int>(
-    context: context,
-    barrierDismissible: false,
-    builder: (ctx) => _dialogFrame(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('ขั้น${phase.name}', style: thai(20, bold: true), textAlign: TextAlign.center),
-          Text('ใครจะเป็นหัวหน้าขั้นนี้? (${statName(p.typeId, phase.stats[0])} + ${statName(p.typeId, phase.stats[1])})',
-              style: thai(14, color: AppColors.muted), textAlign: TextAlign.center),
-          Text('คนที่ถนัด (★) ได้แต้มมากกว่า · คนที่เป็นหัวหน้าขั้นก่อน ๆ แล้วเลือกไม่ได้ · คนที่พักอยู่บ้านเลือกได้ กลับมาแล้วทำต่อเลย',
-              style: thai(13, color: AppColors.muted), textAlign: TextAlign.center),
-          const SizedBox(height: 10),
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final i in candidates)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: PixelButton(
-                height: 54,
-                color: i == p.lead ? AppColors.yellow : AppColors.creamDark,
-                borderColor: AppColors.brown,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                onTap: () => Navigator.of(ctx).pop(i),
-                child: Row(children: [
-                  staffFace(s.workers[i], scale: 1.5),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text('${hasAptitude(s.workers[i], phase) ? '★ ' : ''}${s.workers[i].name}',
-                          style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(
-                          s.workers[i].present
-                              ? '${s.workers[i].job.name} · พลังงาน ${s.workers[i].energy.round()}%'
-                              : '${s.workers[i].job.name} · ไม่อยู่ กลับมาอีก ${s.workers[i].awayDays} วัน',
-                          style: thai(12, color: s.workers[i].present ? AppColors.muted : AppColors.red)),
-                    ]),
-                  ),
-                  Text('พลัง ${phasePower(s.workers[i], phase)}', style: pixel(14, color: AppColors.optic)),
-                ]),
-              ),
-            ),
-              ]),
-            ),
-          ),
-          const SizedBox(height: 4),
-          PixelButton(
-            height: 44,
-            onTap: () => Navigator.of(ctx).pop(null),
-            child: Text('ไว้ทีหลัง', style: thai(15)),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
 // A staff member asks the CEO for a challenge
 
 /// Shows the offer, rolls it if accepted, and shows the result. Returns true if it was attempted.
@@ -128,7 +61,7 @@ Future<bool> showChallenge(BuildContext context, GameState s, ChallengeOffer off
           staffFace(w, scale: 3),
           const SizedBox(width: 12),
           Expanded(
-            child: Text('"บอสครับ! ขอลองท้าทายด้าน${statName(s.project?.typeId, offer.stat)}หน่อย รับรองว่าเจ๋ง!"',
+            child: Text('"บอส! ขอลองท้าทายด้าน${statName(s.project?.typeId, offer.stat)}หน่อย รับรองว่าเจ๋ง!"',
                 style: thai(16, bold: true)),
           ),
         ]),

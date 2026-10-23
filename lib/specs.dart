@@ -279,7 +279,9 @@ double specReview(String typeId, Specs specs, String theme) =>
     pickedOptions(typeId, specs).fold(0.0, (a, o) => a + o.review + (o.themes[theme] ?? 0));
 
 /// Development budget including the spec.
-int projectCost(String typeId, Specs specs) => productTypeById(typeId).cost + specCost(typeId, specs);
+/// The budget to develop a product, in the money of [year] (grows with [costInflation]).
+int projectCost(String typeId, Specs specs, {int year = startYear}) =>
+    ((productTypeById(typeId).cost + specCost(typeId, specs)) * costInflation(year) / 1000).round() * 1000;
 
 /// Short text like "50mm · บาโยเน็ต B · ดำ · กันสั่นในเลนส์".
 String specSummary(String typeId, Specs specs) =>

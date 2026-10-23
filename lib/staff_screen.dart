@@ -32,7 +32,7 @@ class _StaffScreenState extends State<StaffScreen> {
       final error = trainWorker(_s, _s.workers.indexOf(w), _random);
       _message = error ??
           (w.present
-              ? '${w.name} อบรมเสร็จ! เลเวล ${w.level} (พลังงาน -${trainEnergy.round()}% · เงินเดือนเป็น ${baht(w.salary)})'
+              ? '${w.name} อบรมเสร็จ! เลเวล ${w.level} (พลังงาน -${trainEnergy.round()}% · เงินเดือนเป็น ${baht(_s.pay(w.salary))})'
               : '${w.name} อบรมเสร็จ! เลเวล ${w.level} แต่หมดแรง กลับไปพักที่บ้านก่อน');
     });
   }
@@ -79,7 +79,7 @@ class _StaffScreenState extends State<StaffScreen> {
     final ok = await confirmDialog(
       context,
       'เลิกจ้าง ${w.name}?',
-      'จ่ายค่าชดเชย ${baht(severancePay(w))} (เงินเดือน $severanceMonths เดือน)'
+      'จ่ายค่าชดเชย ${baht(severancePay(w, _s.year))} (เงินเดือน $severanceMonths เดือน)'
           '${leads ? '\nเขาเป็นหัวหน้าขั้นนี้อยู่ ต้องเลือกหัวหน้าใหม่' : ''}',
       'เลิกจ้าง',
     );
@@ -101,7 +101,7 @@ class _StaffScreenState extends State<StaffScreen> {
           padding: const EdgeInsets.all(12),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('จ้าง ${newcomer.name} แทนใคร?', style: thai(17, bold: true), textAlign: TextAlign.center),
-            Text('${newcomer.job.name} Lv${newcomer.level} · ค่าแรกเข้า ${baht(newcomer.hireFee)} + ค่าชดเชยคนเดิม',
+            Text('${newcomer.job.name} Lv${newcomer.level} · ค่าแรกเข้า ${baht(_s.pay(newcomer.hireFee))} + ค่าชดเชยคนเดิม',
                 style: thai(12, color: AppColors.muted), textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Flexible(
@@ -126,7 +126,7 @@ class _StaffScreenState extends State<StaffScreen> {
                                 children: [
                                   Text('${_s.workers[k].name} · Lv${_s.workers[k].level}',
                                       style: thai(14, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  Text('${_s.workers[k].job.name} · ค่าชดเชย ${baht(severancePay(_s.workers[k]))}',
+                                  Text('${_s.workers[k].job.name} · ค่าชดเชย ${baht(severancePay(_s.workers[k], _s.year))}',
                                       style: thai(11, color: AppColors.muted)),
                                 ]),
                           ),
@@ -230,7 +230,7 @@ class _StaffScreenState extends State<StaffScreen> {
           children: [
             ScreenHeader('พนักงาน', trailing: Text(baht(_s.money), style: pixel(17, color: AppColors.yellow))),
             const SizedBox(height: 6),
-            Text('เงินเดือนรวม ${baht(_s.salaries)}/เดือน · โต๊ะ ${_s.workers.length}/${_s.maxStaff}',
+            Text('เงินเดือนรวม ${baht(_s.pay(_s.salaries))}/เดือน · โต๊ะ ${_s.workers.length}/${_s.maxStaff}',
                 style: thai(13, color: AppColors.light)),
             Text('ไอเดียพอยต์ ${_s.ideaPoints} (ได้จากการแก้บั๊ก) · กด "ไอเท็ม" เพื่อให้ของพนักงาน',
                 style: thai(13, color: AppColors.yellow)),
@@ -241,8 +241,9 @@ class _StaffScreenState extends State<StaffScreen> {
                   for (final w in _s.workers) ...[
                     _WorkerCard(
                       worker: w,
+                      salary: _s.pay(w.salary),
                       status: _status(w),
-                      action: 'อบรม ${baht(w.trainCost)}',
+                      action: 'อบรม ${baht(_s.pay(w.trainCost))}',
                       actionHint: 'เลเวล +1 · พลังงาน -${trainEnergy.round()}%',
                       onAction: () => _train(w),
                       onItem: () => _items(_s.workers.indexOf(w)),
@@ -256,9 +257,10 @@ class _StaffScreenState extends State<StaffScreen> {
                     for (final c in _applicants) ...[
                       _WorkerCard(
                         worker: c,
+                        salary: _s.pay(c.salary),
                         candidate: true,
-                        status: 'เงินเดือน ${baht(c.salary)}',
-                        action: _full ? 'จ้างแทน\nคนเดิม' : 'จ้าง ${baht(c.hireFee)}',
+                        status: 'เงินเดือน ${baht(_s.pay(c.salary))}',
+                        action: _full ? 'จ้างแทน\nคนเดิม' : 'จ้าง ${baht(_s.pay(c.hireFee))}',
                         actionHint: _full ? 'โต๊ะเต็ม' : 'ค่าแรกเข้า',
                         onAction: () => _full ? _replace(c) : _hire(c),
                       ),
@@ -331,6 +333,7 @@ class _StaffScreenState extends State<StaffScreen> {
 class _WorkerCard extends StatelessWidget {
   const _WorkerCard({
     required this.worker,
+    required this.salary,
     required this.status,
     required this.action,
     required this.actionHint,
@@ -341,6 +344,7 @@ class _WorkerCard extends StatelessWidget {
   });
 
   final Worker worker;
+  final int salary; // in this year's money
   final String status;
   final String action;
   final String actionHint;
@@ -365,7 +369,7 @@ class _WorkerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${w.name} · Lv${w.level}', style: thai(15, bold: true), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text('${w.job.name} · เงินเดือน ${baht(w.salary)}', style: thai(12, color: AppColors.muted)),
+                Text('${w.job.name} · เงินเดือน ${baht(salary)}', style: thai(12, color: AppColors.muted)),
                 if (w.special != null)
                   Text('✦ ${specialStaff.firstWhere((sp) => sp.id == w.special).blurb}',
                       style: thai(12, color: AppColors.design, bold: true)),

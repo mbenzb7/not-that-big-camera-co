@@ -101,8 +101,8 @@ class CompanyScreen extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('การเงินต่อเดือน', style: thai(16, bold: true)),
                       const SizedBox(height: 6),
-                      _line('เงินเดือนพนักงาน (${s.workers.length} คน)', baht(s.salaries)),
-                      _line('ค่าเช่าออฟฟิศ (ตามขนาดบริษัท)', baht(s.rent)),
+                      _line('เงินเดือนพนักงาน (${s.workers.length} คน)', baht(s.pay(s.salaries))),
+                      _line('ค่าเช่าออฟฟิศ (ตามขนาดบริษัท)', baht(s.pay(s.rent))),
                       _line('รวมค่าใช้จ่ายต่อเดือน', baht(s.monthlyCosts), bold: true),
                       const Divider(color: AppColors.creamDark, thickness: 2),
                       _line('เดือนที่แล้ว: รายได้จากการขาย', baht(s.lastMonthIncome)),

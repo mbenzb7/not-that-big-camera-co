@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen while Flutter starts: dark background with the pixel camera logo (tools/app_icon.py) -->
+<!-- Launch screen while Flutter starts: yellow background with the pixel aperture logo (tools/app_icon.py) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_bg" />
+    <item android:drawable="@color/launch_bg" />
     <item>
         <bitmap
             android:gravity="center"

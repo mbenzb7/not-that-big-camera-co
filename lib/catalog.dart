@@ -101,22 +101,28 @@ double comboLevelBonus(int level) => (level - 1) * 0.3;
 // ---------------------------------------------------------------------------
 // Development phases
 
-/// Development happens in four phases, one after another. Each phase builds two stats.
+/// Development happens in four phases, one after another. Each phase builds two stats: its main
+/// stat first (the job whose main stat it is owns the phase: ★), then a secondary one.
 class Phase {
-  const Phase(this.name, this.stats);
+  const Phase(this.name, this.stats, this.short);
   final String name;
-  final List<Stat> stats;
+  final List<Stat> stats; // [main, secondary]
+  final String short; // for the step bar on the project card
+  Stat get main => stats.first;
 }
 
 const List<Phase> phases = [
-  Phase('แนวคิด', [Stat.design, Stat.usability]),
-  Phase('ออกแบบ', [Stat.design, Stat.optic]),
-  Phase('วิศวกรรม', [Stat.optic, Stat.durability]),
-  Phase('ทดสอบผลิต', [Stat.durability, Stat.usability]),
+  Phase('วางคอนเซ็ปต์ & ดีไซน์', [Stat.design, Stat.usability], 'คอนเซ็ปต์'), // ดีไซเนอร์
+  Phase('ออกแบบชุดเลนส์', [Stat.optic, Stat.design], 'ชุดเลนส์'), // วิศวกรออปติก
+  Phase('ประกอบกลไก & บอดี้', [Stat.durability, Stat.optic], 'กลไก'), // ช่างกลไก
+  Phase('ระบบควบคุม & ทดสอบใช้งาน', [Stat.usability, Stat.durability], 'ระบบ & ทดสอบ'), // วิศวกรอิเล็กทรอนิกส์ (from 1980)
 ];
 
-/// Film rolls are a small project with one phase that builds colour tone and character.
-const List<Phase> filmPhases = [Phase('ปรุงสูตรฟิล์ม', [Stat.optic, Stat.design])];
+/// Film rolls are a small project with two phases that build colour tone and character.
+const List<Phase> filmPhases = [
+  Phase('ผสมสูตรอิมัลชัน', [Stat.optic, Stat.design], 'สูตรอิมัลชัน'), // โทนสี: วิศวกรออปติก
+  Phase('ทดลองถ่าย & จูนลุคสี', [Stat.design, Stat.optic], 'ลุคสี'), // เอกลักษณ์: ดีไซเนอร์
+];
 
 /// The phases a product type goes through (must match `Project.phaseCount`).
 List<Phase> phasesFor(String typeId) => typeId == 'film' ? filmPhases : phases;
@@ -124,8 +130,9 @@ List<Phase> phasesFor(String typeId) => typeId == 'film' ? filmPhases : phases;
 /// How good a worker is at a phase (sum of the phase's two stats).
 int phasePower(Worker w, Phase p) => p.stats.fold(0, (sum, s) => sum + (w.stats[s] ?? 0));
 
-/// True when the phase is in the worker's speciality (their job's main stat): they earn extra leading it.
-bool hasAptitude(Worker w, Phase p) => p.stats.contains(w.job.main);
+/// True when the phase belongs to the worker's job (its main stat is their job's main stat): ★, they
+/// earn extra doing it.
+bool hasAptitude(Worker w, Phase p) => p.main == w.job.main;
 
 // ---------------------------------------------------------------------------
 // Research
@@ -152,19 +159,19 @@ class ResearchItem {
 
 const List<ResearchItem> researchItems = [
   ResearchItem(id: 'tripod', name: 'ขาตั้งกล้อง', description: 'ปลดล็อกสินค้า: ขาตั้งกล้อง (อุปกรณ์เสริม ทำเร็ว)',
-      points: 15, cost: 20000, fromYear: 1960, months: 6),
+      points: 10, cost: 20000, fromYear: 1960, months: 6),
   ResearchItem(id: 'zoom', name: 'เลนส์ซูม', description: 'ปลดล็อกสินค้า: เลนส์ซูม',
-      points: 30, cost: 60000, fromYear: 1965, months: 9),
+      points: 20, cost: 60000, fromYear: 1965, months: 9),
   ResearchItem(id: 'compact', name: 'กล้องคอมแพ็ค', description: 'ปลดล็อกสินค้า: กล้องคอมแพ็คสำหรับทุกบ้าน',
-      points: 50, cost: 100000, fromYear: 1975, months: 12),
+      points: 35, cost: 100000, fromYear: 1975, months: 12),
   ResearchItem(id: 'af', name: 'ออโต้โฟกัส', description: 'กล้องทุกรุ่นได้แต้มพัฒนามากขึ้น',
-      points: 70, cost: 150000, fromYear: 1985, months: 15),
+      points: 50, cost: 150000, fromYear: 1985, months: 15),
   ResearchItem(id: 'digital', name: 'เซนเซอร์ดิจิทัล', description: 'ปลดล็อกสินค้า: กล้องดิจิทัลคอมแพ็ค',
-      points: 90, cost: 250000, fromYear: 1995, months: 18),
+      points: 70, cost: 250000, fromYear: 1995, months: 18),
   ResearchItem(id: 'dslr', name: 'DSLR', description: 'ปลดล็อกสินค้า: กล้อง DSLR',
-      points: 120, cost: 400000, fromYear: 2000, months: 18),
+      points: 90, cost: 400000, fromYear: 2000, months: 18),
   ResearchItem(id: 'mirrorless', name: 'Mirrorless', description: 'ปลดล็อกสินค้า: กล้อง Mirrorless',
-      points: 150, cost: 600000, fromYear: 2008, months: 18),
+      points: 110, cost: 600000, fromYear: 2008, months: 18),
 ];
 
 ResearchItem researchById(String id) => researchItems.firstWhere((r) => r.id == id);
@@ -379,8 +386,9 @@ Decor decorById(String id) => decorations.firstWhere((d) => d.id == id);
 int shopPrice(int baseBaht, int year) => ((baseBaht * (1 + (year - startYear) * 0.03)) / 1000).round() * 1000;
 
 // ---------------------------------------------------------------------------
-// Proposals: before development starts someone writes the proposal, which gives the project a
-// head start in points and some hype. Staff do it for free (it tires them); outsiders cost money.
+// Phase work: at the start of every phase the player picks who does it (the first phase is
+// writing the proposal). That person's big push gives most of the phase's points in its two stats
+// and some hype. Staff do it for free (it tires them, and they lead the phase); outsiders cost money.
 
 class ProposalWriter {
   const ProposalWriter(this.name, this.title, this.cost, this.stats, this.level, {this.worker});
@@ -392,5 +400,8 @@ class ProposalWriter {
   final int? worker; // staff index, null for an outsider
 }
 
-const double proposalEnergy = 15; // energy a staff writer spends
-const double proposalPointsMult = 2.0; // points per stat point per "time"
+const double proposalEnergy = 20; // energy a staff member spends on a phase's big push
+const int homePushDays = 7; // someone resting at home can do it from home: their rest is this much longer
+const double phasePushShare = 0.05; // push points per stat = stat × days in the phase × this (× aptitude)
+const double outsiderPushMult = 0.9; // outsiders don't know our product as well
+const int freelancerCost = 20000, consultantCost = 150000; // per 3 months of phase (prices +3%/year)
