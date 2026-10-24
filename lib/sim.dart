@@ -1218,7 +1218,7 @@ class ProposalResult {
 
 /// Why [w] can't do the phase now, or null. (Staff resting at home can: they work from home.)
 String? proposalProblem(GameState s, ProposalWriter w) {
-  if (s.money < w.cost) return tr('เงินไม่พอจ้าง${w.name} (${baht(w.cost)})', 'Not enough money to hire the ${w.name} (${baht(w.cost)})');
+  if (w.cost > 0 && s.money < w.cost) return tr('เงินไม่พอจ้าง${w.name} (${baht(w.cost)})', 'Not enough money to hire the ${w.name} (${baht(w.cost)})');
   return null;
 }
 

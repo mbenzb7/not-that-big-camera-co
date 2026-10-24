@@ -989,5 +989,15 @@ void main() {
     expect(buyDecor(s, arcade), isNull);
     expect(restDaysFor(s), (restDays * 0.9).round());
   });
+
+  test('our own staff can do a phase even when money is below zero (they are free)', () {
+    final s = GameState.newGame('T');
+    expect(startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    s.money = -70000;
+    final writers = proposalWriters(s);
+    final staff = writers.firstWhere((w) => w.worker != null);
+    expect(proposalProblem(s, staff), isNull);
+    expect(proposalProblem(s, writers.firstWhere((w) => w.worker == null)) != null, true);
+  });
 }
 
