@@ -3,6 +3,7 @@
 /// Every text the player sees goes through [tr] with both versions written side by side:
 ///   Text(tr('เริ่มเกมใหม่', 'New game'))
 /// English is the default; the title screen switches, and storage.dart remembers the choice.
+library;
 import 'strings_en.dart';
 
 enum Lang { en, th }

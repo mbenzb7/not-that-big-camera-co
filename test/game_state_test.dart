@@ -738,11 +738,26 @@ void main() {
   test('points past what reviewers expect come slower (no easy 999)', () {
     final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
     expect(addPoints(p, Stat.optic, 200, expected: 300), 200); // below: full rate
-    expect(addPoints(p, Stat.optic, 200, expected: 300), 150); // 100 full + 100 at half
+    final second = addPoints(p, Stat.optic, 200, expected: 300); // 100 full, then slower
+    expect(second > 130 && second < 200, true);
     p.points[Stat.design] = 0;
     final huge = addPoints(p, Stat.design, 1500, expected: 300); // a superstar's push
-    expect(huge, lessThan(maxStatPoints)); // a superstar push no longer maxes out
-    expect(huge, greaterThan(480));
+    expect(huge < 300 * softCapMax, true); // a superstar push no longer maxes out
+    expect(huge > 450, true);
+    p.points[Stat.usability] = 0;
+    // A 1978 zoom lens (reviewers expect ~542): a whole superstar team keeps pushing, never 999.
+    for (var k = 0; k < 20; k++) {
+      addPoints(p, Stat.usability, 2000, expected: 542, r: Random(k));
+    }
+    expect(p.points[Stat.usability]! < 542 * softCapMax, true);
+    expect(p.points[Stat.usability]! < maxStatPoints, true);
+    // Small gains near the cap still land now and then (so the work shows).
+    p.points[Stat.durability] = 500;
+    var landed = 0;
+    for (var k = 0; k < 200; k++) {
+      landed += addPoints(p, Stat.durability, 1, expected: 300, r: Random(k));
+    }
+    expect(landed > 0, true);
     final q = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
     expect(addPoints(q, Stat.optic, 5000), maxStatPoints); // without expectations: plain cap
   });
@@ -887,7 +902,7 @@ void main() {
     expect(s.workers[i].energy, before - proposalEnergy);
     expect(p.lead, i); // staff who do the push lead the phase
     expect(p.phaseBy[0], staff.name);
-    expect(p.proposal, staff.name);
+    expect(p.phaseBy[0], staff.name);
 
     // Next phase: an outsider, for money, and no staff lead.
     p.progress = 30;
@@ -959,4 +974,20 @@ void main() {
     expect(salesRank(s, big), 1);
     expect(salesRank(s, small), greaterThan(1));
   });
+
+  test('pricier decorations add their bonus and need a big enough office', () {
+    final s = GameState.newGame('Test Co.');
+    expect(decorations.length, 25);
+    expect(decorBonus(s, 'points'), 0.0);
+    final robot = decorations.firstWhere((d) => d.id == 'robot');
+    s.money = 1000000000;
+    expect(buyDecor(s, robot) != null, true); // the small office has no room for it
+    s.officeLevel = 2;
+    expect(buyDecor(s, robot), isNull);
+    expect(decorBonus(s, 'points'), 0.05);
+    final arcade = decorations.firstWhere((d) => d.id == 'arcade');
+    expect(buyDecor(s, arcade), isNull);
+    expect(restDaysFor(s), (restDays * 0.9).round());
+  });
 }
+

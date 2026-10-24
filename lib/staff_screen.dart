@@ -249,7 +249,7 @@ class _StaffScreenState extends State<StaffScreen> {
                       worker: w,
                       salary: _s.pay(w.salary),
                       status: _status(w),
-                      action: tr('อบรม ${baht(_s.pay(w.trainCost))}', 'Train ${baht(_s.pay(w.trainCost))}'),
+                      action: tr('อบรม ${baht(trainPrice(_s, w))}', 'Train ${baht(trainPrice(_s, w))}'),
                       actionHint: tr('เลเวล +1 · พลังงาน -${trainEnergy.round()}%', 'Level +1 · energy -${trainEnergy.round()}%'),
                       onAction: () => _train(w),
                       onItem: () => _items(_s.workers.indexOf(w)),

@@ -467,13 +467,18 @@ const int maxHype = 300;
 
 /// Office decorations: bought once, shown in the office, with a lasting effect.
 class Decor {
-  const Decor(this.id, this.nameTh, this.cost, this.noteTh);
+  const Decor(this.id, this.nameTh, this.cost, this.noteTh, {this.effect = '', this.value = 0, this.minOffice = 0});
   final String id; // sprite assets/images/deco_<id>.png, spot in office_layouts.dart
   final String nameTh;
   String get name => L(nameTh);
   final int cost;
   final String noteTh;
   String get note => L(noteTh);
+  /// For the pricier decorations: what they do (see `decorBonus` in sim.dart) and how much.
+  final String effect;
+  final double value;
+  /// The smallest office with room for it (0 = from the start).
+  final int minOffice;
 }
 
 const List<Decor> decorations = [
@@ -482,6 +487,27 @@ const List<Decor> decorations = [
   Decor('sofa', 'มุมโซฟาพักผ่อน', 500000, 'พักที่บ้านสั้นลง 20%'),
   Decor('studio', 'มุมสตูดิโอถ่ายภาพ', 1200000, 'แต้มพัฒนา +5% ทุกคน'),
   Decor('showcase', 'ตู้โชว์กล้องสะสม', 2000000, 'สินค้าใหม่ทุกชิ้นเริ่มด้วยกระแส +15'),
+  // Pricier ones with a sprite and a spot in every office big enough (tools/draw_office.py EXTRA_DECO).
+  Decor('bonsai', 'บอนไซอายุร้อยปี', 3000000, 'บั๊กเกิดน้อยลงอีก 5%', effect: 'bugs', value: 0.05, minOffice: 0),
+  Decor('espresso', 'เครื่องชงเอสเปรสโซ', 4000000, 'พลังงานหมดช้าลงอีก 5% ทุกคน', effect: 'drain', value: 0.05, minOffice: 0),
+  Decor('arcade', 'ตู้เกมอาร์เคด', 6000000, 'พักที่บ้านสั้นลงอีก 10%', effect: 'rest', value: 0.1, minOffice: 0),
+  Decor('clock', 'นาฬิกาตั้งพื้นโบราณ', 8000000, 'ไอเดียท้าทายสำเร็จง่ายขึ้น +5%', effect: 'challenge', value: 5, minOffice: 0),
+  Decor('aquarium', 'ตู้ปลาทะเล', 12000000, 'พลังงานหมดช้าลงอีก 5% ทุกคน', effect: 'drain', value: 0.05, minOffice: 1),
+  Decor('library', 'ชั้นตำราออปติกหายาก', 15000000, 'แต้มวิจัยจากสินค้าใหม่ +10%', effect: 'research', value: 0.1, minOffice: 1),
+  Decor('neon', 'ป้ายไฟนีออนโลโก้บริษัท', 18000000, 'สินค้าใหม่ทุกชิ้นเริ่มด้วยกระแส +8', effect: 'hype', value: 8, minOffice: 1),
+  Decor('pingpong', 'โต๊ะปิงปอง', 20000000, 'พักที่บ้านสั้นลงอีก 10%', effect: 'rest', value: 0.1, minOffice: 1),
+  Decor('darkroom', 'ห้องมืดล้างฟิล์ม', 25000000, 'แต้มพัฒนา +3% ทุกคน', effect: 'points', value: 0.03, minOffice: 1),
+  Decor('trophy', 'ตู้โชว์ถ้วยรางวัล', 30000000, 'แฟนจากงานประกาศรางวัล +25%', effect: 'award', value: 0.25, minOffice: 1),
+  Decor('globe', 'ลูกโลกตัวแทนจำหน่าย', 35000000, 'ค่าจ้างงานซ่อม +25%', effect: 'repair', value: 0.25, minOffice: 1),
+  Decor('testlab', 'ห้องแล็บทดสอบความทนทาน', 40000000, 'แก้บั๊กเร็วขึ้น 20%', effect: 'fix', value: 0.2, minOffice: 1),
+  Decor('piano', 'เปียโนแกรนด์', 50000000, 'ไอเดียท้าทายสำเร็จง่ายขึ้น +5%', effect: 'challenge', value: 5, minOffice: 2),
+  Decor('telescope', 'กล้องโทรทรรศน์ดาราศาสตร์', 60000000, 'หัวหน้าขั้นไฟลุกบ่อยขึ้น 30%', effect: 'boost', value: 0.3, minOffice: 2),
+  Decor('vrpod', 'เครื่องฝึก VR', 70000000, 'ค่าอบรมพนักงานถูกลง 30%', effect: 'train', value: 0.3, minOffice: 2),
+  Decor('museum', 'มุมพิพิธภัณฑ์กล้องโบราณ', 80000000, 'บูธในงานโชว์กล้องดึงดูดคนมากขึ้น', effect: 'expo', value: 15, minOffice: 2),
+  Decor('statue', 'รูปปั้นกล้องทองคำ', 120000000, 'แฟนจากสินค้าใหม่ +10%', effect: 'fans', value: 0.1, minOffice: 2),
+  Decor('robot', 'แขนหุ่นยนต์ประกอบกล้อง', 150000000, 'แต้มพัฒนา +5% ทุกคน', effect: 'points', value: 0.05, minOffice: 2),
+  Decor('fountain', 'น้ำพุหินอ่อน', 200000000, 'สินค้าทุกชิ้นขายดีขึ้น 5%', effect: 'sales', value: 0.05, minOffice: 2),
+  Decor('rocket', 'โมเดลจรวดอวกาศ', 300000000, 'แฟนจากสินค้าใหม่ +15%', effect: 'fans', value: 0.15, minOffice: 2),
 ];
 
 Decor decorById(String id) => decorations.firstWhere((d) => d.id == id);

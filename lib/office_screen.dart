@@ -123,7 +123,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final p = _s.project;
     for (final g in e.gains) {
       if (g.worker == p?.lead || _random.nextDouble() < helperBubbleChance) {
-        _scene.bubble(g.worker, '+${g.amount}', AppColors.cream, AppColors.cream,
+        _scene.bubble(g.worker, g.amount > 0 ? '+${g.amount}' : '', AppColors.cream, AppColors.cream,
             icon: _s.job != null ? 'stat_${g.stat.name}' : statIcon(p?.typeId, g.stat));
       }
     }
@@ -302,8 +302,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
         productName: p.fullName,
         scores: review.scores,
         expectedUnits: (review.demand * (productTypeById(p.typeId).category == catFilm ? filmFloor : 1)).round(),
-        newFans: review.newFans,
-        researchPoints: researchGain(review),
+        newFans: (review.newFans * (1 + decorBonus(_s, 'fans'))).round(),
+        researchPoints: researchGainFor(_s, review),
       ),
     );
     if (!mounted) return;
@@ -1223,7 +1223,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
                     ? '${tr('หัวหน้า', 'Lead')}: ${hasAptitude(leader, steps[p.phase]) ? '★ ' : ''}${leader.name}'
                         '${p.boostWorker == lead ? ' 🔥' : ''}${leader.present ? '' : tr(' (พักอยู่ รอกลับมา)', ' (resting, back soon)')}'
                     : p.phasePicked
-                        ? tr('ขั้นนี้ทำโดย ${p.phaseBy[p.phase] ?? 'คนนอก'} (จ้างคนนอก)', 'Done by ${p.phaseBy[p.phase] ?? 'an outsider'} (hired)')
+                        ? tr('ขั้นนี้ทำโดย ${_outsiderName(p.phaseBy[p.phase]) ?? 'คนนอก'} (จ้างคนนอก)', 'Done by ${_outsiderName(p.phaseBy[p.phase]) ?? 'an outsider'} (hired)')
                         : tr('ขั้น${steps[p.phase].name}: ยังไม่ได้เลือกคนทำ', '${steps[p.phase].name}: nobody picked yet'),
                 style: thai(13, color: p.phasePicked ? AppColors.muted : AppColors.red, bold: !p.phasePicked),
               ),
@@ -1268,8 +1268,6 @@ class _OfficeScreenState extends State<OfficeScreen> {
                   style: thai(13, color: AppColors.red)),
             ),
           ]),
-          if (p.proposal.isNotEmpty)
-            Text(tr('ข้อเสนอโดย ${p.proposal}', 'Proposal by ${p.proposal}'), style: thai(12, color: AppColors.muted)),
           const Spacer(),
           Row(children: [
             Text(tr('บั๊ก (แก้หลังครบทุกขั้น)', 'Bugs (fixed after the last phase)'), style: thai(14)),
@@ -1343,4 +1341,17 @@ class _LeaveDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An outsider's name as stored (in whichever language was on at the time), in today's language.
+String? _outsiderName(String? stored) {
+  switch (stored) {
+    case 'นักเขียนฟรีแลนซ์':
+    case 'Freelance Writer':
+      return tr('นักเขียนฟรีแลนซ์', 'Freelance Writer');
+    case 'ที่ปรึกษาชื่อดัง':
+    case 'Star Consultant':
+      return tr('ที่ปรึกษาชื่อดัง', 'Star Consultant');
+  }
+  return stored;
 }

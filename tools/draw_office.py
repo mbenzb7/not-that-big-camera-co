@@ -1102,14 +1102,208 @@ def deco_sprite(kind):
                 col = rnd.choice([C('#2a2c33'), C('#c9ced6'), C('#d8b25a')])
                 c.box(u - 7 + k * 6, v - 1, z, 4, 3, 3, light(col, 0.2), col, dark(col, 0.8))
         c.box(u - 10, v - 6, 38, 20, 12, 2, light(wood, 0.1), wood, dark(wood, 0.8))
+    elif kind in EXTRA_DECO:
+        extra_deco(c, kind, u, v)
     bbox = c.im.getbbox()
     img = c.im.crop(bbox)
     sx, sy = P(u, v)
     return img, (bbox[0] - sx, bbox[1] - sy)
 
 
-# ---------------------------------------------------------------------------
-# Office layouts (floor coordinates)
+# The 20 pricier decorations: id -> (du, dv) floor footprint, centred on the spot.
+EXTRA_DECO = {
+    'bonsai': (8, 8), 'espresso': (14, 8), 'arcade': (10, 10), 'clock': (6, 6),
+    'aquarium': (10, 24), 'library': (30, 10), 'neon': (24, 6), 'darkroom': (26, 20), 'trophy': (20, 10),
+    'pingpong': (32, 18), 'testlab': (24, 18), 'globe': (14, 14),
+    'piano': (26, 22), 'telescope': (12, 12), 'museum': (30, 14), 'statue': (16, 16), 'robot': (22, 16),
+    'fountain': (24, 24), 'vrpod': (14, 14), 'rocket': (16, 16),
+}
+
+# Where each decoration stands (centre u, v) in each office; bigger offices have room for more.
+EXTRA_SPOTS = [
+    {'bonsai': (44, 22), 'clock': (40, 8), 'espresso': (222, 14), 'arcade': (236, 50)},
+    {'bonsai': (44, 24), 'clock': (146, 8), 'espresso': (231, 18), 'arcade': (318, 40),
+     'aquarium': (9, 46), 'library': (115, 9), 'neon': (268, 123), 'darkroom': (275, 196),
+     'trophy': (74, 241), 'pingpong': (112, 231), 'testlab': (308, 189), 'globe': (239, 43)},
+    {'bonsai': (44, 22), 'clock': (176, 8), 'espresso': (261, 18), 'arcade': (361, 35),
+     'aquarium': (9, 52), 'library': (125, 9), 'neon': (332, 163), 'darkroom': (393, 200),
+     'trophy': (80, 295), 'pingpong': (346, 229), 'testlab': (396, 237), 'globe': (387, 67),
+     'piano': (243, 131), 'telescope': (36, 46), 'museum': (55, 337), 'statue': (108, 338),
+     'robot': (29, 230), 'fountain': (140, 338), 'vrpod': (77, 167), 'rocket': (404, 108)},
+]
+
+
+def extra_deco(c, kind, u, v):
+    du, dv = EXTRA_DECO[kind]
+    u0, v0 = u - du / 2, v - dv / 2
+    wood, dwood = C('#7a4a2b'), C('#5a3520')
+    metal, steel = C('#c9ced6'), C('#8a8f99')
+    gold = C('#e8b931')
+    if kind not in ('neon', 'clock', 'telescope', 'globe', 'pingpong'):
+        shadow(c, u0, v0, du, dv)
+    if kind == 'bonsai':
+        c.box(u0, v0, 0, du, dv, 4, C('#3a6ea5'), C('#2e5a8a'), C('#24476d'))
+        x, y = Pi(u, v, 4)
+        c.rect(x - 1, y - 9, 2, 9, C('#6b4426'))
+        c.rect(x - 4, y - 8, 3, 1, C('#6b4426'))
+        for (dx, dy, w) in ((-8, -14, 9), (-1, -17, 9), (-5, -21, 8), (2, -12, 7)):
+            c.rect(x + dx, y + dy, w, 4, C('#3f8f5a'))
+            c.rect(x + dx + 1, y + dy, w - 2, 1, C('#7cc28a'))
+    elif kind == 'espresso':
+        c.box(u0, v0, 0, du, dv, 14, wood, wood, dwood)
+        c.box(u0 + 2, v0 + 1, 14, 9, 6, 9, C('#d8dce1'), metal, steel)
+        x, y = Pi(u0 + 6, v0 + 7, 14)
+        c.rect(x - 1, y - 5, 3, 2, C('#2a2c33'))
+        c.box(u0 + 11, v0 + 2, 14, 2, 2, 3, C('#fbfbf7'), C('#fbfbf7'), C('#e0e0e0'), outline=None)
+    elif kind == 'arcade':
+        body = C('#3d2a6b')
+        c.box(u0, v0, 0, du, dv, 30, body, body, dark(body, 0.75),
+              left_fn=lambda a, z: (C('#2fd0e0') if 15 <= z < 26 and 2 < a - u0 < 8 else
+                                    (C('#f2c14e') if 11 <= z < 13 else body)))
+        c.box(u0 - 1, v0 - 1, 30, du + 2, dv + 2, 3, C('#d1495b'), C('#d1495b'), C('#a8394a'))
+    elif kind == 'clock':
+        c.box(u0, v0, 0, du, dv, 36, wood, wood, dwood,
+              left_fn=lambda a, z: (C('#fffbe8') if 26 <= z < 33 else (C('#e8b931') if 8 <= z < 20 and abs(a - u) < 1.5 else wood)))
+        c.box(u0 - 1, v0 - 1, 36, du + 2, dv + 2, 2, dwood, dwood, dwood)
+    elif kind == 'aquarium':
+        c.box(u0, v0, 0, du, dv, 10, C('#2a2c33'), C('#2a2c33'), K)
+        water = C('#3fa7d6', 170)
+        c.box(u0, v0, 10, du, dv, 20, C('#9fe0f5', 120), water, C('#2f8bb8', 170))
+        rnd = random.Random(7)
+        for k in range(6):
+            x, y = Pi(u0 + du, v0 + 3 + k * 3.5, 14 + rnd.randint(0, 12))
+            c.rect(x - 1, y, 3, 2, rnd.choice([C('#f2c14e'), C('#e07a5f'), C('#fbfbf7')]))
+        c.box(u0, v0, 30, du, dv, 2, C('#2a2c33'), C('#2a2c33'), K)
+    elif kind == 'library':
+        c.box(u0, v0, 0, du, dv, 40, wood, wood, dwood)
+        rnd = random.Random(3)
+        for z in (4, 15, 26):
+            a = u0 + 1
+            while a < u0 + du - 2:
+                w = rnd.choice([2, 2, 3])
+                col = rnd.choice([C('#9c2f43'), C('#1d5a80'), C('#3b6b51'), C('#c9952b'), C('#5c4a3a')])
+                c.wall_v(v0 + dv, a, a + w, z, z + rnd.randint(7, 10), lambda aa, zz, col=col: col)
+                a += w
+    elif kind == 'neon':
+        c.box(u0, v0 + 2, 0, 2, 2, 22, steel, steel, dark(steel))
+        c.box(u0 + du - 2, v0 + 2, 0, 2, 2, 22, steel, steel, dark(steel))
+        c.box(u0, v0 + 2, 22, du, 2, 14, C('#1a1622'), C('#1a1622'), K,
+              left_fn=lambda a, z: (C('#ff5fa2') if (z in (25, 32) or int(a) % 6 in (0, 1)) and 24 <= z <= 33 else
+                                    (C('#5ff0ff') if z == 28 and int(a) % 3 == 0 else C('#1a1622'))))
+    elif kind == 'darkroom':
+        red = C('#7a1f2c')
+        c.box(u0, v0, 0, du, dv, 34, dark(red, 0.6), red, dark(red, 0.7),
+              left_fn=lambda a, z: (C('#2a2c33') if a - u0 > du - 9 and z < 26 else
+                                    (C('#ff4d4d') if 28 <= z < 31 and 3 < a - u0 < 9 else red)))
+    elif kind == 'trophy':
+        c.box(u0, v0, 0, du, dv, 8, wood, wood, dwood)
+        c.box(u0, v0, 8, du, dv, 22, C('#bfe3f0', 90), C('#bfe3f0', 110), C('#9fd3f0', 120))
+        for k, col in enumerate((gold, C('#c9ced6'), gold, C('#c8834a'))):
+            x, y = Pi(u0 + 3 + k * 4.5, v0 + dv - 2, 9)
+            c.rect(x - 1, y - 6, 3, 3, col)
+            c.rect(x, y - 3, 1, 2, col)
+            c.rect(x - 1, y - 1, 3, 1, dark(col))
+        c.box(u0, v0, 30, du, dv, 2, wood, wood, dwood)
+    elif kind == 'pingpong':
+        for (a, b) in ((u0 + 2, v0 + 2), (u0 + du - 4, v0 + 2), (u0 + 2, v0 + dv - 4), (u0 + du - 4, v0 + dv - 4)):
+            c.box(a, b, 0, 2, 2, 10, steel, steel, dark(steel), outline=None)
+        green = C('#2f7a52')
+        c.box(u0, v0, 10, du, dv, 2, None, dark(green), dark(green, 0.7),
+              top_fn=lambda a, b: C('#fbfbf7') if abs(a - (u0 + du / 2)) < 0.6 or abs(b - (v0 + dv / 2)) < 0.5 else green)
+        c.box(u0 + du / 2 - 0.5, v0 - 1, 12, 1, dv + 2, 4, C('#fbfbf7'), C('#d8dce1'), C('#c4c9cf'), outline=None)
+    elif kind == 'testlab':
+        c.box(u0, v0, 0, du, dv, 10, C('#e8eaee'), C('#c9cdd2'), C('#aab0b8'))
+        c.box(u0 + 2, v0 + 2, 10, 8, 8, 14, C('#bfe3f0', 120), C('#9fd3f0', 140), C('#7fc0e0', 150))
+        x, y = Pi(u0 + 6, v0 + 6, 12)
+        c.rect(x - 2, y - 3, 4, 3, C('#2a2c33'))
+        c.box(u0 + 14, v0 + 4, 10, 8, 10, 8, C('#2a2c33'), C('#3a3d46'), K,
+              left_fn=lambda a, z: C('#66d17a') if z >= 14 and z < 16 else C('#3a3d46'))
+    elif kind == 'globe':
+        c.box(u - 3, v - 3, 0, 6, 6, 3, dwood, wood, dwood)
+        x, y = Pi(u, v, 3)
+        c.rect(x, y - 8, 1, 8, gold)
+        cx, cy, r = x, y - 16, 8
+        for j in range(-r, r + 1):
+            for i in range(-r, r + 1):
+                if i * i + j * j <= r * r:
+                    land = ((i * 3 + j * 5) % 7 < 3) and abs(j) < r - 1
+                    col = C('#4a9a5c') if land else C('#3a7fc0')
+                    if i * i + j * j > (r - 1) * (r - 1):
+                        col = K
+                    elif i < -3 and j < -3:
+                        col = light(col, 0.3)
+                    c.put(cx + i, cy + j, col)
+    elif kind == 'piano':
+        black = C('#1d1b24')
+        c.box(u0, v0, 0, du, dv, 16, black, black, K)
+        c.box(u0, v0 + dv - 5, 16, du, 5, 2, None, C('#fbfbf7'), C('#d8dce1'),
+              top_fn=lambda a, b: C('#1d1b24') if int(a) % 3 == 0 else C('#fbfbf7'))
+        c.box(u0 + 2, v0, 18, du - 6, dv - 7, 2, C('#2a2833'), black, K)
+        x, y = Pi(u0 + du - 4, v0 + 2, 20)
+        c.d.line([(x, y), (x - 10, y - 14)], fill=K)
+        c.rect(x - 1, y - 1, 3, 2, gold)
+    elif kind == 'telescope':
+        x, y = Pi(u, v)
+        for dx in (-5, 0, 5):
+            c.d.line([(x + dx, y + (2 if dx else 4)), (x, y - 14)], fill=C('#2a2c33'))
+        for k in range(14):
+            c.rect(x - 8 + k, y - 18 - k // 2, 3, 4, C('#e8eaee') if k % 5 else gold)
+        c.rect(x - 9, y - 19, 2, 5, K)
+    elif kind == 'museum':
+        c.box(u0, v0, 0, du, dv, 10, C('#f1e6c4'), C('#d8c89a'), C('#b8a677'))
+        c.box(u0, v0, 10, du, dv, 16, C('#bfe3f0', 80), C('#bfe3f0', 100), C('#9fd3f0', 110))
+        for k in range(4):
+            col = [C('#2a2c33'), C('#c9ced6'), C('#6b3f2a'), C('#2a2c33')][k]
+            c.box(u0 + 3 + k * 7, v0 + 4, 10, 5, 4, 4, light(col, 0.2), col, dark(col, 0.8))
+            x, y = Pi(u0 + 5.5 + k * 7, v0 + 8, 12)
+            c.rect(x - 1, y - 1, 2, 2, C('#3d6fb0'))
+        c.box(u0 - 1, v0 - 1, 26, du + 2, dv + 2, 2, wood, wood, dwood)
+    elif kind == 'statue':
+        marble = C('#e8e4da')
+        c.box(u0, v0, 0, du, dv, 10, marble, C('#cfc9bb'), C('#b5ae9e'))
+        c.box(u0 + 3, v0 + 4, 10, 10, 7, 7, light(gold, 0.3), gold, dark(gold, 0.8))
+        c.box(u0 + 3, v0 + 4, 17, 4, 7, 3, light(gold, 0.3), gold, dark(gold, 0.8))
+        x, y = Pi(u0 + 8, v0 + 11, 13)
+        c.rect(x - 2, y - 3, 5, 5, dark(gold, 0.6))
+        c.rect(x - 1, y - 2, 3, 3, light(gold, 0.5))
+    elif kind == 'robot':
+        c.box(u0, v0, 0, du, dv, 6, C('#3a3d46'), C('#2a2c33'), K)
+        orange = C('#f08a24')
+        c.box(u0 + 3, v0 + 4, 6, 6, 6, 14, light(orange, 0.2), orange, dark(orange, 0.75))
+        c.box(u0 + 3, v0 + 4, 20, 14, 4, 4, light(orange, 0.2), orange, dark(orange, 0.75))
+        c.box(u0 + 15, v0 + 4, 12, 3, 4, 8, C('#2a2c33'), C('#3a3d46'), K)
+        c.box(u0 + 13, v0 + 9, 6, 6, 5, 3, C('#1d1b24'), C('#2a2c33'), K)
+    elif kind == 'fountain':
+        stone = C('#d6d3cc')
+        c.box(u0, v0, 0, du, dv, 6, None, stone, dark(stone, 0.8),
+              top_fn=lambda a, b: C('#5fb7e0') if 2 < a - u0 < du - 2 and 2 < b - v0 < dv - 2 else stone)
+        c.box(u - 2, v - 2, 6, 4, 4, 14, stone, stone, dark(stone, 0.8))
+        c.box(u - 5, v - 5, 20, 10, 10, 2, None, stone, dark(stone, 0.8),
+              top_fn=lambda a, b: C('#7fcbea'))
+        x, y = Pi(u, v, 22)
+        for k in range(8):
+            c.rect(x - 1, y - 4 - k, 2, 1, C('#bfe9f8'))
+        for dx in (-6, 6):
+            c.d.line([(x, y - 11), (x + dx, y + 4)], fill=C('#bfe9f8'))
+    elif kind == 'vrpod':
+        white = C('#f4f4f2')
+        c.box(u0, v0, 0, du, dv, 4, C('#2a2c33'), C('#3a3d46'), K)
+        c.box(u0 + 2, v0 + 2, 4, du - 4, dv - 4, 18, white, white, C('#d8dce1'),
+              left_fn=lambda a, z: C('#5ff0ff') if 12 <= z < 15 else white)
+        c.box(u0 + 3, v0 + 3, 22, du - 6, dv - 6, 3, C('#5ff0ff'), white, C('#d8dce1'))
+    elif kind == 'rocket':
+        c.box(u0, v0, 0, du, dv, 4, C('#2a2c33'), C('#3a3d46'), K)
+        x, y = Pi(u, v, 4)
+        for k in range(40):
+            w = 7 if k < 30 else max(1, 7 - (k - 30))
+            col = C('#f4f4f2') if (k // 8) % 2 == 0 else C('#d1495b')
+            c.rect(x - w // 2, y - k, w, 1, col)
+            c.put(x - w // 2 - 1, y - k, K)
+            c.put(x + (w - 1) // 2 + 1, y - k, K)
+        c.rect(x - 7, y - 8, 4, 8, C('#d1495b'))
+        c.rect(x + 4, y - 8, 4, 8, C('#d1495b'))
+        c.rect(x - 1, y - 24, 2, 2, C('#3d6fb0'))
+
 
 def layout(office):
     """Desks as (u, v, front), CEO desk corner and decoration spots (u, v) per decor id.
@@ -1129,6 +1323,7 @@ def layout(office):
         pods = [(120, 207, 2), (234, 207, 2)]  # both islands in one line along u (same v), 42 px apart
         ceo = (75, 63)
         deco = {'plant': (24, 160), 'vending': (14, 198), 'sofa': (300, 90), 'studio': (390, 280), 'showcase': (380, 336)}
+    deco = dict(deco, **EXTRA_SPOTS[office])
     desks = []
     for (pu, pv, n) in pods:
         for k in range(n):
@@ -1206,6 +1401,13 @@ RUGS = [(50, 116, 104, 76), (78, 144, 172, 76), (108, 192, 212, 72)]
 
 DECO_SIZE = {'plant': (-5, -5, 10, 10), 'vending': (-8, -6, 16, 12), 'sofa': (-18, -8, 36, 30),
              'studio': (-22, -13, 36, 30), 'showcase': (-10, -6, 20, 12)}
+
+
+def deco_size(k):
+    if k in DECO_SIZE:
+        return DECO_SIZE[k]
+    du, dv = EXTRA_DECO[k]
+    return (-du / 2, -dv / 2, du, dv)
 
 
 def focus(office):
@@ -1291,7 +1493,7 @@ def blocked_cells(office, except_seat=None):
     rects.append((cu - pad, cv - pad, cu + 52 + pad, cv + 22 + pad))
     rects.append((cu + 16, cv - 14, cu + 36, cv))  # the owner's chair
     for k, (u, v) in deco.items():
-        a, b, du, dv = DECO_SIZE[k]
+        a, b, du, dv = deco_size(k)
         rects.append((u + a - pad, v + b - pad, u + a + du + pad, v + b + dv + pad))
     for (_, u, v, du, dv) in furniture(office):
         rects.append((u - pad, v - pad, u + du + pad, v + dv + pad))
@@ -1511,7 +1713,7 @@ def main(preview_only=False):
     root = os.path.join(here, '..')
     img_dir = os.path.join(root, 'assets', 'images')
     data = []
-    deco_imgs = {k: deco_sprite(k) for k in ('plant', 'vending', 'sofa', 'studio', 'showcase')}
+    deco_imgs = {k: deco_sprite(k) for k in ['plant', 'vending', 'sofa', 'studio', 'showcase'] + list(EXTRA_DECO)}
     def save_px(img, name):
         small, _, _ = chunky(img)
         small.save(os.path.join(img_dir, name + '.png'))
@@ -1561,7 +1763,12 @@ def main(preview_only=False):
         for k, (u, v) in deco.items():
             img, offset = deco_imgs[k]
             sx, sy = P(u, v)
-            dc[k] = dict(image='deco_' + k, left=sx + offset[0], top=sy + offset[1], base=sy + 8, img=img)
+            if k in EXTRA_DECO:  # stands in depth order by its front corner
+                du, dv = EXTRA_DECO[k]
+                base = P(u + du / 2, v + dv / 2)[1]
+            else:
+                base = sy + 8
+            dc[k] = dict(image='deco_' + k, left=sx + offset[0], top=sy + offset[1], base=base, img=img)
         data.append(dict(
             image='office%d' % office,
             seats=[P(*seat_of(d)) for d in desks],

@@ -230,14 +230,15 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget _decorRow(Decor d) {
     final owned = _s.decor.contains(d.id);
     final cost = shopPrice(d.cost, _s.year);
+    final noRoom = _s.officeLevel < d.minOffice; // needs a bigger office
     return _row(
       icon: Image.asset('assets/images/deco_${d.id}.png', filterQuality: FilterQuality.none, width: 36, height: 36,
           fit: BoxFit.contain),
       name: d.name,
-      note: d.note,
+      note: noRoom ? '${d.note}\n${tr('ต้องย้ายไป${offices[d.minOffice].name}ก่อน', 'Needs the ${offices[d.minOffice].name}')}' : d.note,
       price: owned ? tr('มีแล้ว', 'Owned') : baht(cost),
       priceColor: owned ? AppColors.durability : AppColors.brown,
-      enabled: !owned && _s.money >= cost,
+      enabled: !owned && !noRoom && _s.money >= cost,
       onTap: () => _buyDecor(d),
     );
   }
