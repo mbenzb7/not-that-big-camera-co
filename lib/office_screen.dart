@@ -133,7 +133,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final p = _s.project;
     for (final g in e.gains) {
       if (g.worker == p?.lead || _random.nextDouble() < helperBubbleChance) {
-        _scene.bubble(g.worker, g.amount > 0 ? '+${g.amount}' : '', AppColors.cream, AppColors.cream,
+        _scene.bubble(g.worker, g.amount > 0 ? '+${g.amount}' : (p != null && statMaxed(_s, p, g.stat) ? 'MAX' : ''), AppColors.cream, AppColors.cream,
             icon: _s.job != null ? 'stat_${g.stat.name}' : statIcon(p?.typeId, g.stat));
       }
     }
@@ -653,10 +653,23 @@ class _OfficeScreenState extends State<OfficeScreen> {
     );
   }
 
-  Widget _num(String icon, String value, Color color, {double size = 16}) => Row(mainAxisSize: MainAxisSize.min, children: [
+  Widget _num(String icon, String value, Color color, {double size = 16, bool max = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
         PixelImage(icon, width: 18, height: 18),
         const SizedBox(width: 3),
-        Text(value, style: pixel(size, color: color)),
+        // "MAX" floats just above the number, so the status bar keeps its height
+        Stack(clipBehavior: Clip.none, children: [
+          Text(value, style: pixel(size, color: color)),
+          if (max)
+            Positioned(
+              left: 0,
+              top: -10,
+              child: Container(
+                color: AppColors.yellow,
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Text('MAX', style: pixel(9, color: AppColors.brown)),
+              ),
+            ),
+        ]),
       ]);
 
   /// While developing: phase and %, hype, fans; points in each stat and bugs.
@@ -687,7 +700,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
       const Spacer(),
       Row(children: [
         for (final st in productStats(p.typeId)) ...[
-          _num(statIcon(p.typeId, st), '${p.points[st]}', statColor[st]!),
+          _num(statIcon(p.typeId, st), '${p.points[st]}', statMaxed(s, p, st) ? AppColors.brown : statColor[st]!, max: statMaxed(s, p, st)),
           const Spacer(),
         ],
         _num('bug', '${p.defects}', p.defects == 0 ? AppColors.durability : AppColors.red),
@@ -1170,6 +1183,13 @@ class _OfficeScreenState extends State<OfficeScreen> {
             child: Row(children: [
               Text(statName(p.typeId, st), style: thai(14)),
               const Spacer(),
+              if (statMaxed(s, p, st))
+                Container(
+                  margin: const EdgeInsets.only(right: 4),
+                  color: AppColors.yellow,
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Text('MAX', style: pixel(11, color: AppColors.brown)),
+                ),
               Text('${p.points[st]}', style: pixel(15, color: statColor[st]!)),
             ]),
           ),

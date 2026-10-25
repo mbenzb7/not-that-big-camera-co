@@ -39,6 +39,15 @@ class ProductType {
   /// The work size in days that points, expectations and outsider prices are measured
   /// against: the unscaled [months], so a shorter development earns the same points.
   int get workDays => months * daysPerMonth;
+
+  /// Days the points scale is measured in: every product counts as a [pointProjectMonths] project
+  /// (per phase), so cameras, lenses, accessories and film all show numbers on the same scale and
+  /// can all reach 999 late in the game. Time and outsider prices still use [days] / [workDays].
+  int get pointDays => pointProjectMonths * daysPerMonth * phasesFor(id).length ~/ 4;
+
+  /// How much bigger the points scale is than this product's own work size (film and accessories
+  /// ×3, lenses ×0.75): boosts and challenges are scaled by it so they keep their weight.
+  double get pointFactor => pointDays / workDays;
   double get progressPerDay => 100 / days;
   bool get isCamera => category == catCamera;
 }
@@ -535,6 +544,9 @@ const int homePushDays = 7; // someone resting at home can do it from home: thei
 /// Development takes this share of each type's [ProductType.months] (shorter since the game
 /// clock slowed to 16 s a month); points and expectations still use the full months.
 const double devTimeScale = 0.6;
+
+/// Every product's points are measured as if it were an 18-month camera (see [ProductType.pointDays]).
+const int pointProjectMonths = 18;
 const double phasePushShare = 0.05; // push points per stat = stat × days in the phase × this (× aptitude)
 const double outsiderPushMult = 0.9; // outsiders don't know our product as well
 const int freelancerCost = 20000, consultantCost = 150000; // per 3 months of phase (prices +3%/year)

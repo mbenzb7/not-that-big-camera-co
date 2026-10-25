@@ -165,6 +165,11 @@ void main() {
     expect(productTypeById('slr').devMonths, (18 * devTimeScale).round());
     expect(productTypeById('lens50').devMonths, (24 * devTimeScale).round());
     expect(productTypeById('slr').workDays, 18 * daysPerMonth);
+    // every product measures points on the same scale (per phase, like an 18-month camera)
+    expect(productTypeById('flash').pointDays, productTypeById('slr').pointDays);
+    expect(productTypeById('lens50').pointDays, productTypeById('slr').pointDays);
+    expect(productTypeById('film').pointDays * 2, productTypeById('slr').pointDays);
+    expect(productTypeById('film').pointFactor, 3.0);
     expect(productTypeById('flash').days, productTypeById('flash').devMonths * daysPerMonth);
   });
 
@@ -1085,6 +1090,21 @@ void main() {
     final per = expectedPerStat(s, p);
     final q = reviewQuality(per.round(), per);
     expect(q > 5.5 && q < 6.5, true);
+  });
+
+  test('film and accessories reach the same ceiling as cameras (999 late in the game)', () {
+    final s = GameState.newGame('T')
+      ..day = (2000 - startYear) * daysPerYear
+      ..money = 100000000;
+    s.unlocked.add('zoom');
+    final ceilings = <int>[];
+    for (final id in ['film', 'flash', 'slr', 'zoom']) {
+      s.project = null;
+      expect(startProject(s, Project(typeId: id, theme: 'ท่องเที่ยว', brand: 'B', model: id)), isNull);
+      ceilings.add(statCeiling(s, s.project!));
+    }
+    expect(ceilings.toSet().length, 1);
+    expect(ceilings.first, maxStatPoints);
   });
 }
 

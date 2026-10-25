@@ -208,13 +208,18 @@ void _work(GameState s, Project p, Random r, DayEvents e) {
     final stat = r.nextInt(wa + wb) < wa ? a : b;
     // Everyday work adds just a point now and then (more often the better they are at the phase's
     // stats); the big gains come from the phase push and a boost.
-    var amount = r.nextDouble() < skillChance((wa + wb) ~/ 2) ? dailyPoints : 0;
+    var amount = 0;
+    if (r.nextDouble() < skillChance((wa + wb) ~/ 2)) {
+      // on the shared points scale: film and accessories +3, lenses +1 three times in four …
+      final raw = dailyPoints * type.pointFactor;
+      amount = raw.floor() + (r.nextDouble() < raw - raw.floor() ? 1 : 0);
+    }
     if (boosted) {
       var mult = (hasAptitude(w, phase) ? leadAptitudeMult : leadMult) * boostPointsMult;
       if (hasAutofocusBonus(s, type)) mult *= autofocusMult;
       mult *= decorPoints(s);
       mult *= specStatMult(p.typeId, p.specs, stat);
-      amount = max(1, (w.stats[stat]! * mult * pointScale * (0.8 + r.nextDouble() * 0.4)).round());
+      amount = max(1, (w.stats[stat]! * mult * pointScale * type.pointFactor * (0.8 + r.nextDouble() * 0.4)).round());
     }
     if (amount > 0) {
       // They did the work even when the stat barely moves any more (near the cap): still show it.
@@ -500,6 +505,12 @@ int addPoints(Project p, Stat st, int n, {double? expected, Random? r}) {
 /// Diminishing returns on product points (see [addPoints]): full rate up to what reviewers expect
 /// this year, then the points curve toward [softCapMax] × expected without passing it.
 const double softCapMax = 1.8;
+
+/// The most [p] can reach in a stat this year (999, or [softCapMax] × expected when lower).
+int statCeiling(GameState s, Project p) => min(maxStatPoints, (expectedPerStat(s, p) * softCapMax).floor());
+
+/// True when a stat is so close to its ceiling that more work hardly moves it ("MAX").
+bool statMaxed(GameState s, Project p, Stat st) => p.points[st]! >= statCeiling(s, p) * 0.98;
 const double softCapBend = 1.2; // raw work (in "expected" units) past 1× that covers ~63% of the way to the cap
 
 /// Points (as a multiple of expected) for raw work [x] in the same units.
@@ -518,7 +529,9 @@ ChallengeResult resolveChallenge(GameState s, ChallengeOffer o, Random r) {
   final p = s.project!;
   p.challengeUsed = true;
   if (r.nextInt(100) < o.chance) {
-    final gain = challengeMinPoints + r.nextInt(challengeMaxPoints - challengeMinPoints + 1);
+    final gain = ((challengeMinPoints + r.nextInt(challengeMaxPoints - challengeMinPoints + 1)) *
+            productTypeById(p.typeId).pointFactor)
+        .round();
     final added = addPoints(p, o.stat, gain, expected: expectedPerStat(s, p), r: r);
     p.hype = min(maxHype, p.hype + challengeHype);
     return ChallengeResult(true, added);
@@ -546,7 +559,7 @@ double expectedPerStat(GameState s, Project p) {
   final type = productTypeById(p.typeId);
   final n = productStats(p.typeId).length;
   return min(maxExpectedPerStat,
-      type.workDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
+      type.pointDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
 }
 
 /// What reviewers make of [points] in one stat when they expect [expected], 0–10: meeting
@@ -1255,7 +1268,7 @@ ProposalResult writeProposal(GameState s, ProposalWriter writer, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
   final phase = phasesFor(p.typeId)[p.phase];
-  final phaseDays = type.workDays / p.phaseCount;
+  final phaseDays = type.pointDays / p.phaseCount; // points scale, not the real time
   final i = writer.worker;
   final apt = i == null ? outsiderPushMult : (hasAptitude(s.workers[i], phase) ? leadAptitudeMult : leadMult);
   final times = 1 + min(3, writer.level ~/ 4).toInt();
