@@ -1,7 +1,7 @@
 """Product icons for the newer product types (16 x 16, same look as tools/draw_pixel_art.py).
 
 Run from the project folder:  python tools/draw_product_icons2.py
-Writes assets/images/ic_<id>.png for action, instant, medium, fisheye, macro, gimbal, drone
+Writes assets/images/ic_<id>.png for action (waterproof), actioncam, instant, medium, fisheye, macro, gimbal, drone
 and res_<id>.png for research that unlocks a spec (af, stabilization, fullframe, video8k),
 and tools/icons2_preview.png. Each icon is 16 rows of letters; '.' is transparent.
 (Kept apart from draw_pixel_art.py so the other art is never redrawn by accident.)
@@ -21,23 +21,42 @@ PAL = {
 }
 
 ICONS = {
-    # waterproof action camera: small black box, big lens, red REC dot
+    # action camera (2004+): a tiny black box (much smaller than other cameras), front screen, lens, REC dot
+    'actioncam': [
+        "................",
+        "................",
+        "................",
+        "................",
+        "......r.........",
+        "...KKKKKKKKKK...",
+        "...KdddddKKKK...",
+        "...KdPPPdKLLLK..",
+        "...KdPWPdKLOLK..",
+        "...KdPPPdKLWLK..",
+        "...KdddddKLLLK..",
+        "...KddddddKKK...",
+        "...KKKKKKKKKK...",
+        "................",
+        "................",
+        "................",
+    ],
+    # waterproof camera (1980s compact): chunky yellow body, sealed lens, strap lug, bubbles
     'action': [
-        "................",
-        "................",
-        "...KKKKKKKKKKK..",
-        "...KcccccccrcK..",
-        "...KdddddddddK..",
-        "...KddKKKKKddK..",
-        "...KdKLLLLLKdK..",
-        "...KdKLOOOLKdK..",
-        "...KdKLOWOLKdK..",
-        "...KdKLOOOLKdK..",
-        "...KdKLLLLLKdK..",
-        "...KddKKKKKddK..",
-        "...KdddddddddK..",
-        "...KKKKKKKKKKK..",
-        "....PP...PP.....",
+        "...........P....",
+        "............P...",
+        ".KKKKKKKKKKKKK..",
+        ".KyyyyyyyyKKyyK.",
+        ".KyyyyyyyyKWKyK.",
+        ".KyyKKKKKyKKKyK.",
+        ".KyKGGGGGKyyyyK.",
+        ".KyKGLLLGKyyyyK.",
+        ".KyKGLOLGKyrryK.",
+        ".KyKGLWLGKyrryK.",
+        ".KyKGLLLGKyyyyK.",
+        ".KyKGGGGGKyyyyK.",
+        ".KyyKKKKKyyyyyK.",
+        ".KddddddddddddK.",
+        ".KKKKKKKKKKKKKK.",
         "................",
     ],
     # instant camera: cream box, rainbow stripe, lens, photo coming out

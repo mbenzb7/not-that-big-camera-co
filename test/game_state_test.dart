@@ -1106,5 +1106,25 @@ void main() {
     expect(ceilings.toSet().length, 1);
     expect(ceilings.first, maxStatPoints);
   });
+
+  test('specs make sense for the product: classic film bodies get no AF, IS or weather sealing', () {
+    Set<String> features(String id) {
+      final t = productTypeById(id);
+      final g = specGroupsFor(t).where((g) => g.id == 'features');
+      if (g.isEmpty) return {};
+      return {for (final o in g.first.options) if (optionFits(t, o, {})) o.id};
+    }
+    for (final id in ['slr', 'rf', 'tlr', 'medium']) {
+      expect(features(id).intersection({'af', 'ibis', 'weather', 'video4k', 'wifi'}), isEmpty, reason: id);
+    }
+    expect(features('slr').containsAll(['motor', 'prism', 'meter']), true, reason: 'slr');
+    expect(features('dslr').containsAll(['af', 'ibis', 'weather']), true, reason: 'dslr');
+    expect(features('dslr').contains('meter'), false);
+    // the waterproof compact films no video; the action camera does
+    expect(features('action').contains('video4k'), false);
+    expect(features('actioncam').containsAll(['video4k', 'mounts']), true, reason: 'actioncam');
+    // a macro lens doesn't offer "macro" again
+    expect(features('macro').contains('macro'), false);
+  });
 }
 

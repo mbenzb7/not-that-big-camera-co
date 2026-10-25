@@ -22,6 +22,7 @@ class SpecOption {
     this.fromYear = startYear,
     this.research,
     this.onlyWith = const {},
+    this.onlyTypes = const {},
   });
 
   final String id;
@@ -37,6 +38,7 @@ class SpecOption {
   final int fromYear;
   final String? research; // research item needed
   final Map<String, List<String>> onlyWith; // only with these options picked in other groups
+  final Set<String> onlyTypes; // only on these product types (empty = every type that has the group)
 
   bool available(GameState s) => s.year >= fromYear && (research == null || s.unlocked.contains(research));
 
@@ -111,11 +113,14 @@ const _weight = SpecGroup('weight', 'น้ำหนัก', [
 
 const _cameraFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
   SpecOption('timer', 'ตั้งเวลาถ่าย', cost: 5000, review: 0.2, themes: {'วิวทิวทัศน์': 0.2}),
-  SpecOption('meter', 'วัดแสงในตัว', cost: 15000, profit: 150, review: 0.4, fromYear: 1965, statMult: {Stat.usability: 1.1}, bugs: 1.1),
-  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 25000, profit: 200, fromYear: 1980, statMult: {Stat.durability: 1.1}, themes: {'วิวทิวทัศน์': 0.3, 'กีฬา': 0.3}),
-  SpecOption('flash', 'แฟลชในตัว', cost: 10000, review: 0.2, fromYear: 1975, themes: {'อีเวนต์': 0.3}),
-  SpecOption('af', 'ออโต้โฟกัส', cost: 30000, profit: 300, review: 0.5, research: 'af', bugs: 1.2, themes: {'กีฬา': 0.3, 'สัตว์ป่า': 0.3}),
-  SpecOption('ibis', 'กันสั่นในบอดี้', cost: 40000, profit: 400, review: 0.5, research: 'stabilization'),
+  SpecOption('motor', 'มอเตอร์ไดรฟ์', cost: 20000, profit: 250, review: 0.3, fromYear: 1970, statMult: {Stat.usability: 1.1}, themes: {'กีฬา': 0.4, 'สัตว์ป่า': 0.2}, onlyTypes: {'slr', 'medium'}),
+  SpecOption('prism', 'ช่องมองภาพเปลี่ยนได้', cost: 15000, profit: 150, review: 0.3, themes: {'พอร์ตเทรต': 0.2, 'วิวทิวทัศน์': 0.2}, onlyTypes: {'slr'}),
+  SpecOption('brightframe', 'ช่องมองภาพสว่างพิเศษ', cost: 10000, profit: 100, review: 0.3, themes: {'สตรีท': 0.4}, onlyTypes: {'rf'}),
+  SpecOption('meter', 'วัดแสงในตัว', cost: 15000, profit: 150, review: 0.4, fromYear: 1965, statMult: {Stat.usability: 1.1}, bugs: 1.1, onlyTypes: {'slr', 'rf', 'tlr', 'compact', 'medium'}),
+  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 25000, profit: 200, fromYear: 1980, statMult: {Stat.durability: 1.1}, themes: {'วิวทิวทัศน์': 0.3, 'กีฬา': 0.3}, onlyTypes: {'compact', 'digicompact', 'dslr', 'mirrorless'}),
+  SpecOption('flash', 'แฟลชในตัว', cost: 10000, review: 0.2, fromYear: 1975, themes: {'อีเวนต์': 0.3}, onlyTypes: {'compact', 'digicompact', 'dslr', 'mirrorless'}),
+  SpecOption('af', 'ออโต้โฟกัส', cost: 30000, profit: 300, review: 0.5, research: 'af', bugs: 1.2, themes: {'กีฬา': 0.3, 'สัตว์ป่า': 0.3}, onlyTypes: {'compact', 'digicompact', 'dslr', 'mirrorless'}),
+  SpecOption('ibis', 'กันสั่นในบอดี้', cost: 40000, profit: 400, review: 0.5, research: 'stabilization', onlyTypes: {'digicompact', 'dslr', 'mirrorless'}),
   SpecOption('flip', 'จอพับได้', cost: 20000, fromYear: 2005, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.5}),
   SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.3, 'ท่องเที่ยว': 0.2}),
   SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, bugs: 1.2, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.6}),
@@ -153,9 +158,18 @@ const _actionFeatures = SpecGroup('features', 'ฟังก์ชันพิเ
   SpecOption('deep', 'กันน้ำลึก 30 เมตร', cost: 15000, profit: 200, statMult: {Stat.durability: 1.15}, themes: {'ท่องเที่ยว': 0.3}),
   SpecOption('ultrawide', 'เลนส์มุมกว้างพิเศษ', cost: 10000, review: 0.2, themes: {'กีฬา': 0.3, 'Vlog': 0.2}),
   SpecOption('mounts', 'ชุดตัวยึดติดหมวก/จักรยาน', cost: 5000, demand: 1.1, themes: {'กีฬา': 0.4}),
+  SpecOption('eis', 'กันสั่นอิเล็กทรอนิกส์', cost: 20000, profit: 200, review: 0.3, themes: {'กีฬา': 0.2, 'Vlog': 0.3}),
   SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, themes: {'Vlog': 0.3}),
   SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, bugs: 1.2, themes: {'Vlog': 0.6}),
   SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', bugs: 1.25, themes: {'Vlog': 0.7}),
+], maxPicks: 2, optional: true);
+
+/// The waterproof compact (film era): no video, no Wi-Fi.
+const _waterproofFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
+  SpecOption('deep', 'กันน้ำลึก 30 เมตร', cost: 15000, profit: 200, statMult: {Stat.durability: 1.15}, themes: {'ท่องเที่ยว': 0.3, 'สัตว์ป่า': 0.2}),
+  SpecOption('flash', 'แฟลชในตัว', cost: 6000, review: 0.2, themes: {'อีเวนต์': 0.2}),
+  SpecOption('timer', 'ตั้งเวลาถ่าย', cost: 4000, review: 0.2, themes: {'ท่องเที่ยว': 0.2}),
+  SpecOption('af', 'ออโต้โฟกัส', cost: 20000, profit: 200, review: 0.4, research: 'af', themes: {'กีฬา': 0.3}, bugs: 1.15),
 ], maxPicks: 2, optional: true);
 
 const _droneFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
@@ -198,10 +212,10 @@ const _focalZoom = SpecGroup('focal', 'ระยะเลนส์', [
 
 const _lensFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
   SpecOption('fast', 'รูรับแสงกว้างพิเศษ', cost: 20000, profit: 600, statMult: {Stat.optic: 1.15}, bugs: 1.1, themes: {'พอร์ตเทรต': 0.3}),
-  SpecOption('macro', 'ถ่ายมาโคร', cost: 10000, review: 0.2, fromYear: 1970, themes: {'อาหาร & สินค้า': 0.3}),
+  SpecOption('macro', 'ถ่ายมาโคร', cost: 10000, review: 0.2, fromYear: 1970, themes: {'อาหาร & สินค้า': 0.3}, onlyTypes: {'lens50', 'tele', 'zoom'}),
   SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 15000, profit: 200, fromYear: 1980, themes: {'สัตว์ป่า': 0.3, 'วิวทิวทัศน์': 0.2}),
   SpecOption('af', 'ออโต้โฟกัส', cost: 25000, profit: 300, review: 0.4, research: 'af', bugs: 1.15),
-  SpecOption('is', 'กันสั่นในเลนส์', cost: 30000, profit: 400, review: 0.4, research: 'stabilization'),
+  SpecOption('is', 'กันสั่นในเลนส์', cost: 30000, profit: 400, review: 0.4, research: 'stabilization', onlyTypes: {'lens50', 'tele', 'zoom', 'macro'}),
   SpecOption('quiet', 'มอเตอร์เงียบ', cost: 15000, fromYear: 2005, themes: {'Vlog': 0.4, 'สัตว์ป่า': 0.2}),
 ], maxPicks: 2, optional: true);
 
@@ -284,6 +298,8 @@ List<SpecGroup> specGroupsFor(ProductType t) {
     case 'medium':
       return const [_mediumFormat, _bodyColor, _weight, _cameraFeatures];
     case 'action':
+      return const [_bodyColor, _weight, _waterproofFeatures];
+    case 'actioncam':
       return const [_bodyColor, _weight, _actionFeatures];
     case 'drone':
       return const [_bodyColor, _weight, _droneFeatures];
@@ -301,6 +317,7 @@ typedef Specs = Map<String, List<String>>;
 
 /// Whether [o] fits with the other picks (e.g. cine film only in 35mm, 4K only on digital cameras).
 bool optionFits(ProductType t, SpecOption o, Specs picks) {
+  if (o.onlyTypes.isNotEmpty && !o.onlyTypes.contains(t.id)) return false;
   for (final e in o.onlyWith.entries) {
     if (e.key == 'digital') {
       if (!digitalTypes.contains(t.id)) return false;

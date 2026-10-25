@@ -4,6 +4,7 @@ import 'lang.dart';
 import 'catalog.dart';
 import 'game_state.dart';
 import 'spec_screen.dart';
+import 'product_icon.dart';
 import 'theme.dart';
 
 /// Step 1 of a new product: what to make and who it's for — or a follow-up to a Hall of Fame hit.
@@ -69,23 +70,45 @@ class _DevelopScreenState extends State<DevelopScreen> {
                           Text(tr('ภาคต่อจาก Hall of Fame', 'Hall of Fame sequel'), style: thai(14, bold: true)),
                           Text(tr('ได้คะแนนรีวิวเพิ่ม และแฟนเก่าตามมาซื้อ', 'Better reviews, and old fans come back to buy'), style: thai(12, color: AppColors.muted)),
                           const SizedBox(height: 6),
-                          Wrap(spacing: 6, runSpacing: 6, children: [
-                            PixelButton(
-                              height: 40,
-                              color: _sequel == null ? AppColors.yellow : AppColors.creamDark,
-                              borderColor: AppColors.brown,
-                              onTap: () => _pickSequel(null),
-                              child: Text(tr('สินค้าใหม่', 'New product'), style: thai(14, bold: _sequel == null)),
+                          // a drop-down: the list of Hall of Fame products gets long
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: _sequel == null ? AppColors.creamDark : AppColors.yellow,
+                              border: Border.all(color: AppColors.brown, width: 3),
                             ),
-                            for (final r in sequels)
-                              PixelButton(
-                                height: 40,
-                                color: _sequel == r ? AppColors.yellow : AppColors.creamDark,
-                                borderColor: AppColors.brown,
-                                onTap: () => _pickSequel(r),
-                                child: Text('${r.name} (${r.score})', style: thai(14, bold: _sequel == r)),
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<Released?>(
+                                value: _sequel,
+                                isExpanded: true,
+                                dropdownColor: AppColors.cream,
+                                iconEnabledColor: AppColors.brown,
+                                menuMaxHeight: 420,
+                                onChanged: _pickSequel,
+                                items: [
+                                  DropdownMenuItem<Released?>(
+                                    value: null,
+                                    child: Text(tr('— สินค้าใหม่ (ไม่ใช่ภาคต่อ) —', '— New product (not a sequel) —'), style: thai(14, bold: true)),
+                                  ),
+                                  for (final r in sequels.reversed)
+                                    DropdownMenuItem<Released?>(
+                                      value: r,
+                                      child: Row(children: [
+                                        productIcon(r.typeId, 20, filmColor: r.filmColor),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: AlignmentDirectional.centerStart,
+                                            child: Text('${r.name} (${r.score})', style: thai(14), maxLines: 1, softWrap: false),
+                                          ),
+                                        ),
+                                      ]),
+                                    ),
+                                ],
                               ),
-                          ]),
+                            ),
+                          ),
                         ]),
                       ),
                       const SizedBox(height: 12),

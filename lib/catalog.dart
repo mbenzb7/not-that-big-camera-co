@@ -94,8 +94,10 @@ const List<ProductType> productTypes = [
       months: 18, profitPerUnit: 1900, modelHint: '8mm Fisheye', research: 'speciallens', volume: 0.6),
   ProductType(id: 'macro', nameTh: 'เลนส์มาโคร', category: catLens, icon: 'ic_macro', cost: 55000,
       months: 18, profitPerUnit: 2100, modelHint: '100mm Macro', research: 'speciallens', volume: 0.7),
-  ProductType(id: 'action', nameTh: 'กล้องแอคชันกันน้ำ', category: catCamera, icon: 'ic_action', cost: 90000,
-      months: 12, profitPerUnit: 1400, modelHint: 'AX-1', research: 'action'),
+  ProductType(id: 'action', nameTh: 'กล้องกันน้ำ', category: catCamera, icon: 'ic_action', cost: 90000,
+      months: 12, profitPerUnit: 1400, modelHint: 'WP-1', research: 'action'),
+  ProductType(id: 'actioncam', nameTh: 'กล้องแอคชัน', category: catCamera, icon: 'ic_actioncam', cost: 120000,
+      months: 12, profitPerUnit: 2600, modelHint: 'AC-1', research: 'actioncam'),
   ProductType(id: 'gimbal', nameTh: 'กิมบอล', category: catAccessory, icon: 'ic_gimbal', cost: 40000,
       months: 6, profitPerUnit: 900, modelHint: 'G-1', research: 'gimbal'),
   ProductType(id: 'drone', nameTh: 'โดรนติดกล้อง', category: catCamera, icon: 'ic_drone', cost: 280000,
@@ -127,7 +129,8 @@ const Map<String, Map<String, int>> _comboFit = {
   'medium': {'ท่องเที่ยว': 1, 'สตรีท': 2, 'พอร์ตเทรต': 3, 'วิวทิวทัศน์': 3, 'สัตว์ป่า': 1, 'กีฬา': 1, 'อาหาร & สินค้า': 3, 'อีเวนต์': 2, 'Vlog': 1},
   'fisheye': {'ท่องเที่ยว': 2, 'สตรีท': 3, 'พอร์ตเทรต': 1, 'วิวทิวทัศน์': 3, 'สัตว์ป่า': 1, 'กีฬา': 3, 'อาหาร & สินค้า': 1, 'อีเวนต์': 2, 'Vlog': 3},
   'macro': {'ท่องเที่ยว': 1, 'สตรีท': 1, 'พอร์ตเทรต': 2, 'วิวทิวทัศน์': 2, 'สัตว์ป่า': 3, 'กีฬา': 1, 'อาหาร & สินค้า': 3, 'อีเวนต์': 2, 'Vlog': 2},
-  'action': {'ท่องเที่ยว': 3, 'สตรีท': 2, 'พอร์ตเทรต': 1, 'วิวทิวทัศน์': 2, 'สัตว์ป่า': 2, 'กีฬา': 3, 'อาหาร & สินค้า': 1, 'อีเวนต์': 1, 'Vlog': 3},
+  'action': {'ท่องเที่ยว': 3, 'สตรีท': 2, 'พอร์ตเทรต': 1, 'วิวทิวทัศน์': 2, 'สัตว์ป่า': 2, 'กีฬา': 3, 'อาหาร & สินค้า': 1, 'อีเวนต์': 1, 'Vlog': 1},
+  'actioncam': {'ท่องเที่ยว': 3, 'สตรีท': 2, 'พอร์ตเทรต': 1, 'วิวทิวทัศน์': 2, 'สัตว์ป่า': 2, 'กีฬา': 3, 'อาหาร & สินค้า': 1, 'อีเวนต์': 1, 'Vlog': 3},
   'gimbal': {'ท่องเที่ยว': 3, 'สตรีท': 2, 'พอร์ตเทรต': 2, 'วิวทิวทัศน์': 2, 'สัตว์ป่า': 1, 'กีฬา': 2, 'อาหาร & สินค้า': 1, 'อีเวนต์': 3, 'Vlog': 3},
   'drone': {'ท่องเที่ยว': 3, 'สตรีท': 1, 'พอร์ตเทรต': 1, 'วิวทิวทัศน์': 3, 'สัตว์ป่า': 2, 'กีฬา': 3, 'อาหาร & สินค้า': 1, 'อีเวนต์': 2, 'Vlog': 3},
 };
@@ -215,7 +218,7 @@ const List<ResearchItem> researchItems = [
       points: 35, cost: 120000, fromYear: 1970, months: 12),
   ResearchItem(id: 'compact', nameTh: 'กล้องคอมแพ็ค', descriptionTh: 'ปลดล็อกสินค้า: กล้องคอมแพ็คสำหรับทุกบ้าน',
       points: 35, cost: 100000, fromYear: 1975, months: 12),
-  ResearchItem(id: 'action', nameTh: 'กล้องกันน้ำ', descriptionTh: 'ปลดล็อกสินค้า: กล้องแอคชันกันน้ำ ลุยได้ทุกที่',
+  ResearchItem(id: 'action', nameTh: 'กล้องกันน้ำ', descriptionTh: 'ปลดล็อกสินค้า: กล้องกันน้ำ พาลงทะเลได้',
       points: 45, cost: 180000, fromYear: 1980, months: 12),
   ResearchItem(id: 'af', nameTh: 'ออโต้โฟกัส', descriptionTh: 'กล้องทุกรุ่นได้แต้มพัฒนามากขึ้น · ปลดล็อกสเปก: ออโต้โฟกัส',
       points: 50, cost: 150000, fromYear: 1985, months: 15),
@@ -229,6 +232,8 @@ const List<ResearchItem> researchItems = [
       points: 100, cost: 500000, fromYear: 2002, months: 15),
   ResearchItem(id: 'mirrorless', nameTh: 'Mirrorless', descriptionTh: 'ปลดล็อกสินค้า: กล้อง Mirrorless',
       points: 110, cost: 600000, fromYear: 2008, months: 18),
+  ResearchItem(id: 'actioncam', nameTh: 'กล้องแอคชัน', descriptionTh: 'ปลดล็อกสินค้า: กล้องแอคชัน ติดหมวก ติดจักรยาน ถ่ายวิดีโอลุยได้ทุกที่',
+      points: 100, cost: 450000, fromYear: 2004, months: 12),
   ResearchItem(id: 'gimbal', nameTh: 'กิมบอลกันสั่น', descriptionTh: 'ปลดล็อกสินค้า: กิมบอล (อุปกรณ์เสริม ทำเร็ว)',
       points: 90, cost: 400000, fromYear: 2010, months: 12),
   ResearchItem(id: 'drone', nameTh: 'โดรน', descriptionTh: 'ปลดล็อกสินค้า: โดรนติดกล้อง ภาพมุมสูง',
@@ -346,8 +351,8 @@ const double expoGrowthPerYear = 0.05; // fans and orders grow with the market
 // ---------------------------------------------------------------------------
 // Eras: the market changes over the years
 
-const Set<String> filmCameras = {'slr', 'rf', 'tlr', 'compact', 'film', 'instant', 'medium'}; // film rolls follow film cameras
-const Set<String> pocketCameras = {'compact', 'digicompact'};
+const Set<String> filmCameras = {'slr', 'rf', 'tlr', 'compact', 'film', 'instant', 'medium', 'action'}; // film rolls follow film cameras
+const Set<String> pocketCameras = {'compact', 'digicompact', 'action'};
 
 /// How strongly a product type sells in a given year (1.0 = normal).
 double marketFactor(String typeId, int year) {
