@@ -1747,7 +1747,9 @@ def main(preview_only=False):
         dk = []
         for i, (u, v, f) in enumerate(desks):
             name, img, off_ = desk_imgs[(DESK_PATTERN[i % len(DESK_PATTERN)], f)]
-            dk.append(sprite_at(name, img, off_, u, v, DESK_DU // 2, 0 if f else DESK_DV))
+            # near-row desks sort just after the far-row desk they touch (same front edge), so that
+            # desk's hidden front face never paints over them
+            dk.append(sprite_at(name, img, off_, u, v, DESK_DU // 2, 1 if f else DESK_DV))
         props = []
         for d in desks:
             if d[2]:  # chair in front of someone sitting with their back to us

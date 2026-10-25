@@ -47,7 +47,7 @@ const List<OfficeArt> officeArt = [
   OfficeArt(
     image: 'office0',
     seats: [Offset(398, 569), Offset(342, 597), Offset(434, 587), Offset(378, 615)],
-    desks: [OfficeSprite('office0_desk_computer', 351, 546, 583), OfficeSprite('office0_desk_camera_front', 331, 561, 583), OfficeSprite('office0_desk_lamp', 387, 569, 601), OfficeSprite('office0_desk_computer_front', 367, 566, 601)],
+    desks: [OfficeSprite('office0_desk_computer', 351, 546, 583), OfficeSprite('office0_desk_camera_front', 331, 561, 583.5), OfficeSprite('office0_desk_lamp', 387, 569, 601), OfficeSprite('office0_desk_computer_front', 367, 566, 601.5)],
     seatBack: [false, true, false, true],
     props: [OfficeSprite('office0_chair', 329, 581, 597.5), OfficeSprite('office0_chair', 365, 599, 615.5), OfficeSprite('office0_reception', 291, 612, 655)],
     receptionists: [Offset(335, 636.5), Offset(367, 652.5)],
@@ -62,7 +62,7 @@ const List<OfficeArt> officeArt = [
   OfficeArt(
     image: 'office1',
     seats: [Offset(396, 600), Offset(340, 628), Offset(432, 618), Offset(376, 646), Offset(506, 655), Offset(450, 683)],
-    desks: [OfficeSprite('office1_desk_computer', 349, 577, 614), OfficeSprite('office1_desk_camera_front', 329, 592, 614), OfficeSprite('office1_desk_lamp', 385, 600, 632), OfficeSprite('office1_desk_computer_front', 365, 597, 632), OfficeSprite('office1_desk_lamp', 459, 637, 669), OfficeSprite('office1_desk_camera_front', 439, 647, 669)],
+    desks: [OfficeSprite('office1_desk_computer', 349, 577, 614), OfficeSprite('office1_desk_camera_front', 329, 592, 614.5), OfficeSprite('office1_desk_lamp', 385, 600, 632), OfficeSprite('office1_desk_computer_front', 365, 597, 632.5), OfficeSprite('office1_desk_lamp', 459, 637, 669), OfficeSprite('office1_desk_camera_front', 439, 647, 669.5)],
     seatBack: [false, true, false, true, false, true],
     props: [OfficeSprite('office1_chair', 327, 612, 628.5), OfficeSprite('office1_chair', 363, 630, 646.5), OfficeSprite('office1_chair', 437, 667, 683.5), OfficeSprite('office1_reception', 309, 673, 716)],
     receptionists: [Offset(353, 697.5), Offset(385, 713.5)],
@@ -77,7 +77,7 @@ const List<OfficeArt> officeArt = [
   OfficeArt(
     image: 'office2',
     seats: [Offset(379, 638.5), Offset(323, 666.5), Offset(415, 656.5), Offset(359, 684.5), Offset(493, 695.5), Offset(437, 723.5), Offset(529, 713.5), Offset(473, 741.5)],
-    desks: [OfficeSprite('office2_desk_computer', 332, 615, 652.5), OfficeSprite('office2_desk_camera_front', 312, 630, 652.5), OfficeSprite('office2_desk_lamp', 368, 638, 670.5), OfficeSprite('office2_desk_computer_front', 348, 635, 670.5), OfficeSprite('office2_desk_lamp', 446, 677, 709.5), OfficeSprite('office2_desk_camera_front', 426, 687, 709.5), OfficeSprite('office2_desk_camera', 482, 694, 727.5), OfficeSprite('office2_desk_computer_front', 462, 692, 727.5)],
+    desks: [OfficeSprite('office2_desk_computer', 332, 615, 652.5), OfficeSprite('office2_desk_camera_front', 312, 630, 653), OfficeSprite('office2_desk_lamp', 368, 638, 670.5), OfficeSprite('office2_desk_computer_front', 348, 635, 671), OfficeSprite('office2_desk_lamp', 446, 677, 709.5), OfficeSprite('office2_desk_camera_front', 426, 687, 710), OfficeSprite('office2_desk_camera', 482, 694, 727.5), OfficeSprite('office2_desk_computer_front', 462, 692, 728)],
     seatBack: [false, true, false, true, false, true, false, true],
     props: [OfficeSprite('office2_chair', 310, 648, 667), OfficeSprite('office2_chair', 346, 666, 685), OfficeSprite('office2_chair', 424, 705, 724), OfficeSprite('office2_chair', 460, 723, 742), OfficeSprite('office2_reception', 279, 728, 771)],
     receptionists: [Offset(323, 752.5), Offset(355, 768.5)],
