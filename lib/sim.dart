@@ -549,14 +549,29 @@ double expectedPerStat(GameState s, Project p) {
       type.workDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n);
 }
 
+/// What reviewers make of [points] in one stat when they expect [expected], 0–10: meeting
+/// expectations ≈ 6, and the most a stat can reach this year (999, or [softCapMax] × expected when
+/// that is lower) ≈ [reviewQualityTop], so maxing every stat is a Hall of Fame product.
+double reviewQuality(int points, double expected) {
+  final x = points / expected;
+  const atExpected = 9.5 / 1.6; // ≈ 5.94, the old curve's value at 1× expected
+  if (x <= 1) return 9.5 * x / (x + 0.6);
+  final top = min(maxStatPoints.toDouble(), expected * softCapMax) / expected;
+  if (top <= 1) return reviewQualityTop;
+  final f = ((x - 1) / (top - 1)).clamp(0.0, 1.0);
+  return atExpected + (reviewQualityTop - atExpected) * pow(f, reviewQualityBend);
+}
+
+const double reviewQualityTop = 9.2; // a stat at its ceiling
+const double reviewQualityBend = 1.4; // > 1: the last points before the ceiling count the most (no easy 9s)
+
 /// How good [p] is at each of its stats, 0–10 (meeting expectations ≈ 6, bugs pull it down).
 Map<Stat, double> statRatings(GameState s, Project p) {
   final per = expectedPerStat(s, p);
   return {
     for (final st in productStats(p.typeId))
       st: () {
-        final ratio = p.points[st]! / per;
-        return (9.5 * ratio / (ratio + 0.6) + (comboFit(p.typeId, p.theme) - 2) * 0.5 - p.defects * bugPenalty)
+        return (reviewQuality(p.points[st]!, per) + (comboFit(p.typeId, p.theme) - 2) * 0.5 - p.defects * bugPenalty)
             .clamp(0.0, 10.0)
             .toDouble();
       }(),
@@ -566,15 +581,14 @@ Map<Stat, double> statRatings(GameState s, Project p) {
 ReviewResult reviewProject(GameState s, Random r) {
   final p = s.project!;
   final type = productTypeById(p.typeId);
-  final n = productStats(p.typeId).length;
-  final perStat = type.workDays * expectedPointsPerDay * pointScale * (1 + (s.year - startYear) * expectedGrowthPerYear) / n;
-  final expected = n * min(maxExpectedPerStat, perStat);
-  final ratio = p.totalPoints / expected;
+  final stats = productStats(p.typeId);
+  final per = expectedPerStat(s, p);
   final fit = comboFit(p.typeId, p.theme);
   final level = s.comboLevel(p.typeId, p.theme);
   final sequel = p.sequelOf != null;
-  // Diminishing returns: meeting expectations (ratio 1) gives about 6 per reviewer, doubling them about 7.3.
-  final quality = 9.5 * ratio / (ratio + 0.6);
+  // Each stat judged on its own (see [reviewQuality]), then averaged: meeting expectations ≈ 6 per
+  // reviewer, every stat at its ceiling ≈ 9.2.
+  final quality = stats.fold(0.0, (sum, st) => sum + reviewQuality(p.points[st]!, per)) / stats.length;
   final base = (quality +
           (fit - 2) +
           comboLevelBonus(level) +

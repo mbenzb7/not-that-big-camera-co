@@ -1070,5 +1070,21 @@ void main() {
     expect(back.comboUses['rf|สตรีท'], 3);
     expect(back.comboUses.containsKey('slr|งานแต่ง'), false);
   });
+
+  test('a product with every stat at 999 is a Hall of Fame product', () {
+    final s = GameState.newGame('T')..day = (1987 - startYear) * daysPerYear;
+    expect(startProject(s, Project(typeId: 'zoom', theme: 'วิวทิวทัศน์', brand: 'B', model: 'M')), isNull);
+    final p = s.project!;
+    for (final st in Stat.values) {
+      p.points[st] = maxStatPoints;
+    }
+    for (var k = 0; k < 20; k++) {
+      expect(reviewProject(s, Random(k)).total >= hallOfFameScore, true);
+    }
+    // meeting expectations is still a middling product
+    final per = expectedPerStat(s, p);
+    final q = reviewQuality(per.round(), per);
+    expect(q > 5.5 && q < 6.5, true);
+  });
 }
 
