@@ -81,7 +81,8 @@ class _ResearchScreenState extends State<ResearchScreen> {
     final active = _s.researching == r.id;
     final busy = _s.researching != null;
     final unlocks = productTypes.where((t) => t.research == r.id).toList();
-    final icon = unlocks.isEmpty ? null : unlocks.first.icon;
+    // A product it unlocks, or its own picture for research that unlocks a spec (res_<id>.png).
+    final icon = unlocks.isEmpty ? 'res_${r.id}' : unlocks.first.icon;
 
     return PixelPanel(
       color: done ? AppColors.creamDark : AppColors.cream,
@@ -92,9 +93,7 @@ class _ResearchScreenState extends State<ResearchScreen> {
           height: 40,
           alignment: Alignment.center,
           color: done ? AppColors.green : (tooEarly ? AppColors.creamDark : AppColors.yellow),
-          child: icon == null
-              ? Text('AF', style: pixel(16))
-              : PixelImage(icon, width: 32, height: 32),
+          child: PixelImage(icon, width: 32, height: 32),
         ),
         const SizedBox(width: 10),
         Expanded(

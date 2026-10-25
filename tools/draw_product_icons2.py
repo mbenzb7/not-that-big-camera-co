@@ -2,6 +2,7 @@
 
 Run from the project folder:  python tools/draw_product_icons2.py
 Writes assets/images/ic_<id>.png for action, instant, medium, fisheye, macro, gimbal, drone
+and res_<id>.png for research that unlocks a spec (af, stabilization, fullframe, video8k),
 and tools/icons2_preview.png. Each icon is 16 rows of letters; '.' is transparent.
 (Kept apart from draw_pixel_art.py so the other art is never redrawn by accident.)
 """
@@ -156,6 +157,96 @@ ICONS = {
 }
 
 
+# Research that unlocks a spec instead of a product (shown on the research screen as res_<id>.png).
+# Drawn dark on clear so they read on the yellow / green / cream boxes behind them.
+def _video8k():
+    g = [list('................') for _ in range(16)]
+    for x in range(1, 15):
+        g[2][x] = g[12][x] = 'K'
+    for y in range(2, 13):
+        g[y][1] = g[y][14] = 'K'
+    for y in range(3, 12):
+        for x in range(2, 14):
+            g[y][x] = 'd'
+    eight = ["www", "w.w", "www", "w.w", "www"]
+    kay = ["w..w", "w.w.", "ww..", "w.w.", "w..w"]
+    for j in range(5):
+        for i, ch in enumerate(eight[j]):
+            if ch == 'w':
+                g[5 + j][3 + i] = 'w'
+        for i, ch in enumerate(kay[j]):
+            if ch == 'w':
+                g[5 + j][8 + i] = 'w'
+    g[4][12] = 'r'
+    g[13][6] = g[13][9] = 'K'
+    for x in range(4, 12):
+        g[14][x] = 'K'
+    return [''.join(r) for r in g]
+
+
+RESEARCH = {
+    # autofocus: viewfinder corner brackets with a red focus point
+    'af': [
+        "................",
+        ".KKKK......KKKK.",
+        ".K............K.",
+        ".K............K.",
+        ".K............K.",
+        "................",
+        "......KKKK......",
+        "......KrrK......",
+        "......KrrK......",
+        "......KKKK......",
+        "................",
+        ".K............K.",
+        ".K............K.",
+        ".K............K.",
+        ".KKKK......KKKK.",
+        "................",
+    ],
+    # stabilization: a camera held steady between shake marks
+    'stabilization': [
+        "................",
+        "................",
+        "................",
+        ".....KKKK.......",
+        ".K.KKKccKKKKK.K.",
+        "K..KccccccccK..K",
+        "K..KddKKKKddK..K",
+        "K..KdKLOOLKdK..K",
+        "K..KdKOWOOKdK..K",
+        "K..KddKKKKddK..K",
+        ".K.KKKKKKKKKK.K.",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+    # full-frame sensor: a big image chip with pins
+    'fullframe': [
+        "................",
+        "...K.K.K.K.K.K..",
+        "..KKKKKKKKKKKK..",
+        ".KKGGGGGGGGGGKK.",
+        "..KGbbbbbbbbGK..",
+        ".KKGbPPPPPPbGKK.",
+        "..KGbPWPPPPbGK..",
+        ".KKGbPPPPPPbGKK.",
+        "..KGbPPPPPPbGK..",
+        ".KKGbPPPPPPbGKK.",
+        "..KGbbbbbbbbGK..",
+        ".KKGGGGGGGGGGKK.",
+        "..KKKKKKKKKKKK..",
+        "...K.K.K.K.K.K..",
+        "................",
+        "................",
+    ],
+    # 8K video: a screen showing 8K with a red REC dot
+    'video8k': _video8k(),
+}
+
+
 def C(h):
     h = h.lstrip('#')
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
@@ -179,6 +270,10 @@ if __name__ == '__main__':
     for name, rows in ICONS.items():
         im = draw(rows)
         im.save(os.path.join(out, 'ic_%s.png' % name))
+        imgs.append(im)
+    for name, rows in RESEARCH.items():
+        im = draw(rows)
+        im.save(os.path.join(out, 'res_%s.png' % name))
         imgs.append(im)
     sheet = Image.new('RGBA', (len(imgs) * 100, 100), (46, 61, 95, 255))
     for k, im in enumerate(imgs):
