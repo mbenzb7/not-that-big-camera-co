@@ -64,11 +64,19 @@ class _OfficeScreenState extends State<OfficeScreen> {
   String? _toast;
   Timer? _toastTimer;
 
-  bool get _paused => _holds > 0 || _gameOver;
+  /// The app is in the background (another app on top, screen off): time stops.
+  bool _away = false;
+  late final AppLifecycleListener _life;
+
+  bool get _paused => _holds > 0 || _gameOver || _away;
 
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(onStateChange: (st) {
+      final away = st != AppLifecycleState.resumed;
+      if (away != _away && mounted) setState(() => _away = away);
+    });
     _timer = Timer.periodic(dayLength, (_) => _tick());
     // A game saved mid-phase without a lead asks again.
     final p = _s.project;
@@ -77,6 +85,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
 
   @override
   void dispose() {
+    _life.dispose();
     _timer?.cancel();
     _toastTimer?.cancel();
     super.dispose();
@@ -142,7 +151,8 @@ class _OfficeScreenState extends State<OfficeScreen> {
     final office = e.officeOffer;
     if (office != null) _enqueue(() => _offerMove(office));
     for (final i in e.wentHome) {
-      _scene.bubble(i, tr('หมดแรง กลับบ้านก่อน', 'Worn out, going home'), AppColors.cream, AppColors.muted);
+      final (th, en) = goHomeLines[_random.nextInt(goHomeLines.length)];
+      _scene.bubble(i, tr(th, en), AppColors.cream, AppColors.muted);
     }
 
     if (e.stalled && !_stallShown) {
@@ -1355,3 +1365,17 @@ String? _outsiderName(String? stored) {
   }
   return stored;
 }
+
+/// What a worn-out worker says on the way home (one picked at random).
+const List<(String, String)> goHomeLines = [
+  ('หมดแรง กลับบ้านก่อน', 'Worn out, going home'),
+  ('แบตหมด ขอไปชาร์จก่อน', 'Battery empty, off to recharge'),
+  ('ขอไปนอนสักตื่นนะ', 'I need a long nap'),
+  ('ตาจะปิดแล้ว ไปก่อนนะ', "Can't keep my eyes open, bye"),
+  ('พรุ่งนี้มาลุยต่อ!', "I'll be back tomorrow!"),
+  ('หัวตื้อแล้ว ขอพักหน่อย', 'My brain is fried, need a rest'),
+  ('ไปหาของอร่อยกินก่อน', 'Off to find some good food'),
+  ('ขอไปพักผ่อนแป๊บ', 'Taking a little break'),
+  ('ไม่ไหวแล้ว ขอกลับบ้าน', "Can't go on, heading home"),
+  ('ฝันถึงเลนส์แน่คืนนี้', "I'll dream of lenses tonight"),
+];

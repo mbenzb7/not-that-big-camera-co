@@ -166,11 +166,16 @@ class Worker {
       jobId: f.jobId,
       level: level,
       look: OwnerLook.random(r),
+      // Clearly above anyone a normal ad can find (main 40-68 at Lv10-14), still below Andromeda's 75-95.
       stats: {
-        for (final s in Stat.values) s: s == main ? 8 + level * 2 + r.nextInt(5) : 3 + level ~/ 2 + r.nextInt(4),
+        for (final s in Stat.values) s: s == main ? 40 + (level - 10) * 5 + r.nextInt(9) : 8 + level + r.nextInt(7),
       },
     );
   }
+
+  /// A hire's main stat before luck: grows faster than the level, so pricier ad channels (higher
+  /// levels) find clearly better people (Lv3 ≈ 9, Lv6 ≈ 18, Lv9 ≈ 30, Lv11 ≈ 40).
+  static int applicantMainStat(int level) => (1 + level * 2.2 + level * level * 0.12).round();
 
   /// A new hire of [level] for [jobId], with stats that lean towards the job.
   factory Worker.random(Random r, String jobId, int level, {String? name}) {
@@ -181,7 +186,7 @@ class Worker {
       level: level,
       look: OwnerLook.random(r),
       stats: {
-        for (final s in Stat.values) s: s == main ? 3 + level * 2 + r.nextInt(3) : 1 + level ~/ 2 + r.nextInt(3),
+        for (final s in Stat.values) s: s == main ? applicantMainStat(level) + r.nextInt(4) : 1 + (level * 0.9).round() + r.nextInt(3),
       },
     );
   }

@@ -999,5 +999,27 @@ void main() {
     expect(proposalProblem(s, staff), isNull);
     expect(proposalProblem(s, writers.firstWhere((w) => w.worker == null)) != null, true);
   });
+
+  test('pricier job ad channels find clearly stronger people; famous below Andromeda', () {
+    double avgMain(String channel) {
+      final c = recruitChannels.firstWhere((c) => c.id == channel);
+      var sum = 0.0, n = 0;
+      for (var k = 0; k < 40; k++) {
+        final s = GameState.newGame('T')..money = 100000000;
+        final (people, err) = placeAd(s, c, Random(k));
+        expect(err, isNull);
+        for (final w in people) {
+          sum += w.stats[w.job.main]!;
+          n++;
+        }
+      }
+      return sum / n;
+    }
+    final paper = avgMain('newspaper'), agency = avgMain('agency'), institute = avgMain('institute'), famous = avgMain(milkyWay);
+    expect(agency > paper * 1.5, true);
+    expect(institute > agency * 1.5, true);
+    expect(famous > institute * 1.2, true);
+    expect(famous < 75, true); // Andromeda characters have 75-95
+  });
 }
 
