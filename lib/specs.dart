@@ -80,22 +80,22 @@ const double filmSaturation = 0.25;
 // Shared groups
 
 const _mount = SpecGroup('mount', 'เมาท์เลนส์', [
-  SpecOption('screw', 'เกลียว S', themes: {'สตรีทโฟโต้': 0.2}),
-  SpecOption('bayonet', 'บาโยเน็ต B', cost: 10000, review: 0.2, themes: {'ข่าว': 0.2, 'กีฬา': 0.2}),
-  SpecOption('wide', 'เมาท์กว้าง W', cost: 30000, review: 0.4, fromYear: 2008, themes: {'Vlog': 0.2}),
+  SpecOption('screw', 'เกลียว S', themes: {'สตรีท': 0.2}),
+  SpecOption('bayonet', 'บาโยเน็ต B', cost: 10000, review: 0.2, themes: {'กีฬา': 0.2, 'สัตว์ป่า': 0.2}),
+  SpecOption('wide', 'เมาท์กว้าง W', cost: 30000, review: 0.4, fromYear: 2008, themes: {'Vlog': 0.2, 'พอร์ตเทรต': 0.2}),
 ]);
 
 const _bodyColor = SpecGroup('color', 'สี', [
-  SpecOption('black', 'ดำ', themes: {'ข่าว': 0.3, 'กีฬา': 0.3}),
-  SpecOption('silver', 'เงิน', themes: {'ท่องเที่ยว': 0.3, 'ครอบครัว': 0.3}),
-  SpecOption('twotone', 'สองโทน', cost: 5000, profit: 50, themes: {'สตรีทโฟโต้': 0.3, 'งานแต่ง': 0.3}),
-  SpecOption('bright', 'สีสดใส', cost: 5000, fromYear: 1985, demand: 1.05, themes: {'Vlog': 0.4, 'ครอบครัว': 0.3}),
+  SpecOption('black', 'ดำ', themes: {'กีฬา': 0.3, 'สัตว์ป่า': 0.3}),
+  SpecOption('silver', 'เงิน', themes: {'ท่องเที่ยว': 0.3, 'สตรีท': 0.2}),
+  SpecOption('twotone', 'สองโทน', cost: 5000, profit: 50, themes: {'สตรีท': 0.3, 'อีเวนต์': 0.3}),
+  SpecOption('bright', 'สีสดใส', cost: 5000, fromYear: 1985, demand: 1.05, themes: {'Vlog': 0.4, 'ท่องเที่ยว': 0.2}),
 ]);
 
 const _lensColor = SpecGroup('color', 'สี', [
-  SpecOption('black', 'ดำ', themes: {'ข่าว': 0.2, 'สตรีทโฟโต้': 0.2}),
-  SpecOption('silver', 'เงิน', themes: {'ท่องเที่ยว': 0.2, 'งานแต่ง': 0.2}),
-  SpecOption('white', 'ขาว', cost: 5000, themes: {'กีฬา': 0.4}),
+  SpecOption('black', 'ดำ', themes: {'สตรีท': 0.2, 'พอร์ตเทรต': 0.2}),
+  SpecOption('silver', 'เงิน', themes: {'ท่องเที่ยว': 0.2, 'อีเวนต์': 0.2}),
+  SpecOption('white', 'ขาว', cost: 5000, themes: {'กีฬา': 0.4, 'สัตว์ป่า': 0.3}),
 ]);
 
 const _weight = SpecGroup('weight', 'น้ำหนัก', [
@@ -103,48 +103,48 @@ const _weight = SpecGroup('weight', 'น้ำหนัก', [
       statMult: {Stat.usability: 1.15, Stat.durability: 0.9}, themes: {'ท่องเที่ยว': 0.2, 'Vlog': 0.2}),
   SpecOption('normal', 'มาตรฐาน'),
   SpecOption('tough', 'แข็งแรงทนทาน',
-      cost: 8000, statMult: {Stat.durability: 1.15, Stat.usability: 0.9}, themes: {'ข่าว': 0.2, 'กีฬา': 0.2}),
+      cost: 8000, statMult: {Stat.durability: 1.15, Stat.usability: 0.9}, themes: {'กีฬา': 0.2, 'วิวทิวทัศน์': 0.2}),
 ]);
 
 // ---------------------------------------------------------------------------
 // Cameras
 
 const _cameraFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
-  SpecOption('timer', 'ตั้งเวลาถ่าย', cost: 5000, review: 0.2, themes: {'ครอบครัว': 0.2}),
+  SpecOption('timer', 'ตั้งเวลาถ่าย', cost: 5000, review: 0.2, themes: {'วิวทิวทัศน์': 0.2}),
   SpecOption('meter', 'วัดแสงในตัว', cost: 15000, profit: 150, review: 0.4, fromYear: 1965, statMult: {Stat.usability: 1.1}, bugs: 1.1),
-  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 25000, profit: 200, fromYear: 1980, statMult: {Stat.durability: 1.1}, themes: {'ท่องเที่ยว': 0.3, 'กีฬา': 0.3}),
-  SpecOption('flash', 'แฟลชในตัว', cost: 10000, review: 0.2, fromYear: 1975, themes: {'ครอบครัว': 0.3}),
-  SpecOption('af', 'ออโต้โฟกัส', cost: 30000, profit: 300, review: 0.5, research: 'af', themes: {'กีฬา': 0.3}, bugs: 1.2),
+  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 25000, profit: 200, fromYear: 1980, statMult: {Stat.durability: 1.1}, themes: {'วิวทิวทัศน์': 0.3, 'กีฬา': 0.3}),
+  SpecOption('flash', 'แฟลชในตัว', cost: 10000, review: 0.2, fromYear: 1975, themes: {'อีเวนต์': 0.3}),
+  SpecOption('af', 'ออโต้โฟกัส', cost: 30000, profit: 300, review: 0.5, research: 'af', bugs: 1.2, themes: {'กีฬา': 0.3, 'สัตว์ป่า': 0.3}),
   SpecOption('ibis', 'กันสั่นในบอดี้', cost: 40000, profit: 400, review: 0.5, research: 'stabilization'),
-  SpecOption('flip', 'จอพับได้', cost: 20000, fromYear: 2005, themes: {'Vlog': 0.5}, onlyWith: {'digital': ['yes']}),
-  SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, themes: {'Vlog': 0.3}, onlyWith: {'digital': ['yes']}),
-  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.6}, bugs: 1.2, onlyWith: {'digital': ['yes']}),
-  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.7}, bugs: 1.25, onlyWith: {'digital': ['yes']}),
+  SpecOption('flip', 'จอพับได้', cost: 20000, fromYear: 2005, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.5}),
+  SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.3, 'ท่องเที่ยว': 0.2}),
+  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, bugs: 1.2, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.6}),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', bugs: 1.25, onlyWith: {'digital': ['yes']}, themes: {'Vlog': 0.7}),
 ], maxPicks: 2, optional: true);
 
 /// Sensor size for DSLRs and mirrorless cameras; full frame needs research.
 const _sensor = SpecGroup('sensor', 'ขนาดเซนเซอร์', [
   SpecOption('apsc', 'APS-C', themes: {'ท่องเที่ยว': 0.1}),
   SpecOption('fullframe', 'ฟูลเฟรม', cost: 60000, profit: 900, review: 0.5, research: 'fullframe',
-      statMult: {Stat.optic: 1.1}, themes: {'งานแต่ง': 0.3, 'ข่าว': 0.2}),
+      statMult: {Stat.optic: 1.1}, themes: {'อีเวนต์': 0.3, 'พอร์ตเทรต': 0.2}),
 ]);
 
 /// Medium format film size.
 const _mediumFormat = SpecGroup('mformat', 'ขนาดภาพ', [
-  SpecOption('645', '6×4.5', themes: {'ข่าว': 0.2}),
-  SpecOption('66', '6×6 สี่เหลี่ยม', cost: 10000, profit: 300, themes: {'งานแต่ง': 0.3, 'สตรีทโฟโต้': 0.2}),
-  SpecOption('67', '6×7', cost: 25000, profit: 800, review: 0.3, themes: {'งานแต่ง': 0.4}),
+  SpecOption('645', '6×4.5', themes: {'พอร์ตเทรต': 0.2}),
+  SpecOption('66', '6×6 สี่เหลี่ยม', cost: 10000, profit: 300, themes: {'พอร์ตเทรต': 0.3, 'อาหาร & สินค้า': 0.2}),
+  SpecOption('67', '6×7', cost: 25000, profit: 800, review: 0.3, themes: {'วิวทิวทัศน์': 0.4, 'อีเวนต์': 0.2}),
 ]);
 
 const _instantPrint = SpecGroup('print', 'ขนาดรูป', [
-  SpecOption('mini', 'มินิ', demand: 1.15, themes: {'ครอบครัว': 0.3, 'Vlog': 0.2}),
-  SpecOption('square', 'สี่เหลี่ยมจัตุรัส', cost: 5000, profit: 100, themes: {'สตรีทโฟโต้': 0.3, 'งานแต่ง': 0.2}),
-  SpecOption('wide', 'ภาพกว้าง', cost: 10000, profit: 200, themes: {'งานแต่ง': 0.4, 'ท่องเที่ยว': 0.2}),
+  SpecOption('mini', 'มินิ', demand: 1.15, themes: {'อีเวนต์': 0.3, 'Vlog': 0.2}),
+  SpecOption('square', 'สี่เหลี่ยมจัตุรัส', cost: 5000, profit: 100, themes: {'สตรีท': 0.3, 'พอร์ตเทรต': 0.2}),
+  SpecOption('wide', 'ภาพกว้าง', cost: 10000, profit: 200, themes: {'อีเวนต์': 0.4, 'ท่องเที่ยว': 0.2}),
 ]);
 
 const _instantFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
   SpecOption('autoexp', 'ปรับแสงอัตโนมัติ', cost: 8000, review: 0.3, statMult: {Stat.usability: 1.1}),
-  SpecOption('flash', 'แฟลชในตัว', cost: 6000, review: 0.2, themes: {'ครอบครัว': 0.3, 'งานแต่ง': 0.2}),
+  SpecOption('flash', 'แฟลชในตัว', cost: 6000, review: 0.2, themes: {'อีเวนต์': 0.3, 'พอร์ตเทรต': 0.2}),
   SpecOption('mirror', 'กระจกเซลฟี่', cost: 3000, demand: 1.1, fromYear: 1990, themes: {'Vlog': 0.4}),
   SpecOption('hybrid', 'พิมพ์รูปจากมือถือได้', cost: 25000, profit: 300, fromYear: 2015, demand: 1.15, themes: {'Vlog': 0.4}),
 ], maxPicks: 2, optional: true);
@@ -154,21 +154,21 @@ const _actionFeatures = SpecGroup('features', 'ฟังก์ชันพิเ
   SpecOption('ultrawide', 'เลนส์มุมกว้างพิเศษ', cost: 10000, review: 0.2, themes: {'กีฬา': 0.3, 'Vlog': 0.2}),
   SpecOption('mounts', 'ชุดตัวยึดติดหมวก/จักรยาน', cost: 5000, demand: 1.1, themes: {'กีฬา': 0.4}),
   SpecOption('wifi', 'Wi-Fi ส่งรูป', cost: 15000, demand: 1.1, fromYear: 2012, themes: {'Vlog': 0.3}),
-  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.6}, bugs: 1.2),
-  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.7}, bugs: 1.25),
+  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, bugs: 1.2, themes: {'Vlog': 0.6}),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', bugs: 1.25, themes: {'Vlog': 0.7}),
 ], maxPicks: 2, optional: true);
 
 const _droneFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
-  SpecOption('gps', 'GPS บินกลับบ้านเอง', cost: 20000, profit: 300, review: 0.3, statMult: {Stat.usability: 1.1}),
+  SpecOption('gps', 'GPS บินกลับบ้านเอง', cost: 20000, profit: 300, review: 0.3, statMult: {Stat.usability: 1.1}, themes: {'วิวทิวทัศน์': 0.2}),
   SpecOption('avoid', 'เซนเซอร์หลบสิ่งกีดขวาง', cost: 30000, profit: 400, review: 0.4, statMult: {Stat.durability: 1.1}, bugs: 1.1),
   SpecOption('fold', 'พับเก็บได้', cost: 15000, demand: 1.15, themes: {'ท่องเที่ยว': 0.4}),
-  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, themes: {'Vlog': 0.5}, bugs: 1.2),
-  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', themes: {'Vlog': 0.6}, bugs: 1.25),
+  SpecOption('video4k', 'วิดีโอ 4K', cost: 40000, profit: 300, fromYear: 2014, bugs: 1.2, themes: {'Vlog': 0.5}),
+  SpecOption('video8k', 'วิดีโอ 8K', cost: 70000, profit: 600, review: 0.5, research: 'video8k', bugs: 1.25, themes: {'Vlog': 0.6}),
 ], maxPicks: 2, optional: true);
 
 const _gimbalFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
   SpecOption('track', 'ติดตามใบหน้าอัตโนมัติ', cost: 8000, profit: 100, review: 0.3, themes: {'Vlog': 0.4}),
-  SpecOption('heavy', 'รับน้ำหนักกล้องใหญ่', cost: 10000, profit: 200, statMult: {Stat.durability: 1.1}, themes: {'งานแต่ง': 0.4}),
+  SpecOption('heavy', 'รับน้ำหนักกล้องใหญ่', cost: 10000, profit: 200, statMult: {Stat.durability: 1.1}, themes: {'อีเวนต์': 0.4}),
   SpecOption('fold', 'พับเก็บได้', cost: 5000, demand: 1.1, themes: {'ท่องเที่ยว': 0.3}),
 ], maxPicks: 2, optional: true);
 
@@ -176,58 +176,58 @@ const _gimbalFeatures = SpecGroup('features', 'ฟังก์ชันพิเ
 // Lenses
 
 const _focal50 = SpecGroup('focal', 'ระยะเลนส์', [
-  SpecOption('28', '28mm', themes: {'ท่องเที่ยว': 0.3, 'สตรีทโฟโต้': 0.3}),
-  SpecOption('35', '35mm', themes: {'สตรีทโฟโต้': 0.4}),
-  SpecOption('50', '50mm', review: 0.1, themes: {'ครอบครัว': 0.2}),
-  SpecOption('85', '85mm', cost: 10000, profit: 200, themes: {'งานแต่ง': 0.5}),
+  SpecOption('28', '28mm', themes: {'วิวทิวทัศน์': 0.3, 'สตรีท': 0.3}),
+  SpecOption('35', '35mm', themes: {'สตรีท': 0.4}),
+  SpecOption('50', '50mm', review: 0.1, themes: {'พอร์ตเทรต': 0.2, 'อาหาร & สินค้า': 0.2}),
+  SpecOption('85', '85mm', cost: 10000, profit: 200, themes: {'พอร์ตเทรต': 0.5}),
 ]);
 
 const _focalTele = SpecGroup('focal', 'ระยะเลนส์', [
-  SpecOption('135', '135mm', themes: {'งานแต่ง': 0.2}),
-  SpecOption('200', '200mm', themes: {'ข่าว': 0.3}),
+  SpecOption('135', '135mm', themes: {'พอร์ตเทรต': 0.2}),
+  SpecOption('200', '200mm', themes: {'อีเวนต์': 0.2, 'กีฬา': 0.2}),
   SpecOption('300', '300mm', cost: 20000, profit: 500, themes: {'กีฬา': 0.5}),
-  SpecOption('600', '600mm', cost: 60000, profit: 1500, demand: 0.6, fromYear: 1980, themes: {'กีฬา': 0.7}),
+  SpecOption('600', '600mm', cost: 60000, profit: 1500, demand: 0.6, fromYear: 1980, themes: {'สัตว์ป่า': 0.7}),
 ]);
 
 const _focalZoom = SpecGroup('focal', 'ระยะเลนส์', [
-  SpecOption('24-70', '24-70mm', themes: {'งานแต่ง': 0.3, 'ข่าว': 0.3}),
-  SpecOption('70-200', '70-200mm', cost: 20000, profit: 500, themes: {'กีฬา': 0.4, 'ข่าว': 0.3}),
-  SpecOption('16-35', '16-35mm', cost: 10000, themes: {'ท่องเที่ยว': 0.4}),
-  SpecOption('18-55', '18-55mm (เลนส์คิท)', profit: -400, demand: 1.3, fromYear: 1990, themes: {'ครอบครัว': 0.4, 'ท่องเที่ยว': 0.3}),
+  SpecOption('24-70', '24-70mm', themes: {'อีเวนต์': 0.3, 'ท่องเที่ยว': 0.3}),
+  SpecOption('70-200', '70-200mm', cost: 20000, profit: 500, themes: {'กีฬา': 0.4, 'สัตว์ป่า': 0.3}),
+  SpecOption('16-35', '16-35mm', cost: 10000, themes: {'วิวทิวทัศน์': 0.4}),
+  SpecOption('18-55', '18-55mm (เลนส์คิท)', profit: -400, demand: 1.3, fromYear: 1990, themes: {'ท่องเที่ยว': 0.4, 'อาหาร & สินค้า': 0.2}),
 ]);
 
 const _lensFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
-  SpecOption('fast', 'รูรับแสงกว้างพิเศษ', cost: 20000, profit: 600, statMult: {Stat.optic: 1.15}, bugs: 1.1),
-  SpecOption('macro', 'ถ่ายมาโคร', cost: 10000, review: 0.2, fromYear: 1970),
-  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 15000, profit: 200, fromYear: 1980, themes: {'กีฬา': 0.3, 'ท่องเที่ยว': 0.2}),
+  SpecOption('fast', 'รูรับแสงกว้างพิเศษ', cost: 20000, profit: 600, statMult: {Stat.optic: 1.15}, bugs: 1.1, themes: {'พอร์ตเทรต': 0.3}),
+  SpecOption('macro', 'ถ่ายมาโคร', cost: 10000, review: 0.2, fromYear: 1970, themes: {'อาหาร & สินค้า': 0.3}),
+  SpecOption('weather', 'กันน้ำกันฝุ่น', cost: 15000, profit: 200, fromYear: 1980, themes: {'สัตว์ป่า': 0.3, 'วิวทิวทัศน์': 0.2}),
   SpecOption('af', 'ออโต้โฟกัส', cost: 25000, profit: 300, review: 0.4, research: 'af', bugs: 1.15),
   SpecOption('is', 'กันสั่นในเลนส์', cost: 30000, profit: 400, review: 0.4, research: 'stabilization'),
-  SpecOption('quiet', 'มอเตอร์เงียบ', cost: 15000, fromYear: 2005, themes: {'Vlog': 0.4, 'งานแต่ง': 0.2}),
+  SpecOption('quiet', 'มอเตอร์เงียบ', cost: 15000, fromYear: 2005, themes: {'Vlog': 0.4, 'สัตว์ป่า': 0.2}),
 ], maxPicks: 2, optional: true);
 
 const _focalFisheye = SpecGroup('focal', 'ระยะเลนส์', [
-  SpecOption('8', '8mm (ภาพวงกลม)', themes: {'สตรีทโฟโต้': 0.3, 'Vlog': 0.2}),
-  SpecOption('15', '15mm (เต็มเฟรม)', cost: 5000, profit: 200, themes: {'ท่องเที่ยว': 0.3, 'กีฬา': 0.3}),
+  SpecOption('8', '8mm (ภาพวงกลม)', themes: {'สตรีท': 0.3, 'Vlog': 0.2}),
+  SpecOption('15', '15mm (เต็มเฟรม)', cost: 5000, profit: 200, themes: {'กีฬา': 0.3, 'วิวทิวทัศน์': 0.3}),
 ]);
 
 const _focalMacro = SpecGroup('focal', 'ระยะเลนส์', [
-  SpecOption('60', '60mm', themes: {'ครอบครัว': 0.2}),
-  SpecOption('100', '100mm', cost: 10000, profit: 300, review: 0.2, themes: {'งานแต่ง': 0.4}),
-  SpecOption('180', '180mm', cost: 25000, profit: 700, demand: 0.7, themes: {'ท่องเที่ยว': 0.2}),
+  SpecOption('60', '60mm', themes: {'อาหาร & สินค้า': 0.3}),
+  SpecOption('100', '100mm', cost: 10000, profit: 300, review: 0.2, themes: {'อาหาร & สินค้า': 0.4}),
+  SpecOption('180', '180mm', cost: 25000, profit: 700, demand: 0.7, themes: {'สัตว์ป่า': 0.3}),
 ]);
 
 // ---------------------------------------------------------------------------
 // Accessories
 
 const _flashFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
-  SpecOption('swivel', 'หัวหมุนได้', cost: 3000, review: 0.2, themes: {'งานแต่ง': 0.3}),
-  SpecOption('ttl', 'วัดแสงผ่านเลนส์ (TTL)', cost: 8000, profit: 80, review: 0.4, fromYear: 1975, bugs: 1.1),
-  SpecOption('wireless', 'สั่งงานไร้สาย', cost: 10000, profit: 100, fromYear: 2005, themes: {'งานแต่ง': 0.3, 'ข่าว': 0.2}),
+  SpecOption('swivel', 'หัวหมุนได้', cost: 3000, review: 0.2, themes: {'อีเวนต์': 0.3}),
+  SpecOption('ttl', 'วัดแสงผ่านเลนส์ (TTL)', cost: 8000, profit: 80, review: 0.4, fromYear: 1975, bugs: 1.1, themes: {'อาหาร & สินค้า': 0.2}),
+  SpecOption('wireless', 'สั่งงานไร้สาย', cost: 10000, profit: 100, fromYear: 2005, themes: {'อีเวนต์': 0.3, 'พอร์ตเทรต': 0.2}),
 ], maxPicks: 2, optional: true);
 
 const _tripodFeatures = SpecGroup('features', 'ฟังก์ชันพิเศษ (สูงสุด 2)', [
-  SpecOption('ballhead', 'หัวบอลหมุนรอบ', cost: 3000, review: 0.2),
-  SpecOption('carbon', 'คาร์บอนไฟเบอร์', cost: 10000, profit: 150, fromYear: 1990, statMult: {Stat.durability: 1.1}, themes: {'ท่องเที่ยว': 0.3}),
+  SpecOption('ballhead', 'หัวบอลหมุนรอบ', cost: 3000, review: 0.2, themes: {'อาหาร & สินค้า': 0.2}),
+  SpecOption('carbon', 'คาร์บอนไฟเบอร์', cost: 10000, profit: 150, fromYear: 1990, statMult: {Stat.durability: 1.1}, themes: {'วิวทิวทัศน์': 0.3}),
   SpecOption('selfie', 'พับเป็นไม้เซลฟี่', cost: 5000, demand: 1.15, fromYear: 2012, themes: {'Vlog': 0.5}),
 ], maxPicks: 2, optional: true);
 
@@ -236,23 +236,23 @@ const _tripodFeatures = SpecGroup('features', 'ฟังก์ชันพิเ
 
 const _filmFormat = SpecGroup('format', 'ขนาดฟิล์ม', [
   SpecOption('35', '35mm'),
-  SpecOption('120', '120 (มีเดียมฟอร์แมต)', profit: 25, demand: 0.5, themes: {'งานแต่ง': 0.3}),
+  SpecOption('120', '120 (มีเดียมฟอร์แมต)', profit: 25, demand: 0.5, themes: {'พอร์ตเทรต': 0.3, 'วิวทิวทัศน์': 0.2}),
 ]);
 
 const _filmKind = SpecGroup('kind', 'ชนิดฟิล์ม', [
-  SpecOption('color', 'ฟิล์มสี', demand: 1.2, themes: {'ครอบครัว': 0.3, 'ท่องเที่ยว': 0.3}),
-  SpecOption('bw', 'ขาวดำ', themes: {'ข่าว': 0.4, 'สตรีทโฟโต้': 0.4}),
-  SpecOption('slide', 'สไลด์', profit: 20, demand: 0.7, review: 0.2, themes: {'ท่องเที่ยว': 0.3}),
-  SpecOption('cine', 'ฟิล์มหนัง', profit: 30, demand: 0.5, themes: {'งานแต่ง': 0.3, 'Vlog': 0.3}, onlyWith: {'format': ['35']}),
+  SpecOption('color', 'ฟิล์มสี', demand: 1.2, themes: {'ท่องเที่ยว': 0.3, 'อีเวนต์': 0.3}),
+  SpecOption('bw', 'ขาวดำ', themes: {'สตรีท': 0.4, 'พอร์ตเทรต': 0.3}),
+  SpecOption('slide', 'สไลด์', profit: 20, demand: 0.7, review: 0.2, themes: {'วิวทิวทัศน์': 0.3}),
+  SpecOption('cine', 'ฟิล์มหนัง', profit: 30, demand: 0.5, onlyWith: {'format': ['35']}, themes: {'Vlog': 0.3, 'อีเวนต์': 0.3}),
 ]);
 
 const _filmIso = SpecGroup('iso', 'ความไวแสง (ISO)', [
-  SpecOption('160', 'ISO 160', themes: {'งานแต่ง': 0.3}, onlyWith: {'kind': ['color', 'bw', 'slide']}),
-  SpecOption('200', 'ISO 200', themes: {'ท่องเที่ยว': 0.2, 'ครอบครัว': 0.2}, onlyWith: {'kind': ['color', 'bw', 'slide']}),
-  SpecOption('400', 'ISO 400', demand: 1.15, themes: {'ข่าว': 0.2}, onlyWith: {'kind': ['color', 'bw', 'slide']}),
-  SpecOption('800', 'ISO 800', profit: 5, fromYear: 1975, themes: {'กีฬา': 0.3, 'ข่าว': 0.3}, onlyWith: {'kind': ['color', 'bw', 'slide']}),
-  SpecOption('250d', 'ISO 250D (แสงกลางวัน)', themes: {'ท่องเที่ยว': 0.2}, onlyWith: {'kind': ['cine']}),
-  SpecOption('500t', 'ISO 500T (แสงไฟ)', themes: {'งานแต่ง': 0.2, 'สตรีทโฟโต้': 0.2}, onlyWith: {'kind': ['cine']}),
+  SpecOption('160', 'ISO 160', onlyWith: {'kind': ['color', 'bw', 'slide']}, themes: {'พอร์ตเทรต': 0.3}),
+  SpecOption('200', 'ISO 200', onlyWith: {'kind': ['color', 'bw', 'slide']}, themes: {'ท่องเที่ยว': 0.2, 'วิวทิวทัศน์': 0.2}),
+  SpecOption('400', 'ISO 400', demand: 1.15, onlyWith: {'kind': ['color', 'bw', 'slide']}, themes: {'สตรีท': 0.2}),
+  SpecOption('800', 'ISO 800', profit: 5, fromYear: 1975, onlyWith: {'kind': ['color', 'bw', 'slide']}, themes: {'กีฬา': 0.3, 'อีเวนต์': 0.2}),
+  SpecOption('250d', 'ISO 250D (แสงกลางวัน)', onlyWith: {'kind': ['cine']}, themes: {'ท่องเที่ยว': 0.2}),
+  SpecOption('500t', 'ISO 500T (แสงไฟ)', onlyWith: {'kind': ['cine']}, themes: {'สตรีท': 0.2, 'อีเวนต์': 0.2}),
 ]);
 
 // ---------------------------------------------------------------------------

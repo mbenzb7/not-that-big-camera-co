@@ -12,8 +12,8 @@ void main() {
     expect(find.text('พัฒนาสินค้าใหม่'), findsOneWidget);
     expect(find.text('เลือกธีมก่อน'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('ข่าว'));
-    await tester.tap(find.text('ข่าว'));
+    await tester.ensureVisible(find.text('กีฬา'));
+    await tester.tap(find.text('กีฬา'));
     await tester.pump();
     expect(find.text('ถัดไป: เลือกสเปก'), findsOneWidget);
   });

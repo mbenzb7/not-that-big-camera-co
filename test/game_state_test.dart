@@ -90,7 +90,7 @@ void main() {
 
   test('save data survives a round trip', () {
     final s = GameState.newGame('Test Co.')
-      ..project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'Saeng', model: 'SR-1', phaseLeads: [1, 1, null, null])
+      ..project = Project(typeId: 'slr', theme: 'กีฬา', brand: 'Saeng', model: 'SR-1', phaseLeads: [1, 1, null, null])
       ..brands.add(Brand('Saeng', 120))
       ..research = 42
       ..unlocked.add('zoom')
@@ -118,7 +118,7 @@ void main() {
     expect(back.workers[0].level, 4);
     expect(back.research, 42);
     expect(back.unlocked, {'zoom'});
-    expect(back.comboLevel('slr', 'ข่าว'), 3);
+    expect(back.comboLevel('slr', 'กีฬา'), 3);
     expect(back.debtMonths, 1);
     expect(back.released.single.canMakeSequel, isTrue);
     expect(back.trophies.single.title, 'Camera of the Year');
@@ -147,7 +147,7 @@ void main() {
   });
 
   test('work moves through the four phases in order', () {
-    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    final p = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M');
     expect(p.phase, 0);
     p.progress = 30;
     expect(p.phase, 1);
@@ -171,7 +171,7 @@ void main() {
   test('staff get tired, go home and come back rested', () {
     final s = GameState.newGame('Test Co.');
     final r = Random(5);
-    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    expect(startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M')), isNull);
     s.project!.phaseLeads[0] = 0;
     var wentHome = false, cameBack = false;
     for (var d = 0; d < 120; d++) {
@@ -199,7 +199,7 @@ void main() {
     final other = jobs.keys.firstWhere((j) => !concept.stats.contains(jobs[j]!.main));
     s2.workers[0] = Worker.random(Random(1), other, 3, name: 'x')..stats.addAll(s1.workers[0].stats);
     for (final s in [s1, s2]) {
-      startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+      startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M'));
       writeProposal(s, proposalWriters(s).first, Random(2)); // the phase push
     }
     expect(s1.project!.totalPoints, greaterThan(s2.project!.totalPoints));
@@ -207,7 +207,7 @@ void main() {
 
   test('a challenge adds 50-300 points or 10-80 bugs, once per project', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M'));
     final p = s.project!;
     final win = resolveChallenge(s, const ChallengeOffer(0, Stat.optic, 100), Random(1));
     expect(win.success, isTrue);
@@ -230,7 +230,7 @@ void main() {
 
   test('anyone can lead a phase, even someone resting at home', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M'));
     s.workers[2]
       ..energy = 0
       ..awayDays = 5;
@@ -240,7 +240,7 @@ void main() {
 
   test('after the four phases everyone fixes bugs and they become idea points', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'flash', theme: 'กีฬา', brand: 'B', model: 'M'));
     final p = s.project!
       ..progress = 99.99
       ..defects = 20;
@@ -262,7 +262,7 @@ void main() {
 
   test('a phase lead can catch fire once per project', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'lens50', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'lens50', theme: 'กีฬา', brand: 'B', model: 'M'));
     final p = s.project!;
     final r = Random(4);
     var boosts = 0;
@@ -384,7 +384,7 @@ void main() {
     s.released.add(Released(name: 'Saeng X', score: hallOfFameScore - 1));
     expect(s.released[0].canMakeSequel, isTrue);
     expect(s.released[1].canMakeSequel, isFalse);
-    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'Saeng', model: 'SR-1 II', sequelOf: 'Saeng SR-1'));
+    startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'Saeng', model: 'SR-1 II', sequelOf: 'Saeng SR-1'));
     expect(s.released[0].canMakeSequel, isFalse);
   });
 
@@ -396,7 +396,7 @@ void main() {
 
     final easy = RepairJob(title: 'A', client: 'B', stat: Stat.optic, work: 10, weeks: 2, pay: 20000);
     expect(startJob(s, easy), isNull);
-    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNotNull);
+    expect(startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M')), isNotNull);
     final money = s.money;
     final r = Random(2);
     RepairResult? done;
@@ -426,7 +426,7 @@ void main() {
 
   test('only staff sitting at their own desk work', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M'));
     s.notAtDesk = {0, 1, 2}; // everyone still walking in
     final e = simulateDay(s, Random(1));
     expect(e.gains, isEmpty);
@@ -443,7 +443,7 @@ void main() {
 
   test('letting staff go and replacing them keeps the project leads right', () {
     final s = GameState.newGame('Test Co.');
-    startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M'));
+    startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M'));
     final p = s.project!
       ..progress = 30 // phase 1
       ..phaseLeads[0] = 2
@@ -513,7 +513,7 @@ void main() {
     final specs = {'focal': ['300'], 'mount': ['bayonet'], 'color': ['white'], 'weight': ['normal'], 'features': ['fast']};
     expect(projectCost('tele', specs), productTypeById('tele').cost + 20000 + 10000 + 5000 + 20000);
     expect(specProfit('tele', specs), 500 + 600);
-    expect(specReview('tele', specs, 'กีฬา'), greaterThan(specReview('tele', specs, 'งานแต่ง')));
+    expect(specReview('tele', specs, 'กีฬา'), greaterThan(specReview('tele', specs, 'อีเวนต์')));
     expect(specStatMult('tele', specs, Stat.optic), 1.15);
     expect(specModelHint('tele', specs), '300mm');
     final p = Project(typeId: 'tele', theme: 'กีฬา', brand: 'B', model: 'M', specs: specs);
@@ -670,9 +670,9 @@ void main() {
 
   test('combo level grows with use and caps at 5', () {
     final s = GameState.newGame('Test Co.');
-    expect(s.comboLevel('slr', 'ข่าว'), 1);
-    s.comboUses['slr|ข่าว'] = 10;
-    expect(s.comboLevel('slr', 'ข่าว'), 5);
+    expect(s.comboLevel('slr', 'กีฬา'), 1);
+    s.comboUses['slr|กีฬา'] = 10;
+    expect(s.comboLevel('slr', 'กีฬา'), 5);
     expect(comboLevelBonus(5), greaterThan(comboLevelBonus(1)));
   });
 
@@ -736,7 +736,7 @@ void main() {
   });
 
   test('points past what reviewers expect come slower (no easy 999)', () {
-    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    final p = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M');
     expect(addPoints(p, Stat.optic, 200, expected: 300), 200); // below: full rate
     final second = addPoints(p, Stat.optic, 200, expected: 300); // 100 full, then slower
     expect(second > 130 && second < 200, true);
@@ -758,7 +758,7 @@ void main() {
       landed += addPoints(p, Stat.durability, 1, expected: 300, r: Random(k));
     }
     expect(landed > 0, true);
-    final q = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    final q = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M');
     expect(addPoints(q, Stat.optic, 5000), maxStatPoints); // without expectations: plain cap
   });
 
@@ -779,7 +779,7 @@ void main() {
 
   test('a lead with half their energy or less never catches fire', () {
     final s = GameState.newGame('T');
-    s.project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M', phaseLeads: [0, null, null, null]);
+    s.project = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M', phaseLeads: [0, null, null, null]);
     final r = Random(3);
     for (var d = 0; d < 400; d++) {
       s.workers[0].energy = 50; // tired: no boost
@@ -814,7 +814,7 @@ void main() {
   });
 
   test('product points stop at 999 per stat; old saves are scaled down', () {
-    final p = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    final p = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M');
     expect(addPoints(p, Stat.optic, 990), 990);
     expect(addPoints(p, Stat.optic, 50), maxStatPoints - 990);
     expect(p.points[Stat.optic], maxStatPoints);
@@ -887,7 +887,7 @@ void main() {
 
   test('each phase starts with a big push by staff or an outsider; everyday work adds 1 point', () {
     final s = GameState.newGame('T');
-    expect(startProject(s, Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    expect(startProject(s, Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M')), isNull);
     final writers = proposalWriters(s);
     expect(writers.length, s.workers.length + 2);
     final staff = writers.first;
@@ -941,7 +941,7 @@ void main() {
     expect((hypeDemand(100) - (1 + hypeDemandPer100)).abs() < 1e-9, isTrue);
     final s = GameState.newGame('T')..money = 100000000;
     expect(buyAd(s, ads.first), isNotNull); // nothing in development
-    s.project = Project(typeId: 'slr', theme: 'ข่าว', brand: 'B', model: 'M');
+    s.project = Project(typeId: 'slr', theme: 'กีฬา', brand: 'B', model: 'M');
     final m = s.money;
     expect(buyAd(s, ads.first), isNull);
     expect(s.project!.hype, ads.first.hype);
@@ -992,7 +992,7 @@ void main() {
 
   test('our own staff can do a phase even when money is below zero (they are free)', () {
     final s = GameState.newGame('T');
-    expect(startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    expect(startProject(s, Project(typeId: 'flash', theme: 'กีฬา', brand: 'B', model: 'M')), isNull);
     s.money = -70000;
     final writers = proposalWriters(s);
     final staff = writers.firstWhere((w) => w.worker != null);
@@ -1024,7 +1024,7 @@ void main() {
 
   test('a launched product keeps its points, reviews, bugs, hype and team (and saves them)', () {
     final s = GameState.newGame('T');
-    expect(startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    expect(startProject(s, Project(typeId: 'flash', theme: 'กีฬา', brand: 'B', model: 'M')), isNull);
     final p = s.project!;
     p.points[Stat.optic] = 120;
     p.points[Stat.design] = 80;
@@ -1049,6 +1049,26 @@ void main() {
     // an old save without them still loads
     final old = Released.fromJson({'name': 'X', 'score': 20});
     expect(old.points.isEmpty && old.reviews.isEmpty && old.bugs == -1, true);
+  });
+
+  test('9 photography themes; old saves move to the new theme names', () {
+    expect(themes.length, 9);
+    for (final t in productTypes) {
+      expect(themes.any((th) => comboFit(t.id, th) == 3), true, reason: '${t.id} needs a great theme');
+    }
+    for (final th in themes) {
+      expect(productTypes.any((t) => comboFit(t.id, th) == 3), true, reason: '$th needs a great product');
+    }
+    final s = GameState.newGame('T');
+    s.released.add(Released(name: 'A', score: 30, typeId: 'slr', theme: 'ข่าว'));
+    s.comboUses['slr|งานแต่ง'] = 2;
+    s.comboUses['slr|อีเวนต์'] = 1;
+    s.comboUses['rf|สตรีทโฟโต้'] = 3;
+    final back = GameState.fromJson(s.toJson());
+    expect(back.released.first.theme, 'กีฬา');
+    expect(back.comboUses['slr|อีเวนต์'], 3);
+    expect(back.comboUses['rf|สตรีท'], 3);
+    expect(back.comboUses.containsKey('slr|งานแต่ง'), false);
   });
 }
 

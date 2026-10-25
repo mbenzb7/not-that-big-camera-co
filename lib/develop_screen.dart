@@ -120,14 +120,14 @@ class _DevelopScreenState extends State<DevelopScreen> {
                         children: [
                           Text(tr('2 · กลุ่มเป้าหมาย / ธีม', '2 · Audience / theme'), style: thai(14, color: AppColors.muted)),
                           const SizedBox(height: 6),
-                          // equal-width buttons in a 4-column grid
+                          // equal-width buttons in a 3 × 3 grid
                           GridView.count(
-                            crossAxisCount: 4,
+                            crossAxisCount: 3,
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             mainAxisSpacing: 6,
                             crossAxisSpacing: 6,
-                            childAspectRatio: 2.0,
+                            childAspectRatio: 2.6,
                             children: [
                               for (final th in themes)
                                 PixelButton(
@@ -135,7 +135,7 @@ class _DevelopScreenState extends State<DevelopScreen> {
                                   color: _theme == th ? AppColors.optic : AppColors.creamDark,
                                   borderColor: _theme == th ? AppColors.brown : const Color(0xFFB8A67A),
                                   onTap: locked && _sequel!.theme.isNotEmpty ? null : () => setState(() => _theme = th),
-                                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(L(th),
+                                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.center, child: Text(L(th),
                                       style: thai(13, color: _theme == th ? AppColors.cream : AppColors.brown),
                                       maxLines: 1, softWrap: false)),
                                 ),

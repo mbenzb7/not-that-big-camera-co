@@ -7,6 +7,19 @@ import 'owner_look.dart';
 // Pure Dart (no Flutter) so the rules can be tested and simulated outside the app.
 // Saving and loading live in storage.dart.
 
+/// Old theme names in saves → the new ones (the 9 photography themes replaced 7 broader ones).
+const Map<String, String> themeRenames = {
+  'งานแต่ง': 'อีเวนต์',
+  'อีเวนต์ & งานแต่ง': 'อีเวนต์',
+  'ข่าว': 'กีฬา',
+  'ครอบครัว': 'พอร์ตเทรต',
+  'สตรีทโฟโต้': 'สตรีท',
+};
+
+/// A theme read from a save, in today's names.
+String migrateTheme(String theme) => themeRenames[theme] ?? theme;
+
+
 /// The four things every product is scored on.
 enum Stat { optic, usability, design, durability }
 
@@ -397,7 +410,7 @@ class Project {
     final pts = j['points'] as Map<String, dynamic>;
     return Project(
       typeId: j['typeId'] as String,
-      theme: j['theme'] as String,
+      theme: migrateTheme(j['theme'] as String),
       brand: j['brand'] as String,
       model: j['model'] as String,
       sequelOf: j['sequelOf'] as String?,
@@ -555,7 +568,7 @@ class Released {
         name: j['name'] as String,
         score: (j['score'] as num).toInt(),
         typeId: j['typeId'] as String? ?? 'slr',
-        theme: j['theme'] as String? ?? '',
+        theme: migrateTheme(j['theme'] as String? ?? ''),
         brand: j['brand'] as String? ?? '',
         model: j['model'] as String? ?? '',
         year: (j['year'] as num?)?.toInt() ?? startYear,
@@ -840,10 +853,7 @@ class GameState {
         researching: j['researching'] as String?,
         researchDaysLeft: (j['researchDaysLeft'] as num?)?.toInt() ?? 0,
         researchDaysTotal: (j['researchDaysTotal'] as num?)?.toInt() ?? 0,
-        comboUses: {
-          for (final e in (j['comboUses'] as Map<String, dynamic>? ?? const {}).entries)
-            e.key: (e.value as num).toInt(),
-        },
+        comboUses: _migrateCombos(j['comboUses'] as Map<String, dynamic>? ?? const {}),
         trophies: [
           for (final t in (j['trophies'] as List<dynamic>? ?? const [])) Trophy.fromJson(t as Map<String, dynamic>),
         ],
@@ -990,4 +1000,16 @@ String monthsLabel(int months) {
   if (y == 0) return tr('$m เดือน', '$m mo');
   if (m == 0) return tr('$y ปี', '$y yr');
   return tr('$y ปี $m เดือน', '$y yr $m mo');
+}
+
+/// Combo counts from a save ("typeId|theme" → products made), with old theme names moved to the
+/// new ones (two old themes landing on the same new one add up).
+Map<String, int> _migrateCombos(Map<String, dynamic> j) {
+  final out = <String, int>{};
+  for (final e in j.entries) {
+    final bar = e.key.indexOf('|');
+    final key = bar < 0 ? e.key : '${e.key.substring(0, bar)}|${migrateTheme(e.key.substring(bar + 1))}';
+    out[key] = (out[key] ?? 0) + (e.value as num).toInt();
+  }
+  return out;
 }
