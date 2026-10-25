@@ -1021,5 +1021,34 @@ void main() {
     expect(famous > institute * 1.2, true);
     expect(famous < 75, true); // Andromeda characters have 75-95
   });
+
+  test('a launched product keeps its points, reviews, bugs, hype and team (and saves them)', () {
+    final s = GameState.newGame('T');
+    expect(startProject(s, Project(typeId: 'flash', theme: 'ข่าว', brand: 'B', model: 'M')), isNull);
+    final p = s.project!;
+    p.points[Stat.optic] = 120;
+    p.points[Stat.design] = 80;
+    p.defects = 3;
+    p.hype = 40;
+    p.phaseLeads[0] = 0;
+    p.phaseLeads[1] = -1;
+    p.phaseBy[1] = 'นักเขียนฟรีแลนซ์';
+    final review = reviewProject(s, Random(1));
+    final r = launchProduct(s, review);
+    expect(r.points[Stat.optic], 120);
+    expect(r.reviews, review.scores);
+    expect(r.bugs, 3);
+    expect(r.hype, 40);
+    expect(r.team[0], s.workers[0].rawName);
+    expect(r.team[1], 'นักเขียนฟรีแลนซ์');
+    final back = Released.fromJson(r.toJson());
+    expect(back.points[Stat.design], 80);
+    expect(back.reviews, review.scores);
+    expect(back.team.length, 4);
+    expect(back.bugs, 3);
+    // an old save without them still loads
+    final old = Released.fromJson({'name': 'X', 'score': 20});
+    expect(old.points.isEmpty && old.reviews.isEmpty && old.bugs == -1, true);
+  });
 }
 

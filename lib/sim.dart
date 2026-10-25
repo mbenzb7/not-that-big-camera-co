@@ -634,6 +634,19 @@ Released launchProduct(GameState s, ReviewResult review) {
     floor: type.category == catFilm ? review.demand * filmFloor : 0,
     filmColor: p.filmColor,
     ratings: statRatings(s, p),
+    points: {for (final st in productStats(p.typeId)) st: p.points[st]!},
+    reviews: List.of(review.scores),
+    bugs: p.defects,
+    hype: p.hype,
+    team: [
+      for (var k = 0; k < p.phaseCount; k++)
+        () {
+          final l = p.phaseLeads[k];
+          if (l != null && l >= 0 && l < s.workers.length) return s.workers[l].rawName;
+          return p.phaseBy[k];
+        }(),
+    ],
+    sequel: p.sequelOf != null,
   );
   s.released.add(product);
   s.project = null;

@@ -537,10 +537,19 @@ class Released {
     this.filmColor = -1,
     Map<Stat, double>? ratings,
     List<Medal>? medals,
+    Map<Stat, int>? points,
+    List<int>? reviews,
+    this.bugs = -1,
+    this.hype = -1,
+    List<String?>? team,
+    this.sequel = false,
   })  : history = history ?? [],
         specs = specs ?? {},
         ratings = ratings ?? {},
-        medals = medals ?? [];
+        medals = medals ?? [],
+        points = points ?? {},
+        reviews = reviews ?? [],
+        team = team ?? [];
 
   factory Released.fromJson(Map<String, dynamic> j) => Released(
         name: j['name'] as String,
@@ -567,6 +576,15 @@ class Released {
               Stat.values.byName(e.key): (e.value as num).toDouble(),
         },
         medals: [for (final m in (j['medals'] as List<dynamic>? ?? const [])) Medal.fromJson(m as Map<String, dynamic>)],
+        points: {
+          for (final e in (j['points'] as Map<String, dynamic>? ?? const {}).entries)
+            if (Stat.values.any((st) => st.name == e.key)) Stat.values.byName(e.key): (e.value as num).toInt(),
+        },
+        reviews: [for (final v in (j['reviews'] as List<dynamic>? ?? const [])) (v as num).toInt()],
+        bugs: (j['bugs'] as num?)?.toInt() ?? -1,
+        hype: (j['hype'] as num?)?.toInt() ?? -1,
+        team: [for (final n in (j['team'] as List<dynamic>? ?? const [])) n as String?],
+        sequel: j['sequel'] as bool? ?? false,
       );
 
   final String name;
@@ -605,6 +623,24 @@ class Released {
   /// Best place won (1 = gold, 2 = silver, 3 = bronze), 0 = none. Shown as a cup on the product icon.
   int get bestMedal => medals.isEmpty ? 0 : medals.map((m) => m.place).reduce(min);
 
+  /// The product's points per stat at launch (empty in saves from before they were kept).
+  final Map<Stat, int> points;
+
+  /// Each reviewer's score (empty in older saves).
+  final List<int> reviews;
+
+  /// Bugs left in at launch and hype at launch (-1 = not known, older saves).
+  final int bugs;
+  final int hype;
+
+  /// Who did each phase's push (a staff member's stored name or an outsider's), null = nobody.
+  final List<String?> team;
+
+  /// Made as the follow-up to a Hall of Fame product.
+  final bool sequel;
+
+  int get bestMonthUnits => history.isEmpty ? 0 : history.reduce(max);
+
   int get lastMonthUnits => history.isEmpty ? 0 : history.last;
   bool get hallOfFame => score >= hallOfFameScore;
   bool get canMakeSequel => hallOfFame && !sequelMade;
@@ -630,6 +666,12 @@ class Released {
         'filmColor': filmColor,
         if (ratings.isNotEmpty) 'ratings': {for (final e in ratings.entries) e.key.name: (e.value * 100).round() / 100},
         if (medals.isNotEmpty) 'medals': [for (final m in medals) m.toJson()],
+        if (points.isNotEmpty) 'points': {for (final e in points.entries) e.key.name: e.value},
+        if (reviews.isNotEmpty) 'reviews': reviews,
+        if (bugs >= 0) 'bugs': bugs,
+        if (hype >= 0) 'hype': hype,
+        if (team.isNotEmpty) 'team': team,
+        if (sequel) 'sequel': true,
       };
 }
 

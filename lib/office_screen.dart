@@ -16,6 +16,7 @@ import 'game_state.dart';
 import 'lang.dart';
 import 'office_scene.dart';
 import 'product_icon.dart';
+import 'products_screen.dart';
 import 'proposal_dialog.dart';
 import 'repair_screen.dart';
 import 'research_screen.dart';
@@ -865,6 +866,7 @@ class _OfficeScreenState extends State<OfficeScreen> {
         ]),
         _MenuGroup('coin', tr('ข้อมูล', 'Info'), [
           _MenuItem('coin', tr('ยอดขาย', 'Sales'), () => _openMenu(SalesScreen(state: _s))),
+          _MenuItem('ic_slr', tr('สินค้า', 'Products'), () => _openMenu(ProductsScreen(state: _s))),
           _MenuItem('heart', tr('บริษัท', 'Company'), () => _openMenu(CompanyScreen(state: _s, onMove: _move))),
         ]),
         _MenuGroup('hud_menu', tr('ระบบ', 'System'), [
